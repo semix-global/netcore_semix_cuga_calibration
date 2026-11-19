@@ -8,6 +8,7 @@ using Core.Models.Models;
 using Core.Models.Models.Chuck.StageMap;
 using Core.Models.Models.Microscope.CalChip;
 using CugaCalibration.ViewModels.Common.Windows.Tools.Stage;
+using Microsoft.Extensions.Hosting;
 using Net.Utilities.Attributes;
 using Net.Utilities.Enums;
 using Net.Utilities.Models.Geometries;
@@ -95,6 +96,15 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
         return true;
     }
 
+    protected override async Task<bool> CalibratingAsync(CancellationToken cancellationToken)
+    {
+        await Task.CompletedTask.ConfigureAwait(false);
+
+        if (IsDevelopment) StageMapCommands.SimulatorDirectoryInformation = SimulatorDirectoryInformation;
+
+        return true;
+    }
+
     protected override async Task<bool> ReviewingAsync(CancellationToken cancellationToken)
     {
         await Task.CompletedTask.ConfigureAwait(false);
@@ -109,6 +119,8 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
         Review.ExpandStageMap.Refresh();
         Review.BFVerifyStageMap.Refresh();
         Review.DFVerifyStageMap.Refresh();
+
+        if (IsDevelopment) StageMapCommands.SimulatorDirectoryInformation = SimulatorDirectoryInformation;
 
         return Review.IsCalibrated;
     }
@@ -229,6 +241,19 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
             default:
                 return false;
         }
+    }
+
+    protected override async Task<bool> CancelingAsync()
+    {
+        await base.CancelingAsync().ConfigureAwait(false);
+
+        if (HostEnvironment.IsDevelopment())
+        {
+            ReviewViewModel.UseSimulatorImage(null);
+            CIBViewModel.UseSimulatorImages(null);
+        }
+
+        return true;
     }
 
     #endregion 控制校准业务

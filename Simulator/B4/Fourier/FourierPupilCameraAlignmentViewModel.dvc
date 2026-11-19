@@ -1,0 +1,6 @@
+outs:
+- md5: b3180e5a386757b3128ad3a131ba69ce.dir
+  size: 2979873
+  nfiles: 3
+  hash: md5
+  path: FourierPupilCameraAlignmentViewModel

@@ -1,0 +1,6 @@
+outs:
+- md5: c841e48a37f661513f2f1056e9046925.dir
+  size: 12625444
+  nfiles: 12
+  hash: md5
+  path: FourierSideChannelFlexibleApertureViewModel

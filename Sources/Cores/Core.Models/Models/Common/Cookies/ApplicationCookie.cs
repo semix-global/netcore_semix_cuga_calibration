@@ -272,7 +272,7 @@ public sealed partial class ApplicationCookie : ObservableObject
 
     public readonly record struct SimulatorDirectoryInformation(string Name, string DirectoryPath)
     {
-        public SimulatorDirectoryInformation() : this(Constants.EmptyString, Constants.EmptyString)
+        public SimulatorDirectoryInformation() : this("-\\", "-\\")
         {
         }
 

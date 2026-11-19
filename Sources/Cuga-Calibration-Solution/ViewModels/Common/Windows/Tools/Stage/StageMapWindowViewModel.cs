@@ -7,6 +7,7 @@ using Core.Models.Models.Microscope.CalChip;
 using Core.Models.Models.Setting;
 using CugaCalibration.Core.Services.Interfaces;
 using Local.SQL.Cache.Providers.Services.Interfaces;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Net.Utilities.Attributes;
@@ -26,6 +27,8 @@ namespace CugaCalibration.ViewModels.Common.Windows.Tools.Stage;
 
 [IOCAppService(ServiceType = typeof(StageMapWindowViewModel), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton)]
 public sealed partial class StageMapWindowViewModel(
+    ReviewViewModel reviewViewModel,
+    CIBViewModel cibViewModel,
     ICacheProvider cacheProvider,
     IApplicationCookieService applicationCookieCacheProvider,
     IDialogWindowProvider dialogWindowProvider,
@@ -33,9 +36,12 @@ public sealed partial class StageMapWindowViewModel(
     ApplicationCookie applicationCookie,
     CalibrationSetting calibrationSetting,
     StageMapCommands stageMapCommands,
-    ILogger<StageMapWindowViewModel> logger) : ViewModelBase
+    ILogger<StageMapWindowViewModel> logger,
+    IHostEnvironment hostEnvironment) : ViewModelBase
 {
     public string Name { get; } = "StageMap";
+
+    public bool IsDevelopment { get; } = hostEnvironment.IsDevelopment();
 
     public CalibrationSetting CalibrationSetting { get; } = calibrationSetting;
 
@@ -73,6 +79,8 @@ public sealed partial class StageMapWindowViewModel(
             Cache = cacheProvider.GetOrDefault<StageMapCache>();
 
             MicroscopeCalChip = applicationCookieCacheProvider.GetCalibration<MicroscopeCalChipDTO>();
+
+            if (IsDevelopment && ApplicationCookie.SimulatorDirectoryInformations.Length > 0) StageMapCommands.SimulatorDirectoryInformation = ApplicationCookie.SimulatorDirectoryInformations[0];
 
             StageMapCommands.Logger = logger;
             StageMapCommands.ImageFileDirectory = ImageFileDirectory;
@@ -181,6 +189,12 @@ public sealed partial class StageMapWindowViewModel(
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to save cache");
+        }
+
+        if (hostEnvironment.IsDevelopment())
+        {
+            reviewViewModel.UseSimulatorImage(null);
+            cibViewModel.UseSimulatorImages(null);
         }
 
         CloseView(null);

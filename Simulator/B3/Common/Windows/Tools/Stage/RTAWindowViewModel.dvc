@@ -1,0 +1,6 @@
+outs:
+- md5: 0571b7975430f943e0a0f97e59fc3500.dir
+  size: 12886295705
+  nfiles: 4
+  hash: md5
+  path: RTAWindowViewModel
