@@ -72,6 +72,8 @@ public sealed partial class StageMapCommands(
 {
     public AlignmentUserControlViewModel AlignmentUserControlViewModel { get; } = alignmentUserControlViewModel;
 
+    public bool IsDevelopment { get; } = hostEnvironment.IsDevelopment();
+
     [ObservableProperty]
     public partial ApplicationCookie.SimulatorDirectoryInformation SimulatorDirectoryInformation { get; set; } = new();
 
@@ -843,11 +845,11 @@ public sealed partial class StageMapCommands(
         var xScaleError = Math.Abs(diameter * (1d - stageMap.XScaleError));
         var yScaleError = Math.Abs(diameter * (1d - stageMap.YScaleError));
         var isSuccess = double.IsFinite(gantryOffset)
-                                && Math.Abs(gantryOffset) < gantryCache.Threshold
-                                && double.IsFinite(xScaleError)
-                                && double.IsFinite(yScaleError)
-                                && xScaleError < scaleCache.Threshold.X
-                                && yScaleError < scaleCache.Threshold.Y;
+                        && Math.Abs(gantryOffset) < gantryCache.Threshold
+                        && double.IsFinite(xScaleError)
+                        && double.IsFinite(yScaleError)
+                        && xScaleError < scaleCache.Threshold.X
+                        && yScaleError < scaleCache.Threshold.Y;
 
         return (isSuccess, gantryOffset, gantryCache.Threshold, xScaleError, yScaleError, scaleCache.Threshold.X, scaleCache.Threshold.Y);
     }
@@ -1360,7 +1362,7 @@ public sealed partial class StageMapCommands(
         var ownerType = loggerType.GetGenericArguments()[0];
         var fullName = ownerType.FullName ?? ownerType.Name;
 
-        const string viewModelsMarker = ".ViewModels.";
+        const string viewModelsMarker = $".{nameof(ViewModels)}.";
         var markerIndex = fullName.IndexOf(viewModelsMarker, StringComparison.Ordinal);
         var relativeName = markerIndex >= 0 ? fullName[(markerIndex + viewModelsMarker.Length)..] : ownerType.Name;
 

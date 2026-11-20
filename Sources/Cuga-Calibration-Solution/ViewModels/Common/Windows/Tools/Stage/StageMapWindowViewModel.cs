@@ -7,7 +7,6 @@ using Core.Models.Models.Microscope.CalChip;
 using Core.Models.Models.Setting;
 using CugaCalibration.Core.Services.Interfaces;
 using Local.SQL.Cache.Providers.Services.Interfaces;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Net.Utilities.Attributes;
@@ -36,12 +35,9 @@ public sealed partial class StageMapWindowViewModel(
     ApplicationCookie applicationCookie,
     CalibrationSetting calibrationSetting,
     StageMapCommands stageMapCommands,
-    ILogger<StageMapWindowViewModel> logger,
-    IHostEnvironment hostEnvironment) : ViewModelBase
+    ILogger<StageMapWindowViewModel> logger) : ViewModelBase
 {
     public string Name { get; } = "StageMap";
-
-    public bool IsDevelopment { get; } = hostEnvironment.IsDevelopment();
 
     public CalibrationSetting CalibrationSetting { get; } = calibrationSetting;
 
@@ -80,7 +76,7 @@ public sealed partial class StageMapWindowViewModel(
 
             MicroscopeCalChip = applicationCookieCacheProvider.GetCalibration<MicroscopeCalChipDTO>();
 
-            if (IsDevelopment && ApplicationCookie.SimulatorDirectoryInformations.Length > 0) StageMapCommands.SimulatorDirectoryInformation = ApplicationCookie.SimulatorDirectoryInformations[0];
+            if (StageMapCommands.IsDevelopment && ApplicationCookie.SimulatorDirectoryInformations.Length > 0) StageMapCommands.SimulatorDirectoryInformation = ApplicationCookie.SimulatorDirectoryInformations[0];
 
             StageMapCommands.Logger = logger;
             StageMapCommands.ImageFileDirectory = ImageFileDirectory;
@@ -202,7 +198,7 @@ public sealed partial class StageMapWindowViewModel(
             logger.LogError(ex, "Failed to save cache");
         }
 
-        if (hostEnvironment.IsDevelopment())
+        if (StageMapCommands.IsDevelopment)
         {
             reviewViewModel.UseSimulatorImage(null);
             cibViewModel.UseSimulatorImages(null);
