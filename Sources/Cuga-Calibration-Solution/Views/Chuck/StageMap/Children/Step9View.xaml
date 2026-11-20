@@ -45,6 +45,21 @@
             <Border Grid.Row="2" Style="{StaticResource BorderRegion}">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
+                        <hc:NumericUpDown hc:TitleElement.Title="Overlap Threshold(um): "
+                                          hc:TitleElement.TitlePlacement="Left"
+                                          hc:TitleElement.TitleWidth="230"
+                                          Minimum="0"
+                                          DecimalPlaces="3"
+                                          Style="{StaticResource NumericUpDownExtend}"
+                                          Value="{Binding Cache.OverlapThreshold}" />
+                        <hc:NumericUpDown hc:TitleElement.Title="Window Size: "
+                                          hc:TitleElement.TitlePlacement="Left"
+                                          hc:TitleElement.TitleWidth="230"
+                                          Minimum="3"
+                                          Increment="2"
+                                          DecimalPlaces="0"
+                                          Style="{StaticResource NumericUpDownExtend}"
+                                          Value="{Binding Cache.WindowSize}" />
                         <hc:UniformSpacingPanel HorizontalAlignment="Left"
                                                 VerticalAlignment="Top"
                                                 Spacing="10">

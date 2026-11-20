@@ -147,11 +147,19 @@ public sealed partial class StageMapWindowViewModel(
             isDownloadStageMap: true,
             isInterpolateErrorsAdaptTo: true).ConfigureAwait(false);
 
-        Cache.ChuckStageMap.IsVerified = StageMapCommands.VerifyMaxError.Length < Cache.ChuckStageMapCache.Threshold;
+        var affineThreshold = StageMapCommands.GetAffineThreshold(StageMapCommands.VerifyStageMap, cancellationToken);
+        Cache.ChuckStageMap.IsVerified = StageMapCommands.VerifyMaxError.Length < Cache.ChuckStageMapCache.Threshold
+                                         && affineThreshold.IsSuccess;
 
         var htmlQuote = new HtmlQuote(new
         {
             StageMapCommands.VerifyMaxError,
+            affineThreshold.GantryOffset,
+            affineThreshold.GantryThreshold,
+            affineThreshold.XScaleError,
+            affineThreshold.YScaleError,
+            affineThreshold.XScaleThreshold,
+            affineThreshold.YScaleThreshold,
             Cache.ChuckStageMap.IsVerified
         });
 
@@ -161,6 +169,9 @@ public sealed partial class StageMapWindowViewModel(
         dialogWindowProvider.ShowDialog($"""
                                          Verify : {(Cache.ChuckStageMap.IsVerified ? "OK" : "Failed")}
                                          {StageMapCommands.Name} Max Error:{StageMapCommands.VerifyMaxError}
+                                         Gantry Offset: {affineThreshold.GantryOffset}, Threshold: {affineThreshold.GantryThreshold}
+                                         Scale Error X: {affineThreshold.XScaleError}, Threshold: {affineThreshold.XScaleThreshold}
+                                         Scale Error Y: {affineThreshold.YScaleError}, Threshold: {affineThreshold.YScaleThreshold}
                                          """,
             DialogButtonsEnum.OK,
             Cache.ChuckStageMap.IsVerified ? DialogIconEnum.Information : DialogIconEnum.Warning);
