@@ -1,0 +1,6 @@
+outs:
+- md5: 1db0bcace37efa712e418c4c69216997.dir
+  size: 51146276832
+  nfiles: 4956
+  hash: md5
+  path: DFStageMap
