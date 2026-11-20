@@ -812,10 +812,7 @@ public sealed partial class StageMapCommands(
         VerifyMaxError = verifyMaxError;
 
         Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header5, new HtmlContainer([
-            new HtmlBullet(new
-            {
-                VerifyMaxError
-            }),
+            new HtmlBullet(new { VerifyMaxError }),
             .. VerifyStageMap.PlotDataSource.GetAllHtmlVectorFieldCharts(),
             .. VerifyStageMap.PlotDataSource.GetAllHtmlPlot3DCharts()
         ]), htmlLogUniqueId.LoggingHtml());
