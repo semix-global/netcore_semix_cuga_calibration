@@ -217,7 +217,7 @@ public sealed partial class FourierCenterChannelSpecularBlockerViewModel : Calib
         foreach (var review in Reviews) review.Dispose();
         foreach (var calibration in Calibrations) calibration.Dispose();
 
-        if (HostEnvironment.IsDevelopment())
+        if (IsDevelopment)
         {
             FourierViewModel.UseSimulatorImage(null);
             CIBViewModel.UseSimulatorImages(null);
@@ -476,7 +476,7 @@ public sealed partial class FourierCenterChannelSpecularBlockerViewModel : Calib
 
         void Grab(int stepIndex)
         {
-            if (HostEnvironment.IsDevelopment())
+            if (IsDevelopment)
             {
                 FourierViewModel.UseSimulatorImage(Path.Combine(
                     SimulatorDirectoryInformation.DirectoryPath,
@@ -600,7 +600,7 @@ public sealed partial class FourierCenterChannelSpecularBlockerViewModel : Calib
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                if (HostEnvironment.IsDevelopment())
+                if (IsDevelopment)
                 {
                     CIBViewModel.UseSimulatorImages(
                     [

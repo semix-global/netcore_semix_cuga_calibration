@@ -83,6 +83,7 @@
 - 删除冗余的字符串插值标记 `$`, 例如使用 `"X3"`, 不使用 `$"X3"`. 可通过 Rider 或 ReSharper 的 `Alt+Enter` 对应快速修复统一清理. 涉及大括号转义或原始字符串时必须保持字符串实际内容不变, 不机械删除 `$`.
 - C# 允许尾部逗号的位置, 如对象初始化器, 集合初始化器, 集合表达式, 枚举和 `switch` 表达式等, 最后一个元素后不保留逗号, 元素之间必要的逗号照常保留.
 - 优先复用已有对象的元数据和计算结果, 避免为传参重复构造等价对象或保留无用的中间变量. 相同处理逻辑的 `switch` 分支可使用 `or` 模式合并.
+- `for` 循环变量被 lambda 捕获时先复制到局部变量.
 
 #### 方法提取
 
@@ -128,6 +129,15 @@ partial void OnFitPointsChanged(Point[] value) => RefreshPlot();
 
 - LINQ 中需要同时使用元素及其索引时, 统一先调用 `.Index()`, 再通过元组的 `Item` 和 `Index` 访问元素与索引, 不使用 `.Select((item, index) => ...)` 等带索引参数的重载.
 - 需要保留原序列索引时, 在过滤前调用 `.Index()`.
+
+### 仿真
+
+- 是否使用仿真只判断 `IsDevelopment` 或 `HostEnvironment.IsDevelopment()`. `SimulatorDirectoryInformation` 的默认路径是 `"-\\"`, 不用路径是否为空决定是否仿真.
+- 仿真取图和 `PixelSize.json` 读取直接写在调用处. `PixelSize.json` 使用 `xPixelSize` 和 `yPixelSize`. 路径用 `Path.Combine`, 路径段用 `nameof`. 读文件用 `System.IO.File.ReadAllTextAsync`. 同一目录被多处使用时只提取目录路径, 不为单次取图或单次读取再包一层方法.
+- 仿真开关放在实际取图的对象上. 页面绑定该对象已有的 `IsDevelopment`, 不为这个标志再注入 `IHostEnvironment` 或再声明一份.
+- 校准页的仿真目录下拉框绑定页面自己的 `SimulatorDirectoryInformation`. 取图对象不是页面本身时, 进入校准和复查再赋值, 不在加载阶段提前赋值. 工具窗口没有页面级仿真属性时, 下拉框绑定取图对象, 并在加载时设成第一个目录.
+- 清空仿真图放在页面关闭或取消校准. 不在单次取图流程的 `finally` 里清空.
+- 仿真数据按单个校准目录追踪, 一个目录一个 `.dvc`, 该目录写入同级 `.gitignore`. 不把整机仿真目录收成单个 `.dvc`.
 
 ### 模型属性顺序同步
 

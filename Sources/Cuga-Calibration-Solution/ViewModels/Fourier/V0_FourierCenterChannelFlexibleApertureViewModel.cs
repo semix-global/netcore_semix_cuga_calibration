@@ -245,7 +245,7 @@ public sealed partial class V0FourierCenterChannelFlexibleApertureViewModel : Ca
         Review.Dispose();
         Calibration.Dispose();
 
-        if (HostEnvironment.IsDevelopment()) FourierViewModel.UseSimulatorImage(null);
+        if (IsDevelopment) FourierViewModel.UseSimulatorImage(null);
 
         return true;
     }
@@ -535,7 +535,7 @@ public sealed partial class V0FourierCenterChannelFlexibleApertureViewModel : Ca
 
         void Grab(int stepIndex)
         {
-            if (HostEnvironment.IsDevelopment())
+            if (IsDevelopment)
             {
                 FourierViewModel.UseSimulatorImage(Path.Combine(
                     SimulatorDirectoryInformation.DirectoryPath,

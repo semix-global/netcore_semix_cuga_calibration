@@ -39,7 +39,7 @@
                                       hc:TitleElement.TitlePlacement="Left"
                                       hc:TitleElement.TitleWidth="200"
                                       Style="{StaticResource ComboBoxExtend}"
-                                      SelectedItem="{Binding StageMapCommands.SimulatorDirectoryInformation}"
+                                      SelectedItem="{Binding SimulatorDirectoryInformation}"
                                       ItemsSource="{Binding ApplicationCookie.SimulatorDirectoryInformations}" />
                         </hc:UniformSpacingPanel>
                     </Border>

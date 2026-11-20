@@ -200,7 +200,7 @@ public sealed partial class StageMapCommands(
                         stageViewModel.SetMachineAbsoluteStageXy(stageMapTemplatePoint.FindBFMachinePosition, CalChipSiteModelEnum, true);
                     }
 
-                    if (hostEnvironment.IsDevelopment())
+                    if (IsDevelopment)
                     {
                         var filePath = Path.Combine(GetSimulatorDirectoryPath(), "Template", $"Index{CacheItem.StageMapTemplates.Length}{(IsDark ? ".raw" : ".jpg")}");
 
@@ -877,7 +877,7 @@ public sealed partial class StageMapCommands(
             var ySize = applicationCookieService.GetCalibrations<CIBYPixelSizeDTO>(cancellationToken).SingleOrDefault(t => t.ProductivityInformation.OpticsIlluminationModeEnum == cacheDFItem.ProductivityInformation.OpticsIlluminationModeEnum
                                                                                                                            && t.ProductivityInformation.OpticsMagType == cacheDFItem.ProductivityInformation.OpticsMagType
                                                                                                                            && t.PmtId == cacheDFItem.CIBInformation.PMTId);
-            if (hostEnvironment.IsDevelopment())
+            if (IsDevelopment)
             {
                 var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "PixelSize.json"), cancellationToken));
                 xPixelSize = jObject.Value<double>(nameof(xPixelSize));
@@ -910,7 +910,7 @@ public sealed partial class StageMapCommands(
         else
         {
             var size = applicationCookieService.GetCalibrations<MicroscopePixelSizeDTO>(cancellationToken).SingleOrDefault(t => t.MicroscopeLensInformation == Cache.MicroscopeLensInformation);
-            if (hostEnvironment.IsDevelopment())
+            if (IsDevelopment)
             {
                 var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "PixelSize.json"), cancellationToken));
                 xPixelSize = jObject.Value<double>(nameof(xPixelSize));
@@ -1037,7 +1037,7 @@ public sealed partial class StageMapCommands(
 
                             stageViewModel.SetMachineAbsoluteStageXy(points[0], CalChipSiteModelEnum, false);
 
-                            if (hostEnvironment.IsDevelopment())
+                            if (IsDevelopment)
                             {
                                 var tempY = y;
                                 cibViewModel.UseSimulatorImages([
@@ -1082,7 +1082,7 @@ public sealed partial class StageMapCommands(
                                 stageViewModel.SetMachineAbsoluteStageXy(points[index], CalChipSiteModelEnum, true);
                                 await Task.Delay(100, linkedToken).ConfigureAwait(false);
 
-                                if (hostEnvironment.IsDevelopment())
+                                if (IsDevelopment)
                                 {
                                     reviewViewModel.UseSimulatorImage(Path.Combine(GetSimulatorDirectoryPath(), simulatorDirectory, $"Y{y}_X{isInWaferColumnIndexes[index]}.jpg"));
                                 }

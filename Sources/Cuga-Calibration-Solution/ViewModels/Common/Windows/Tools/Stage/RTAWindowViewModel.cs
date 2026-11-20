@@ -13,7 +13,6 @@ using Core.Models.Models.Microscope.CalChip;
 using Core.Services.Interfaces;
 using CugaCalibration.Core.Services.Interfaces;
 using Local.SQL.Cache.Providers.Services.Interfaces;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Net.Utilities.Attributes;
@@ -45,15 +44,9 @@ public sealed partial class RTAWindowViewModel(
     ApplicationCookie applicationCookie,
     StageMapCommands stageMapCommands,
     ILogger<RTAWindowViewModel> logger,
-    ICalibrationAlgorithmService calibrationAlgorithmService,
-    IHostEnvironment hostEnvironment) : ViewModelBase
+    ICalibrationAlgorithmService calibrationAlgorithmService) : ViewModelBase
 {
     public string Name { get; } = "RTA";
-
-    public bool IsDevelopment { get; } = hostEnvironment.IsDevelopment();
-
-    [ObservableProperty]
-    public partial ApplicationCookie.SimulatorDirectoryInformation SimulatorDirectoryInformation { get; set; } = new();
 
     public ApplicationCookie ApplicationCookie { get; } = applicationCookie;
 
@@ -120,10 +113,10 @@ public sealed partial class RTAWindowViewModel(
     {
         var cacheDFItem = (ChuckStageMapCacheDFItem)StageMapCommands.CacheItem;
 
-        if (hostEnvironment.IsDevelopment())
+        if (StageMapCommands.IsDevelopment)
         {
             opticsViewModel.UseSimulatorProductivityInformations(Path.Combine(
-                SimulatorDirectoryInformation.DirectoryPath,
+                StageMapCommands.SimulatorDirectoryInformation.DirectoryPath,
                 nameof(Common),
                 nameof(Windows),
                 nameof(Tools),
@@ -140,10 +133,10 @@ public sealed partial class RTAWindowViewModel(
                                                                                                                              && t.PmtId == cacheDFItem.CIBInformation.PMTId);
 
         double xPixelSize, yPixelSize;
-        if (hostEnvironment.IsDevelopment())
+        if (StageMapCommands.IsDevelopment)
         {
             var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(
-                SimulatorDirectoryInformation.DirectoryPath,
+                StageMapCommands.SimulatorDirectoryInformation.DirectoryPath,
                 nameof(Common),
                 nameof(Windows),
                 nameof(Tools),
@@ -233,11 +226,11 @@ public sealed partial class RTAWindowViewModel(
         {
             logger.LogHtmlInformation("Forward", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
 
-            if (IsDevelopment)
+            if (StageMapCommands.IsDevelopment)
             {
                 cibViewModel.UseSimulatorImages([
                     Path.Combine(
-                        SimulatorDirectoryInformation.DirectoryPath,
+                        StageMapCommands.SimulatorDirectoryInformation.DirectoryPath,
                         nameof(Common),
                         nameof(Windows),
                         nameof(Tools),
@@ -274,11 +267,11 @@ public sealed partial class RTAWindowViewModel(
 
             logger.LogHtmlInformation("Reverse", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
 
-            if (IsDevelopment)
+            if (StageMapCommands.IsDevelopment)
             {
                 cibViewModel.UseSimulatorImages([
                     Path.Combine(
-                        SimulatorDirectoryInformation.DirectoryPath,
+                        StageMapCommands.SimulatorDirectoryInformation.DirectoryPath,
                         nameof(Common),
                         nameof(Windows),
                         nameof(Tools),
@@ -327,7 +320,7 @@ public sealed partial class RTAWindowViewModel(
             if (isSuccess) logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, htmlBullet, HtmlLogUniqueId.LoggingHtml());
             else logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header3, htmlBullet, HtmlLogUniqueId.LoggingHtml());
 
-            if (IsDevelopment) cibViewModel.UseSimulatorImages(null);
+            if (StageMapCommands.IsDevelopment) cibViewModel.UseSimulatorImages(null);
 
             stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(Cache.CalChipSiteModelEnum)), Cache.CalChipSiteModelEnum);
         }
@@ -354,7 +347,7 @@ public sealed partial class RTAWindowViewModel(
             logger.LogError(ex, "Failed to save cache");
         }
 
-        if (hostEnvironment.IsDevelopment())
+        if (StageMapCommands.IsDevelopment)
         {
             opticsViewModel.UseSimulatorProductivityInformations(null);
             cibViewModel.UseSimulatorImages(null);
