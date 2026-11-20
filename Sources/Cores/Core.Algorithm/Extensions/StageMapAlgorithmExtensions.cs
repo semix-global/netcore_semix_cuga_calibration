@@ -39,8 +39,8 @@ public static class StageMapAlgorithmExtensions
             @this.ApplyPythonErrorMatrix(pyErrorMatrix);
             @this.AlignmentErrorAngle = pyRotation.As<double>();
             @this.GantryErrorAngle = pyGantry.As<double>();
-            @this.XScaleError = pyScaleX.As<double>();
-            @this.YScaleError = pyScaleY.As<double>();
+            @this.XScale = pyScaleX.As<double>();
+            @this.YScale = pyScaleY.As<double>();
         }
 
         public bool CanRepeatAndCalculateErrorMatrix(IReadOnlyList<StageMap> historyStageMaps, int stageMapRepeatTimes)
@@ -261,8 +261,8 @@ public static class StageMapAlgorithmExtensions
             affine.Append(pyGantry);
 
             using var pyScale = new PyList();
-            using var pyScaleX = @this.XScaleError.ToPython();
-            using var pyScaleY = @this.YScaleError.ToPython();
+            using var pyScaleX = @this.XScale.ToPython();
+            using var pyScaleY = @this.YScale.ToPython();
             pyScale.Append(pyScaleX);
             pyScale.Append(pyScaleY);
             affine.Append(pyScale);

@@ -68,62 +68,6 @@
                                  IsReadOnly="True"
                                  Background="{StaticResource SecondaryRegionBrush}"
                                  Style="{StaticResource TextBoxExtend}" />
-                        <TextBox Text="{Binding Review.BFVerifyStageMap.AlignmentErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
-                                 hc:TitleElement.Title="BF Alignment Error Angle(°): "
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 hc:TitleElement.TitleWidth="230"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
-                        <TextBox Text="{Binding Review.BFVerifyStageMap.GantryErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
-                                 hc:TitleElement.Title="BF Gantry Error Angle(°): "
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 hc:TitleElement.TitleWidth="230"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
-                        <TextBox Text="{Binding Review.BFVerifyStageMap.XScaleError, Mode=OneWay, StringFormat='0.##########'}"
-                                 hc:TitleElement.Title="BF X Scale Error: "
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 hc:TitleElement.TitleWidth="230"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
-                        <TextBox Text="{Binding Review.BFVerifyStageMap.YScaleError, Mode=OneWay, StringFormat='0.##########'}"
-                                 hc:TitleElement.Title="BF Y Scale Error: "
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 hc:TitleElement.TitleWidth="230"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
-                        <TextBox Text="{Binding Review.DFVerifyStageMap.AlignmentErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
-                                 hc:TitleElement.Title="DF Alignment Error Angle(°): "
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 hc:TitleElement.TitleWidth="230"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
-                        <TextBox Text="{Binding Review.DFVerifyStageMap.GantryErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
-                                 hc:TitleElement.Title="DF Gantry Error Angle(°): "
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 hc:TitleElement.TitleWidth="230"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
-                        <TextBox Text="{Binding Review.DFVerifyStageMap.XScaleError, Mode=OneWay, StringFormat='0.##########'}"
-                                 hc:TitleElement.Title="DF X Scale Error: "
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 hc:TitleElement.TitleWidth="230"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
-                        <TextBox Text="{Binding Review.DFVerifyStageMap.YScaleError, Mode=OneWay, StringFormat='0.##########'}"
-                                 hc:TitleElement.Title="DF Y Scale Error: "
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 hc:TitleElement.TitleWidth="230"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
                         <hc:UniformSpacingPanel HorizontalAlignment="Left"
                                                 VerticalAlignment="Top"
                                                 Spacing="10">
@@ -148,12 +92,84 @@
                 </i:Interaction.Behaviors>
                 <TabItem Header="BF Verify StageMap">
                     <Border Margin="5" Style="{StaticResource BorderRegion}">
-                        <v2:PlotControl DataSource="{Binding BFVerifyStageMap.PlotDataSource}" />
+                        <DockPanel>
+                            <UniformGrid DockPanel.Dock="Top" Columns="2">
+                                <TextBox Text="{Binding BFVerifyStageMap.AlignmentErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
+                                         hc:TitleElement.Title="Alignment Error Angle(°): "
+                                         hc:TitleElement.TitlePlacement="Left"
+                                         hc:TitleElement.TitleWidth="230"
+                                         IsReadOnly="True"
+                                         Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
+                                         Style="{StaticResource TextBoxExtend}" />
+                                <TextBox Text="{Binding BFVerifyStageMap.GantryErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
+                                         hc:TitleElement.Title="Gantry Error Angle(°): "
+                                         hc:TitleElement.TitlePlacement="Left"
+                                         hc:TitleElement.TitleWidth="230"
+                                         IsReadOnly="True"
+                                         Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
+                                         Style="{StaticResource TextBoxExtend}" />
+                                <TextBox Text="{Binding BFVerifyStageMap.XScale, Mode=OneWay, StringFormat='0.##########'}"
+                                         hc:TitleElement.Title="X Scale: "
+                                         hc:TitleElement.TitlePlacement="Left"
+                                         hc:TitleElement.TitleWidth="230"
+                                         IsReadOnly="True"
+                                         Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
+                                         Style="{StaticResource TextBoxExtend}" />
+                                <TextBox Text="{Binding BFVerifyStageMap.YScale, Mode=OneWay, StringFormat='0.##########'}"
+                                         hc:TitleElement.Title="Y Scale: "
+                                         hc:TitleElement.TitlePlacement="Left"
+                                         hc:TitleElement.TitleWidth="230"
+                                         IsReadOnly="True"
+                                         Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
+                                         Style="{StaticResource TextBoxExtend}" />
+                            </UniformGrid>
+                            <v2:PlotControl DataSource="{Binding BFVerifyStageMap.PlotDataSource}" />
+                        </DockPanel>
                     </Border>
                 </TabItem>
                 <TabItem Header="DF Verify StageMap">
                     <Border Margin="5" Style="{StaticResource BorderRegion}">
-                        <v2:PlotControl DataSource="{Binding DFVerifyStageMap.PlotDataSource}" />
+                        <DockPanel>
+                            <UniformGrid DockPanel.Dock="Top" Columns="2">
+                                <TextBox Text="{Binding DFVerifyStageMap.AlignmentErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
+                                         hc:TitleElement.Title="Alignment Error Angle(°): "
+                                         hc:TitleElement.TitlePlacement="Left"
+                                         hc:TitleElement.TitleWidth="230"
+                                         IsReadOnly="True"
+                                         Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
+                                         Style="{StaticResource TextBoxExtend}" />
+                                <TextBox Text="{Binding DFVerifyStageMap.GantryErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
+                                         hc:TitleElement.Title="Gantry Error Angle(°): "
+                                         hc:TitleElement.TitlePlacement="Left"
+                                         hc:TitleElement.TitleWidth="230"
+                                         IsReadOnly="True"
+                                         Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
+                                         Style="{StaticResource TextBoxExtend}" />
+                                <TextBox Text="{Binding DFVerifyStageMap.XScale, Mode=OneWay, StringFormat='0.##########'}"
+                                         hc:TitleElement.Title="X Scale: "
+                                         hc:TitleElement.TitlePlacement="Left"
+                                         hc:TitleElement.TitleWidth="230"
+                                         IsReadOnly="True"
+                                         Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
+                                         Style="{StaticResource TextBoxExtend}" />
+                                <TextBox Text="{Binding DFVerifyStageMap.YScale, Mode=OneWay, StringFormat='0.##########'}"
+                                         hc:TitleElement.Title="Y Scale: "
+                                         hc:TitleElement.TitlePlacement="Left"
+                                         hc:TitleElement.TitleWidth="230"
+                                         IsReadOnly="True"
+                                         Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
+                                         Style="{StaticResource TextBoxExtend}" />
+                            </UniformGrid>
+                            <v2:PlotControl DataSource="{Binding DFVerifyStageMap.PlotDataSource}" />
+                        </DockPanel>
                     </Border>
                 </TabItem>
                 <TabItem Header="Expand StageMap">
@@ -164,15 +180,14 @@
                 <TabItem Header="DF StageMap">
                     <Border Margin="5" Style="{StaticResource BorderRegion}">
                         <DockPanel>
-                            <hc:UniformSpacingPanel DockPanel.Dock="Top"
-                                                    Orientation="Vertical"
-                                                    Spacing="2">
+                            <UniformGrid DockPanel.Dock="Top" Columns="2">
                                 <TextBox Text="{Binding IsDarkFieldAlignment, Mode=OneWay}"
                                          hc:TitleElement.Title="Dark Field Alignment: "
                                          hc:TitleElement.TitlePlacement="Left"
                                          hc:TitleElement.TitleWidth="190"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
                                 <TextBox Text="{Binding DFAlignmentResult.Degrees, Mode=OneWay, StringFormat='0.##########'}"
                                          hc:TitleElement.Title="Alignment Degrees(°): "
@@ -180,6 +195,7 @@
                                          hc:TitleElement.TitleWidth="190"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
                                 <TextBox Text="{Binding DFAlignmentResult.MarkPoint1, Mode=OneWay, Converter={StaticResource PointToStringConverter}}"
                                          hc:TitleElement.Title="Mark Point 1(um): "
@@ -187,6 +203,7 @@
                                          hc:TitleElement.TitleWidth="190"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
                                 <TextBox Text="{Binding DFAlignmentResult.MarkPoint2, Mode=OneWay, Converter={StaticResource PointToStringConverter}}"
                                          hc:TitleElement.Title="Mark Point 2(um): "
@@ -194,6 +211,7 @@
                                          hc:TitleElement.TitleWidth="190"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
                                 <TextBox Text="{Binding DFStageMap.AlignmentErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
                                          hc:TitleElement.Title="Alignment Error Angle(°): "
@@ -201,6 +219,7 @@
                                          hc:TitleElement.TitleWidth="230"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
                                 <TextBox Text="{Binding DFStageMap.GantryErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
                                          hc:TitleElement.Title="Gantry Error Angle(°): "
@@ -208,22 +227,25 @@
                                          hc:TitleElement.TitleWidth="230"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
-                                <TextBox Text="{Binding DFStageMap.XScaleError, Mode=OneWay, StringFormat='0.##########'}"
-                                         hc:TitleElement.Title="X Scale Error: "
+                                <TextBox Text="{Binding DFStageMap.XScale, Mode=OneWay, StringFormat='0.##########'}"
+                                         hc:TitleElement.Title="X Scale: "
                                          hc:TitleElement.TitlePlacement="Left"
                                          hc:TitleElement.TitleWidth="230"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
-                                <TextBox Text="{Binding DFStageMap.YScaleError, Mode=OneWay, StringFormat='0.##########'}"
-                                         hc:TitleElement.Title="Y Scale Error: "
+                                <TextBox Text="{Binding DFStageMap.YScale, Mode=OneWay, StringFormat='0.##########'}"
+                                         hc:TitleElement.Title="Y Scale: "
                                          hc:TitleElement.TitlePlacement="Left"
                                          hc:TitleElement.TitleWidth="230"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
-                            </hc:UniformSpacingPanel>
+                            </UniformGrid>
                             <v2:PlotControl DataSource="{Binding DFStageMap.PlotDataSource}" />
                         </DockPanel>
                     </Border>
@@ -258,15 +280,14 @@
                 <TabItem Header="BF StageMap">
                     <Border Margin="5" Style="{StaticResource BorderRegion}">
                         <DockPanel>
-                            <hc:UniformSpacingPanel DockPanel.Dock="Top"
-                                                    Orientation="Vertical"
-                                                    Spacing="2">
+                            <UniformGrid DockPanel.Dock="Top" Columns="2">
                                 <TextBox Text="{Binding BFAlignmentResult.Degrees, Mode=OneWay, StringFormat='0.##########'}"
                                          hc:TitleElement.Title="Alignment Degrees(°): "
                                          hc:TitleElement.TitlePlacement="Left"
                                          hc:TitleElement.TitleWidth="190"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
                                 <TextBox Text="{Binding BFAlignmentResult.MarkPoint1, Mode=OneWay, Converter={StaticResource PointToStringConverter}}"
                                          hc:TitleElement.Title="Mark Point 1(um): "
@@ -274,6 +295,7 @@
                                          hc:TitleElement.TitleWidth="190"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
                                 <TextBox Text="{Binding BFAlignmentResult.MarkPoint2, Mode=OneWay, Converter={StaticResource PointToStringConverter}}"
                                          hc:TitleElement.Title="Mark Point 2(um): "
@@ -281,6 +303,7 @@
                                          hc:TitleElement.TitleWidth="190"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
                                 <TextBox Text="{Binding BFStageMap.AlignmentErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
                                          hc:TitleElement.Title="Alignment Error Angle(°): "
@@ -288,6 +311,7 @@
                                          hc:TitleElement.TitleWidth="230"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
                                 <TextBox Text="{Binding BFStageMap.GantryErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
                                          hc:TitleElement.Title="Gantry Error Angle(°): "
@@ -295,22 +319,25 @@
                                          hc:TitleElement.TitleWidth="230"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
-                                <TextBox Text="{Binding BFStageMap.XScaleError, Mode=OneWay, StringFormat='0.##########'}"
-                                         hc:TitleElement.Title="X Scale Error: "
+                                <TextBox Text="{Binding BFStageMap.XScale, Mode=OneWay, StringFormat='0.##########'}"
+                                         hc:TitleElement.Title="X Scale: "
                                          hc:TitleElement.TitlePlacement="Left"
                                          hc:TitleElement.TitleWidth="230"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
-                                <TextBox Text="{Binding BFStageMap.YScaleError, Mode=OneWay, StringFormat='0.##########'}"
-                                         hc:TitleElement.Title="Y Scale Error: "
+                                <TextBox Text="{Binding BFStageMap.YScale, Mode=OneWay, StringFormat='0.##########'}"
+                                         hc:TitleElement.Title="Y Scale: "
                                          hc:TitleElement.TitlePlacement="Left"
                                          hc:TitleElement.TitleWidth="230"
                                          IsReadOnly="True"
                                          Background="{StaticResource SecondaryRegionBrush}"
+                                         Margin="2"
                                          Style="{StaticResource TextBoxExtend}" />
-                            </hc:UniformSpacingPanel>
+                            </UniformGrid>
                             <v2:PlotControl DataSource="{Binding BFStageMap.PlotDataSource}" />
                         </DockPanel>
                     </Border>

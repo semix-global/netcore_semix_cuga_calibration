@@ -364,9 +364,7 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
             StageMapCommands.IsDark
         }), HtmlLogUniqueId.LoggingHtml());
 
-        await StageMapCommands.CalibrateAsync(false, HtmlLogUniqueId, cancellationToken).ConfigureAwait(false);
-
-        return true;
+        return await StageMapCommands.CalibrateAsync(false, HtmlLogUniqueId, cancellationToken).ConfigureAwait(false);
     });
 
     [RelayCommand(IncludeCancelCommand = true)]
@@ -504,9 +502,7 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
             StageMapCommands.IsDark
         }), HtmlLogUniqueId.LoggingHtml());
 
-        await StageMapCommands.CalibrateAsync(false, HtmlLogUniqueId, cancellationToken).ConfigureAwait(false);
-
-        return true;
+        return await StageMapCommands.CalibrateAsync(false, HtmlLogUniqueId, cancellationToken).ConfigureAwait(false);
     });
 
     [RelayCommand(IncludeCancelCommand = true)]
@@ -760,17 +756,25 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
             {
                 Review.BFVerifyMaxError,
                 Review.DFVerifyMaxError,
-                BFGantryOffset = bfAffineThreshold.GantryOffset,
+                BFAlignmentErrorAngle = Review.BFVerifyStageMap.AlignmentErrorAngle,
+                BFGantryErrorAngle = Review.BFVerifyStageMap.GantryErrorAngle,
+                BFGantryError = bfAffineThreshold.GantryError,
                 BFGantryThreshold = bfAffineThreshold.GantryThreshold,
+                BFXScale = Review.BFVerifyStageMap.XScale,
                 BFXScaleError = bfAffineThreshold.XScaleError,
-                BFYScaleError = bfAffineThreshold.YScaleError,
                 BFXScaleThreshold = bfAffineThreshold.XScaleThreshold,
+                BFYScale = Review.BFVerifyStageMap.YScale,
+                BFYScaleError = bfAffineThreshold.YScaleError,
                 BFYScaleThreshold = bfAffineThreshold.YScaleThreshold,
-                DFGantryOffset = dfAffineThreshold.GantryOffset,
+                DFAlignmentErrorAngle = Review.DFVerifyStageMap.AlignmentErrorAngle,
+                DFGantryErrorAngle = Review.DFVerifyStageMap.GantryErrorAngle,
+                DFGantryError = dfAffineThreshold.GantryError,
                 DFGantryThreshold = dfAffineThreshold.GantryThreshold,
+                DFXScale = Review.DFVerifyStageMap.XScale,
                 DFXScaleError = dfAffineThreshold.XScaleError,
-                DFYScaleError = dfAffineThreshold.YScaleError,
                 DFXScaleThreshold = dfAffineThreshold.XScaleThreshold,
+                DFYScale = Review.DFVerifyStageMap.YScale,
+                DFYScaleError = dfAffineThreshold.YScaleError,
                 DFYScaleThreshold = dfAffineThreshold.YScaleThreshold,
                 Review.IsVerified
             });
@@ -782,11 +786,19 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
                                              Verify : {(Review.IsVerified ? "OK" : "Failed")}
                                              BF Max Error:{Review.BFVerifyMaxError}
                                              DF Max Error: {Review.DFVerifyMaxError}
-                                             BF Gantry Offset: {bfAffineThreshold.GantryOffset}, Threshold: {bfAffineThreshold.GantryThreshold}
+                                             BF Alignment Error Angle: {Review.BFVerifyStageMap.AlignmentErrorAngle}
+                                             BF Gantry Error Angle: {Review.BFVerifyStageMap.GantryErrorAngle}
+                                             BF Gantry Error: {bfAffineThreshold.GantryError}, Threshold: {bfAffineThreshold.GantryThreshold}
+                                             BF X Scale: {Review.BFVerifyStageMap.XScale}
                                              BF Scale Error X: {bfAffineThreshold.XScaleError}, Threshold: {bfAffineThreshold.XScaleThreshold}
+                                             BF Y Scale: {Review.BFVerifyStageMap.YScale}
                                              BF Scale Error Y: {bfAffineThreshold.YScaleError}, Threshold: {bfAffineThreshold.YScaleThreshold}
-                                             DF Gantry Offset: {dfAffineThreshold.GantryOffset}, Threshold: {dfAffineThreshold.GantryThreshold}
+                                             DF Alignment Error Angle: {Review.DFVerifyStageMap.AlignmentErrorAngle}
+                                             DF Gantry Error Angle: {Review.DFVerifyStageMap.GantryErrorAngle}
+                                             DF Gantry Error: {dfAffineThreshold.GantryError}, Threshold: {dfAffineThreshold.GantryThreshold}
+                                             DF X Scale: {Review.DFVerifyStageMap.XScale}
                                              DF Scale Error X: {dfAffineThreshold.XScaleError}, Threshold: {dfAffineThreshold.XScaleThreshold}
+                                             DF Y Scale: {Review.DFVerifyStageMap.YScale}
                                              DF Scale Error Y: {dfAffineThreshold.YScaleError}, Threshold: {dfAffineThreshold.YScaleThreshold}
                                              """,
                 DialogButtonsEnum.OK,

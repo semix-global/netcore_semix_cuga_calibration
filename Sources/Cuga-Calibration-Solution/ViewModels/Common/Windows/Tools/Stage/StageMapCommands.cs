@@ -547,9 +547,9 @@ public sealed partial class StageMapCommands(
         }, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task CalibrateAsync(bool isCanSelected, Guid htmlLogUniqueId, CancellationToken cancellationToken)
+    public async Task<bool> CalibrateAsync(bool isCanSelected, Guid htmlLogUniqueId, CancellationToken cancellationToken)
     {
-        await Task.Run(async () =>
+        return await Task.Run(async () =>
         {
             stageViewModel.SetEnableStageMap(false);
 
@@ -659,28 +659,29 @@ public sealed partial class StageMapCommands(
             StageMap.Refresh();
 
             var affineThreshold = GetAffineThreshold(StageMap, cancellationToken);
-            Guard.IsTrue(affineThreshold.IsSuccess,
-                $"""
-                 Gantry Offset: {affineThreshold.GantryOffset}, Threshold: {affineThreshold.GantryThreshold}
-                 Scale Error X: {affineThreshold.XScaleError}, Threshold: {affineThreshold.XScaleThreshold}
-                 Scale Error Y: {affineThreshold.YScaleError}, Threshold: {affineThreshold.YScaleThreshold}
-                 """);
-
-            Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header4, new HtmlContainer([
+            var isSuccess = affineThreshold.IsSuccess;
+            var htmlContainer = new HtmlContainer([
                 new HtmlBullet(new
                 {
                     StageMap.AlignmentErrorAngle,
                     StageMap.GantryErrorAngle,
-                    affineThreshold.GantryOffset,
+                    affineThreshold.GantryError,
                     affineThreshold.GantryThreshold,
+                    StageMap.XScale,
                     affineThreshold.XScaleError,
-                    affineThreshold.YScaleError,
                     affineThreshold.XScaleThreshold,
+                    StageMap.YScale,
+                    affineThreshold.YScaleError,
                     affineThreshold.YScaleThreshold
                 }),
                 .. StageMap.PlotDataSource.GetAllHtmlVectorFieldCharts(),
                 .. StageMap.PlotDataSource.GetAllHtmlPlot3DCharts()
-            ]), htmlLogUniqueId.LoggingHtml());
+            ]);
+
+            if (isSuccess) Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header4, htmlContainer, htmlLogUniqueId.LoggingHtml());
+            else Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header4, htmlContainer, htmlLogUniqueId.LoggingHtml());
+
+            return isSuccess;
         }, cancellationToken).ConfigureAwait(false);
     }
 
@@ -807,23 +808,8 @@ public sealed partial class StageMapCommands(
         VerifyStageMap.CalculateErrorMatrix();
         VerifyStageMap.Refresh();
 
-        var affineThreshold = GetAffineThreshold(VerifyStageMap, cancellationToken);
-
         Guard.IsTrue(VerifyStageMap.TryGetMaxMatchedError(out var verifyMaxError), $"{Name} verify has no matched points.");
         VerifyMaxError = verifyMaxError;
-
-        Logger.LogHtmlInformation("Affine", HtmlHeaderLevelEnum.Header5, new HtmlBullet(new
-        {
-            VerifyStageMap.AlignmentErrorAngle,
-            VerifyStageMap.GantryErrorAngle,
-            affineThreshold.GantryOffset,
-            affineThreshold.GantryThreshold,
-            affineThreshold.XScaleError,
-            affineThreshold.YScaleError,
-            affineThreshold.XScaleThreshold,
-            affineThreshold.YScaleThreshold,
-            affineThreshold.IsSuccess
-        }), htmlLogUniqueId.LoggingHtml());
 
         Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header5, new HtmlContainer([
             new HtmlBullet(new
@@ -835,23 +821,23 @@ public sealed partial class StageMapCommands(
         ]), htmlLogUniqueId.LoggingHtml());
     }
 
-    public (bool IsSuccess, double GantryOffset, double GantryThreshold, double XScaleError, double YScaleError, double XScaleThreshold, double YScaleThreshold) GetAffineThreshold(StageMap stageMap, CancellationToken cancellationToken)
+    public (bool IsSuccess, double GantryError, double GantryThreshold, double XScaleError, double XScaleThreshold, double YScaleError, double YScaleThreshold) GetAffineThreshold(StageMap stageMap, CancellationToken cancellationToken)
     {
         var gantryCache = applicationCookieService.GetCache<ChuckGantryCache>(cancellationToken);
         var scaleCache = applicationCookieService.GetCache<ChuckGlobalScaleErrorCache>(cancellationToken);
 
-        var gantryOffset = ChuckGantryCalibrationViewModel.CalibrationGantryHLength * Math.Tan(stageMap.GantryErrorAngle * Math.PI / 180d);
+        var gantryError = ChuckGantryCalibrationViewModel.CalibrationGantryHLength * Math.Tan(stageMap.GantryErrorAngle * Math.PI / 180d);
         var diameter = scaleCache.WaferRadius * 2d;
-        var xScaleError = Math.Abs(diameter * (1d - stageMap.XScaleError));
-        var yScaleError = Math.Abs(diameter * (1d - stageMap.YScaleError));
-        var isSuccess = double.IsFinite(gantryOffset)
-                        && Math.Abs(gantryOffset) < gantryCache.Threshold
+        var xScaleError = Math.Abs(diameter * (1d - stageMap.XScale));
+        var yScaleError = Math.Abs(diameter * (1d - stageMap.YScale));
+        var isSuccess = double.IsFinite(gantryError)
+                        && Math.Abs(gantryError) < gantryCache.Threshold
                         && double.IsFinite(xScaleError)
                         && double.IsFinite(yScaleError)
                         && xScaleError < scaleCache.Threshold.X
                         && yScaleError < scaleCache.Threshold.Y;
 
-        return (isSuccess, gantryOffset, gantryCache.Threshold, xScaleError, yScaleError, scaleCache.Threshold.X, scaleCache.Threshold.Y);
+        return (isSuccess, gantryError, gantryCache.Threshold, xScaleError, scaleCache.Threshold.X, yScaleError, scaleCache.Threshold.Y);
     }
 
     private async Task ScanStageMapAsync(

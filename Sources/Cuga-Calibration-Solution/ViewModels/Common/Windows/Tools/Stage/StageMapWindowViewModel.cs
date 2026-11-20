@@ -115,9 +115,7 @@ public sealed partial class StageMapWindowViewModel(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        await StageMapCommands.CalibrateAsync(true, HtmlLogUniqueId, cancellationToken).ConfigureAwait(false);
-
-        return true;
+        return await StageMapCommands.CalibrateAsync(true, HtmlLogUniqueId, cancellationToken).ConfigureAwait(false);
     }, isSilent, cancellationToken).ConfigureAwait(false);
 
     [RelayCommand(IncludeCancelCommand = true)]
@@ -150,11 +148,15 @@ public sealed partial class StageMapWindowViewModel(
         var htmlQuote = new HtmlQuote(new
         {
             StageMapCommands.VerifyMaxError,
-            affineThreshold.GantryOffset,
+            StageMapCommands.VerifyStageMap.AlignmentErrorAngle,
+            StageMapCommands.VerifyStageMap.GantryErrorAngle,
+            affineThreshold.GantryError,
             affineThreshold.GantryThreshold,
+            StageMapCommands.VerifyStageMap.XScale,
             affineThreshold.XScaleError,
-            affineThreshold.YScaleError,
             affineThreshold.XScaleThreshold,
+            StageMapCommands.VerifyStageMap.YScale,
+            affineThreshold.YScaleError,
             affineThreshold.YScaleThreshold,
             Cache.ChuckStageMap.IsVerified
         });
@@ -165,8 +167,12 @@ public sealed partial class StageMapWindowViewModel(
         dialogWindowProvider.ShowDialog($"""
                                          Verify : {(Cache.ChuckStageMap.IsVerified ? "OK" : "Failed")}
                                          {StageMapCommands.Name} Max Error:{StageMapCommands.VerifyMaxError}
-                                         Gantry Offset: {affineThreshold.GantryOffset}, Threshold: {affineThreshold.GantryThreshold}
+                                         Alignment Error Angle: {StageMapCommands.VerifyStageMap.AlignmentErrorAngle}
+                                         Gantry Error Angle: {StageMapCommands.VerifyStageMap.GantryErrorAngle}
+                                         Gantry Error: {affineThreshold.GantryError}, Threshold: {affineThreshold.GantryThreshold}
+                                         X Scale: {StageMapCommands.VerifyStageMap.XScale}
                                          Scale Error X: {affineThreshold.XScaleError}, Threshold: {affineThreshold.XScaleThreshold}
+                                         Y Scale: {StageMapCommands.VerifyStageMap.YScale}
                                          Scale Error Y: {affineThreshold.YScaleError}, Threshold: {affineThreshold.YScaleThreshold}
                                          """,
             DialogButtonsEnum.OK,

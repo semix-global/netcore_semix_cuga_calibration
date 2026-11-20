@@ -27,10 +27,10 @@ public sealed partial class StageMap : ObservableObject, ICloneable<StageMap>, I
     public partial double GantryErrorAngle { get; set; }
 
     [ObservableProperty]
-    public partial double XScaleError { get; set; }
+    public partial double XScale { get; set; }
 
     [ObservableProperty]
-    public partial double YScaleError { get; set; }
+    public partial double YScale { get; set; }
 
     [JsonIgnore]
     [ObservableProperty]
@@ -136,8 +136,8 @@ public sealed partial class StageMap : ObservableObject, ICloneable<StageMap>, I
         ],
         AlignmentErrorAngle = AlignmentErrorAngle,
         GantryErrorAngle = GantryErrorAngle,
-        XScaleError = XScaleError,
-        YScaleError = YScaleError
+        XScale = XScale,
+        YScale = YScale
     };
 
     public StageMapErrorDTO AdaptTo()
