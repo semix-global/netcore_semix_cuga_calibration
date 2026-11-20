@@ -1,0 +1,6 @@
+outs:
+- md5: a5fcf9c303dd9985830db67a77ace6bb.dir
+  size: 252184991
+  nfiles: 1082
+  hash: md5
+  path: BFStageMap

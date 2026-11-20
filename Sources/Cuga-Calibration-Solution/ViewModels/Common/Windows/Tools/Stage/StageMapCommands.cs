@@ -185,6 +185,17 @@ public sealed partial class StageMapCommands(
                     FindBFMachinePosition = stageViewModel.GetMachineStagePosition()
                 };
 
+                if (IsDevelopment)
+                {
+                    double x, y;
+                    var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "Template", $"Index{CacheItem.StageMapTemplates.Length}.json"), cancellationToken));
+                    x = jObject.Value<double>(nameof(x));
+                    y = jObject.Value<double>(nameof(y));
+                    stageMapTemplatePoint.FindBFMachinePosition = new Point(x, y);
+
+                    stageViewModel.SetMachineAbsoluteStageXy(stageMapTemplatePoint.FindBFMachinePosition, CalChipSiteModelEnum, true);
+                }
+
                 if (isCreateTemplate == true)
                 {
                     if (CacheItem.StageMapTemplates.Length > 0)
@@ -442,8 +453,20 @@ public sealed partial class StageMapCommands(
 
     public async Task GenerateStageMapDocumentAsync(Guid htmlLogUniqueId, CancellationToken cancellationToken)
     {
-        await Task.Run(() =>
+        await Task.Run(async () =>
         {
+            if (IsDevelopment)
+            {
+                double waferRadius, diePitchWidth, diePitchHeight;
+                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "WaferMap.json"), cancellationToken));
+                waferRadius = jObject.Value<double>(nameof(waferRadius));
+                diePitchWidth = jObject.Value<double>(nameof(diePitchWidth));
+                diePitchHeight = jObject.Value<double>(nameof(diePitchHeight));
+                CacheItem.WaferRadius = waferRadius;
+                CacheItem.DiePitchWidth = diePitchWidth;
+                CacheItem.DiePitchHeight = diePitchHeight;
+            }
+
             Guard.IsTrue(MicroscopeCalChip.IsOk, "Microscope Cal Chip is Empty or not verify.");
 
             Guard.IsNotEmpty(CacheItem.StageMapTemplates);

@@ -19,7 +19,7 @@ public static class AlgorithmServiceProvider
     {
         services.AddCoreAlgorithmInjectHostDI(hostEnvironment);
 
-        if (hostEnvironment.IsDevelopment())
+        /*if (hostEnvironment.IsDevelopment())
         {
             services.AddKeyedSingleton<ITemplateMatchEngine, HalconTemplateMatchEngineMock>(AlgorithmEngineTypeEnum.HAlgorithm);
             services.AddKeyedSingleton<ITemplateMatchEngine, AlgoCvTemplateMatchEngineMock>(AlgorithmEngineTypeEnum.AlgoCSharp);
@@ -31,7 +31,7 @@ public static class AlgorithmServiceProvider
             services.AddKeyedSingleton<IPixelSizeEngine, AlgoCvPixelSizeEngineMock>(AlgorithmEngineTypeEnum.AlgoCSharp);
         }
         else
-        {
+        {*/
             services.AddKeyedSingleton<ITemplateMatchEngine, HalconTemplateMatchEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
             services.AddKeyedSingleton<ITemplateMatchEngine, AlgoCvTemplateMatchEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
             services.AddKeyedSingleton<IBestFocusEngine, HalconBestFocusEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
@@ -40,7 +40,7 @@ public static class AlgorithmServiceProvider
             services.AddKeyedSingleton<IYPixelSizeEngine, AlgoCvYPixelSizeEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
             services.AddKeyedSingleton<IPixelSizeEngine, HalconPixelSizeEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
             services.AddKeyedSingleton<IPixelSizeEngine, AlgoCvPixelSizeEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
-        }
+        // }
 
         return services;
     }
