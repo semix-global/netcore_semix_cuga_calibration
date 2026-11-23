@@ -5,6 +5,7 @@ using Core.Models.Helper;
 using Core.Models.Models.Common.DarkField;
 using Core.Models.Models.Common.Pattern;
 using Core.Services.Interfaces;
+using MathNet.Numerics;
 using MiniExcelLibs;
 using Net.Utilities.Algorithms.Halcon;
 using Net.Utilities.Attributes;
@@ -226,7 +227,7 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
         var results = new DarkFieldImageDTO[cibInformations.Count];
         var filePaths = SimulatorImageFilePaths ?? [];
 
-        await Parallel.ForEachAsync(Enumerable.Range(0, results.Length), new ParallelOptions
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, results.Length - 1), new ParallelOptions
         {
             CancellationToken = cancellationToken,
             MaxDegreeOfParallelism = Environment.ProcessorCount
@@ -270,7 +271,7 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
         var results = new DarkFieldImageDTO[centerPositions.Count];
         var filePaths = SimulatorImageFilePaths ?? [];
 
-        await Parallel.ForEachAsync(Enumerable.Range(0, results.Length), new ParallelOptions
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, results.Length - 1), new ParallelOptions
         {
             CancellationToken = cancellationToken,
             MaxDegreeOfParallelism = Environment.ProcessorCount
@@ -313,7 +314,7 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
         var results = new DarkFieldRawScanImageDTO[cibInformations.Count];
         var filePaths = SimulatorImageFilePaths ?? [];
 
-        await Parallel.ForEachAsync(Enumerable.Range(0, results.Length), new ParallelOptions
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, results.Length - 1), new ParallelOptions
         {
             CancellationToken = cancellationToken,
             MaxDegreeOfParallelism = Environment.ProcessorCount
@@ -358,7 +359,7 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
         var results = new DarkFieldImageDTO[cibInformations.Count];
         var filePaths = SimulatorImageFilePaths ?? [];
 
-        await Parallel.ForEachAsync(Enumerable.Range(0, results.Length), new ParallelOptions
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, results.Length - 1), new ParallelOptions
         {
             CancellationToken = cancellationToken,
             MaxDegreeOfParallelism = Environment.ProcessorCount

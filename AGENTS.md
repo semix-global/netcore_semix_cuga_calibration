@@ -20,7 +20,7 @@
 
 - 修改前检查当前分支和已有改动, 保留与本次任务无关的改动, 提交时仅包含本次任务涉及的文件.
 - 完成代码修改后, 编写详细的提交信息并提交本地代码, 正文说明修改内容和实际完成的验证.
-- 提交信息中不得包含 `Co-Authored-By`.
+- 提交信息中不得包含 `Co-Authored-By`, 也不得添加 `Co-authored-by: Cursor <cursoragent@cursor.com>` 或其他 Cursor 署名信息.
 - 如果当前分支名称符合 `feature/DEV-number-**` 格式, 则提取其中的 `number`, 并在提交标题开头添加 `#number`.
 - 如果当前分支名称不符合上述格式, 则检查上一个提交使用的任务编号, 并在新提交标题开头添加相同的 `#number`.
 - 如果从当前分支名称和上一个提交中都找不到任务编号, 则提交标题不添加编号.
@@ -129,6 +129,7 @@ partial void OnFitPointsChanged(Point[] value) => RefreshPlot();
 
 - LINQ 中需要同时使用元素及其索引时, 统一先调用 `.Index()`, 再通过元组的 `Item` 和 `Index` 访问元素与索引, 不使用 `.Select((item, index) => ...)` 等带索引参数的重载.
 - 需要保留原序列索引时, 在过滤前调用 `.Index()`.
+- 构建连续整数索引序列时, 使用 `MathNet.Numerics.Generate.LinearRangeInt32(start, stop)`. `stop` 包含在序列内, 例如 `Generate.LinearRangeInt32(0, length - 1)`. 不使用 `Enumerable.Range` 构建索引列表.
 
 ### 仿真
 

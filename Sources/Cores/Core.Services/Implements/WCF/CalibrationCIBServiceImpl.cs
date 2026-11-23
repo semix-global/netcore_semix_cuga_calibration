@@ -294,7 +294,7 @@ public sealed class CalibrationCIBServiceImpl(
         var rawImages = getPMTImagesRet.Anything;
         var images = new DarkFieldImageDTO[rawImages.Count];
 
-        await Parallel.ForEachAsync(Enumerable.Range(0, images.Length), new ParallelOptions
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, images.Length - 1), new ParallelOptions
         {
             CancellationToken = cancellationToken,
             MaxDegreeOfParallelism = Environment.ProcessorCount
@@ -365,7 +365,7 @@ public sealed class CalibrationCIBServiceImpl(
         var result = new DarkFieldImageDTO[centerPositions.Count];
         var sxExecuteRets = new SxExecuteRet<bool>[result.Length];
 
-        await Parallel.ForEachAsync(Enumerable.Range(0, result.Length), new ParallelOptions
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, result.Length - 1), new ParallelOptions
         {
             CancellationToken = cancellationToken,
             MaxDegreeOfParallelism = Environment.ProcessorCount
@@ -509,7 +509,7 @@ public sealed class CalibrationCIBServiceImpl(
         var rawImages = getPMTImagesRet.Anything;
         var images = new DarkFieldImageDTO[rawImages.Count];
 
-        await Parallel.ForEachAsync(Enumerable.Range(0, images.Length), new ParallelOptions
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, images.Length - 1), new ParallelOptions
         {
             CancellationToken = cancellationToken,
             MaxDegreeOfParallelism = Environment.ProcessorCount
@@ -610,7 +610,7 @@ public sealed class CalibrationCIBServiceImpl(
         var result = new DarkFieldRawScanImageDTO[cibInformations.Count];
         var sxExecuteRets = new SxExecuteRet<bool>[result.Length];
 
-        await Parallel.ForEachAsync(Enumerable.Range(0, result.Length), new ParallelOptions
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, result.Length - 1), new ParallelOptions
         {
             CancellationToken = cancellationToken,
             MaxDegreeOfParallelism = Environment.ProcessorCount
