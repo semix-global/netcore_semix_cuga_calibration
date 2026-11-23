@@ -26,6 +26,7 @@ namespace CugaCalibration.ViewModels.Common.Windows.Tools.Stage;
 
 [IOCAppService(ServiceType = typeof(StageMapWindowViewModel), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton)]
 public sealed partial class StageMapWindowViewModel(
+    StageViewModel stageViewModel,
     ReviewViewModel reviewViewModel,
     CIBViewModel cibViewModel,
     ICacheProvider cacheProvider,
@@ -206,6 +207,8 @@ public sealed partial class StageMapWindowViewModel(
 
         if (StageMapCommands.IsDevelopment)
         {
+            stageViewModel.UseSimulatorBFMachinePosition(null);
+            stageViewModel.UseSimulatorDFMachinePosition(null);
             reviewViewModel.UseSimulatorImage(null);
             cibViewModel.UseSimulatorImages(null);
         }

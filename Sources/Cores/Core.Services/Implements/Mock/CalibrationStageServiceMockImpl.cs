@@ -9,6 +9,7 @@ using Net.Utilities.Enums;
 using Net.Utilities.Models.Geometries;
 using Semix.CoreLib;
 using System.IO;
+using CommunityToolkit.Diagnostics;
 
 namespace Core.Services.Implements.Mock;
 
@@ -16,59 +17,49 @@ namespace Core.Services.Implements.Mock;
 public sealed partial class CalibrationStageServiceMockImpl : ICalibrationStageService
 {
     private static readonly (double XDirection, double YDirection) XYDirection = (-1, 1);
-    private static readonly Point BrightFieldStagePosition = new(88661.791, -1263.795);
-    private static readonly Point DarkFieldStagePosition = new(-80971.341, -21275.932);
+    private static readonly Point DefaultBFMachinePosition = new(88661.791, -1263.795);
+    private static readonly Point DefaultDFMachinePosition = new(-80971.341, -21275.932);
 
-    private Point _curPosition = BrightFieldStagePosition;
-    private double _curTheta;
+    private Point _currentMachinePosition = DefaultBFMachinePosition;
+    private double _currentThetaDegrees;
+
     private (double X, double Y) _axisXYScale = (1d, 1d);
     private double _axisTScale = 1d;
     private double _gantryOffset;
     private Point _brightFieldCenter = new(89500, -20300);
 
-    public SxExecuteRet<bool> Connect()
+    public Point? SimulatorBFMachinePosition
     {
-        Thread.Sleep(100);
-
-        return SxExecuteRetHelper.CreateSuccess(true);
+        get => field ?? DefaultBFMachinePosition;
+        set;
     }
 
-    public SxExecuteRet<bool> ToggleEnableJoystick(bool enable)
+    public Point? SimulatorDFMachinePosition
     {
-        Thread.Sleep(100);
-
-        return SxExecuteRetHelper.CreateSuccess(true);
+        get => field ?? DefaultDFMachinePosition;
+        set;
     }
 
-    public SxExecuteRet<bool> SetXSpeedValue(double speedValue)
-    {
-        return SxExecuteRetHelper.CreateSuccess(true);
-    }
+    public SxExecuteRet<bool> Connect() => SxExecuteRetHelper.CreateSuccess(true);
 
-    public SxExecuteRet<bool> SetYSpeedValue(double speedValue)
-    {
-        return SxExecuteRetHelper.CreateSuccess(true);
-    }
+    public SxExecuteRet<bool> ToggleEnableJoystick(bool enable) => SxExecuteRetHelper.CreateSuccess(true);
 
-    public SxExecuteRet<double> GetMachineStageTheta()
-    {
-        Thread.Sleep(100);
+    public SxExecuteRet<bool> SetXSpeedValue(double speedValue) => SxExecuteRetHelper.CreateSuccess(true);
 
-        return SxExecuteRetHelper.CreateSuccess(_curTheta);
-    }
+    public SxExecuteRet<bool> SetYSpeedValue(double speedValue) => SxExecuteRetHelper.CreateSuccess(true);
+
+    public SxExecuteRet<double> GetMachineStageTheta() => SxExecuteRetHelper.CreateSuccess(_currentThetaDegrees);
 
     public SxExecuteRet<bool> MoveRelativeStageTheta(double degrees)
     {
-        Thread.Sleep(100);
-        _curTheta += degrees;
+        _currentThetaDegrees += degrees;
 
         return SxExecuteRetHelper.CreateSuccess(true);
     }
 
     public SxExecuteRet<bool> SetAbsoluteStageTheta(double degrees)
     {
-        Thread.Sleep(100);
-        _curTheta = degrees;
+        _currentThetaDegrees = degrees;
 
         return SxExecuteRetHelper.CreateSuccess(true);
     }
@@ -78,161 +69,137 @@ public sealed partial class CalibrationStageServiceMockImpl : ICalibrationStageS
         switch (dir)
         {
             case StageDirectionTypeEnum.UpLeft:
-                _curPosition += new Vector(XYDirection.XDirection * -step, XYDirection.YDirection * step);
+                _currentMachinePosition += new Vector(XYDirection.XDirection * -step, XYDirection.YDirection * step);
                 break;
 
             case StageDirectionTypeEnum.Up:
-                _curPosition += new Vector(XYDirection.XDirection * 0, XYDirection.YDirection * step);
+                _currentMachinePosition += new Vector(XYDirection.XDirection * 0, XYDirection.YDirection * step);
                 break;
 
             case StageDirectionTypeEnum.UpRight:
-                _curPosition += new Vector(XYDirection.XDirection * step, XYDirection.YDirection * step);
+                _currentMachinePosition += new Vector(XYDirection.XDirection * step, XYDirection.YDirection * step);
                 break;
 
             case StageDirectionTypeEnum.Left:
-                _curPosition += new Vector(XYDirection.XDirection * -step, XYDirection.YDirection * 0);
+                _currentMachinePosition += new Vector(XYDirection.XDirection * -step, XYDirection.YDirection * 0);
                 break;
 
             case StageDirectionTypeEnum.Right:
-                _curPosition += new Vector(XYDirection.XDirection * step, XYDirection.YDirection * 0);
+                _currentMachinePosition += new Vector(XYDirection.XDirection * step, XYDirection.YDirection * 0);
                 break;
 
             case StageDirectionTypeEnum.DownLeft:
-                _curPosition += new Vector(XYDirection.XDirection * -step, XYDirection.YDirection * -step);
+                _currentMachinePosition += new Vector(XYDirection.XDirection * -step, XYDirection.YDirection * -step);
                 break;
 
             case StageDirectionTypeEnum.Down:
-                _curPosition += new Vector(XYDirection.XDirection * 0, XYDirection.YDirection * -step);
+                _currentMachinePosition += new Vector(XYDirection.XDirection * 0, XYDirection.YDirection * -step);
                 break;
 
             case StageDirectionTypeEnum.DownRight:
-                _curPosition += new Vector(XYDirection.XDirection * step, XYDirection.YDirection * -step);
+                _currentMachinePosition += new Vector(XYDirection.XDirection * step, XYDirection.YDirection * -step);
                 break;
         }
 
-        Thread.Sleep(100);
-
         return SxExecuteRetHelper.CreateSuccess(true);
     }
 
-    public SxExecuteRet<Point> GetBrightFieldStagePosition() => MachineToBrightFieldPosition(_curPosition);
+    public SxExecuteRet<Point> GetBrightFieldStagePosition() => MachineToBrightFieldPosition(_currentMachinePosition);
 
     public SxExecuteRet<bool> SetBrightFieldAbsoluteStageXy(Point point)
     {
-        _curPosition = BrightFieldToMachinePosition(point).Anything;
+        _currentMachinePosition = BrightFieldToMachinePosition(point).Anything;
 
         return SxExecuteRetHelper.CreateSuccess(true);
     }
 
-    public SxExecuteRet<Point> GetDarkFieldStagePosition() => MachineToDarkFieldPosition(_curPosition);
+    public SxExecuteRet<Point> GetDarkFieldStagePosition() => MachineToDarkFieldPosition(_currentMachinePosition);
 
     public SxExecuteRet<bool> SetDarkFieldAbsoluteStageXy(Point point)
     {
-        _curPosition = DarkFieldToMachinePosition(point).Anything;
+        _currentMachinePosition = DarkFieldToMachinePosition(point).Anything;
 
         return SxExecuteRetHelper.CreateSuccess(true);
     }
 
-    public SxExecuteRet<Point> GetMachineStagePosition()
-    {
-        return SxExecuteRetHelper.CreateSuccess(_curPosition);
-    }
+    public SxExecuteRet<Point> GetMachineStagePosition() => SxExecuteRetHelper.CreateSuccess(_currentMachinePosition);
 
     public SxExecuteRet<bool> SetMachineAbsoluteStageXy(Point point)
     {
-        _curPosition = point;
+        _currentMachinePosition = point;
 
         return SxExecuteRetHelper.CreateSuccess(true);
     }
 
     public SxExecuteRet<bool> SetMachineAbsoluteStageXyByFixedSpeed(Point point)
     {
-        _curPosition = point;
+        _currentMachinePosition = point;
 
         return SxExecuteRetHelper.CreateSuccess(true);
     }
 
-    public SxExecuteRet<(double XDirection, double YDirection)> GetMachineDirection()
-    {
-        Thread.Sleep(100);
+    public SxExecuteRet<(double XDirection, double YDirection)> GetMachineDirection() => SxExecuteRetHelper.CreateSuccess(XYDirection);
 
-        return SxExecuteRetHelper.CreateSuccess(XYDirection);
-    }
+    public SxExecuteRet<AlgorithmWaferTypeEnum> GetAlgorithmWaferType() => SxExecuteRetHelper.CreateSuccess(AlgorithmWaferTypeEnum.D300);
 
-    public SxExecuteRet<AlgorithmWaferTypeEnum> GetAlgorithmWaferType()
-    {
-        Thread.Sleep(100);
+    public SxExecuteRet<bool> InitYAxis() => SxExecuteRetHelper.CreateSuccess(true);
 
-        return SxExecuteRetHelper.CreateSuccess(AlgorithmWaferTypeEnum.D300);
-    }
-
-    public SxExecuteRet<bool> InitYAxis()
-    {
-        return SxExecuteRetHelper.CreateSuccess(true);
-    }
-
-    public SxExecuteRet<(double BeforeOffset, double AfterOffset)> OriginYOffsetCalibration()
-    {
-        return SxExecuteRetHelper.CreateSuccess<(double BeforeOffet, double AfterOffset)>((0, 1));
-    }
+    public SxExecuteRet<(double BeforeOffset, double AfterOffset)> OriginYOffsetCalibration() => SxExecuteRetHelper.CreateSuccess<(double BeforeOffet, double AfterOffset)>((0, 1));
 
     public SxExecuteRet<Point> BrightFieldToMachinePosition(Point point)
     {
         var temp = new Point(XYDirection.XDirection * point.X, XYDirection.YDirection * point.Y);
 
-        return SxExecuteRetHelper.CreateSuccess(temp + (Vector)BrightFieldStagePosition);
+        return SxExecuteRetHelper.CreateSuccess(temp + (Vector)Guard.IsNotNullAndReturn(SimulatorBFMachinePosition));
     }
 
     public SxExecuteRet<Point> DarkFieldToMachinePosition(Point point)
     {
         var temp = new Point(XYDirection.XDirection * point.X, XYDirection.YDirection * point.Y);
 
-        return SxExecuteRetHelper.CreateSuccess(temp + (Vector)DarkFieldStagePosition);
+        return SxExecuteRetHelper.CreateSuccess(temp + (Vector)Guard.IsNotNullAndReturn(SimulatorDFMachinePosition));
     }
 
     public SxExecuteRet<Point> MachineToBrightFieldPosition(Point point)
     {
-        var temp = point - (Vector)BrightFieldStagePosition;
+        var temp = point - (Vector)Guard.IsNotNullAndReturn(SimulatorBFMachinePosition);
 
         return SxExecuteRetHelper.CreateSuccess(new Point(XYDirection.XDirection * temp.X, XYDirection.YDirection * temp.Y));
     }
 
     public SxExecuteRet<Point> MachineToDarkFieldPosition(Point point)
     {
-        var temp = point - (Vector)DarkFieldStagePosition;
+        var temp = point - (Vector)Guard.IsNotNullAndReturn(SimulatorDFMachinePosition);
 
         return SxExecuteRetHelper.CreateSuccess(new Point(XYDirection.XDirection * temp.X, XYDirection.YDirection * temp.Y));
     }
 
     public SxExecuteRet<Point> FindWaferCenterByAutomatic(int offsetThreshold = 100)
     {
-        _curPosition = new Point(Random.Shared.Next(1, 100), Random.Shared.Next(1, 100));
-        Thread.Sleep(100);
+        _currentMachinePosition = new Point(Random.Shared.Next(1, 100), Random.Shared.Next(1, 100));
 
-        return SxExecuteRetHelper.CreateSuccess(_curPosition);
+        return SxExecuteRetHelper.CreateSuccess(_currentMachinePosition);
     }
 
     public SxExecuteRet<Point> FindWaferCenterByManually(out List<byte[]> bitmapMemoryBytes, Point offset, List<Point>? waferEdgeOffsets = null)
     {
-        _curPosition = new Point(Random.Shared.Next(1, 100), Random.Shared.Next(1, 100));
+        _currentMachinePosition = new Point(Random.Shared.Next(1, 100), Random.Shared.Next(1, 100));
         var tempBitmap = Convert.FromBase64String(File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"Assets\Data\test.txt")));
         bitmapMemoryBytes = [tempBitmap, tempBitmap, tempBitmap, tempBitmap, tempBitmap, tempBitmap, tempBitmap, tempBitmap];
-        Thread.Sleep(100);
 
-        return SxExecuteRetHelper.CreateSuccess(_curPosition);
+        return SxExecuteRetHelper.CreateSuccess(_currentMachinePosition);
     }
 
     public SxExecuteRet<AlignmentSiteDto> MarkAlignSite1(
         AlgorithmTemplateSizeEnum algorithmTemplateSizeEnum
     )
     {
-        _curPosition = new Point(Random.Shared.Next(1, 100), Random.Shared.Next(1, 100));
-        Thread.Sleep(100);
+        _currentMachinePosition = new Point(Random.Shared.Next(1, 100), Random.Shared.Next(1, 100));
 
         return SxExecuteRetHelper.CreateSuccess(
             new AlignmentSiteDto
             {
-                Location = _curPosition,
+                Location = _currentMachinePosition,
                 Template = new AlignmentTemplateDto
                 {
                     Name = "Test",
@@ -245,13 +212,12 @@ public sealed partial class CalibrationStageServiceMockImpl : ICalibrationStageS
 
     public SxExecuteRet<AlignmentSiteDto> MarkAlignSite2(AlignmentSiteDto site)
     {
-        _curPosition = new Point(Random.Shared.Next(1, 100), Random.Shared.Next(1, 100));
-        Thread.Sleep(100);
+        _currentMachinePosition = new Point(Random.Shared.Next(1, 100), Random.Shared.Next(1, 100));
 
         return SxExecuteRetHelper.CreateSuccess(
             new AlignmentSiteDto
             {
-                Location = _curPosition,
+                Location = _currentMachinePosition,
                 Template = new AlignmentTemplateDto
                 {
                     Name = "Test",
@@ -272,7 +238,6 @@ public sealed partial class CalibrationStageServiceMockImpl : ICalibrationStageS
         bool isP2
     )
     {
-        Thread.Sleep(100);
         var offsetAngle = 0.01 + Random.Shared.NextDouble() * (0.1 - 0.05);
 
         return SxExecuteRetHelper.CreateSuccess(new AlignmentResultDto { Degrees = offsetAngle });
@@ -287,7 +252,6 @@ public sealed partial class CalibrationStageServiceMockImpl : ICalibrationStageS
         MicroscopeLensInformation highMicroscopeLensInformation,
         bool isP2)
     {
-        Thread.Sleep(100);
         var offsetAngle = 0.01 + Random.Shared.NextDouble() * (0.1 - 0.05);
 
         return SxExecuteRetHelper.CreateSuccess(new AlignmentResultDto { Degrees = offsetAngle });
@@ -298,13 +262,12 @@ public sealed partial class CalibrationStageServiceMockImpl : ICalibrationStageS
         AlgorithmTemplateSizeEnum algorithmTemplateSizeEnum,
         LaserLightInformation laserLightInformation)
     {
-        _curPosition = new Point(Random.Shared.Next(1, 100), Random.Shared.Next(1, 100));
-        Thread.Sleep(100);
+        _currentMachinePosition = new Point(Random.Shared.Next(1, 100), Random.Shared.Next(1, 100));
 
         return SxExecuteRetHelper.CreateSuccess(
             new AlignmentSiteDto
             {
-                Location = _curPosition,
+                Location = _currentMachinePosition,
                 Template = new AlignmentTemplateDto
                 {
                     Name = "Test1",
@@ -319,13 +282,12 @@ public sealed partial class CalibrationStageServiceMockImpl : ICalibrationStageS
         ProductivityInformation productivityInformation,
         AlignmentSiteDto site)
     {
-        _curPosition = new Point(Random.Shared.Next(1, 100), Random.Shared.Next(1, 100));
-        Thread.Sleep(100);
+        _currentMachinePosition = new Point(Random.Shared.Next(1, 100), Random.Shared.Next(1, 100));
 
         return SxExecuteRetHelper.CreateSuccess(
             new AlignmentSiteDto
             {
-                Location = _curPosition,
+                Location = _currentMachinePosition,
                 Template = new AlignmentTemplateDto
                 {
                     Name = "Test1",
@@ -345,55 +307,32 @@ public sealed partial class CalibrationStageServiceMockImpl : ICalibrationStageS
         MicroscopeLensInformation lowMicroscopeLensInformation,
         LaserLightInformation laserLightInformation)
     {
-        Thread.Sleep(100);
         var offsetAngle = 0.01 + Random.Shared.NextDouble() * (0.1 - 0.05);
 
         return SxExecuteRetHelper.CreateSuccess(new AlignmentResultDto { Degrees = offsetAngle });
     }
 
-    public SxExecuteRet<bool> AlignmentBlankWafer()
-    {
-        Thread.Sleep(100);
-
-        return SxExecuteRetHelper.CreateSuccess(true);
-    }
+    public SxExecuteRet<bool> AlignmentBlankWafer() => SxExecuteRetHelper.CreateSuccess(true);
 
     public SxExecuteRet<bool> SetGantryOffset(double gantryOffset)
     {
-        Thread.Sleep(100);
         _gantryOffset = gantryOffset;
 
         return SxExecuteRetHelper.CreateSuccess(true);
     }
 
-    public SxExecuteRet<double> GetGantryOffset()
-    {
-        Thread.Sleep(100);
-
-        return SxExecuteRetHelper.CreateSuccess(_gantryOffset);
-    }
+    public SxExecuteRet<double> GetGantryOffset() => SxExecuteRetHelper.CreateSuccess(_gantryOffset);
 
     public SxExecuteRet<bool> SetBrightFieldCenterMachinePositionValue(Point position)
     {
-        Thread.Sleep(100);
         _brightFieldCenter = position;
 
         return SxExecuteRetHelper.CreateSuccess(true);
     }
 
-    public SxExecuteRet<bool> SetDarkFieldCenterMachinePositionValue(Point position)
-    {
-        Thread.Sleep(100);
+    public SxExecuteRet<bool> SetDarkFieldCenterMachinePositionValue(Point position) => SxExecuteRetHelper.CreateSuccess(true);
 
-        return SxExecuteRetHelper.CreateSuccess(true);
-    }
-
-    public SxExecuteRet<Point> GetBrightFieldCenterMachinePositionValue()
-    {
-        Thread.Sleep(100);
-
-        return SxExecuteRetHelper.CreateSuccess(_brightFieldCenter);
-    }
+    public SxExecuteRet<Point> GetBrightFieldCenterMachinePositionValue() => SxExecuteRetHelper.CreateSuccess(_brightFieldCenter);
 
     public SxExecuteRet<bool> SetXYGlobalScale(double xScale, double yScale)
     {
@@ -402,10 +341,7 @@ public sealed partial class CalibrationStageServiceMockImpl : ICalibrationStageS
         return SxExecuteRetHelper.CreateSuccess(true);
     }
 
-    public SxExecuteRet<(double X, double Y)> GetXYGlobalScale()
-    {
-        return SxExecuteRetHelper.CreateSuccess(_axisXYScale);
-    }
+    public SxExecuteRet<(double X, double Y)> GetXYGlobalScale() => SxExecuteRetHelper.CreateSuccess(_axisXYScale);
 
     public SxExecuteRet<bool> SetTScale(double tScale)
     {
@@ -414,22 +350,9 @@ public sealed partial class CalibrationStageServiceMockImpl : ICalibrationStageS
         return SxExecuteRetHelper.CreateSuccess(true);
     }
 
-    public SxExecuteRet<double> GetTScale()
-    {
-        return SxExecuteRetHelper.CreateSuccess(_axisTScale);
-    }
+    public SxExecuteRet<double> GetTScale() => SxExecuteRetHelper.CreateSuccess(_axisTScale);
 
-    public SxExecuteRet<Point> GetEfemLoadWaferMachineStagePosition()
-    {
-        Thread.Sleep(100);
+    public SxExecuteRet<Point> GetEfemLoadWaferMachineStagePosition() => SxExecuteRetHelper.CreateSuccess(new Point(250000, 270000));
 
-        return SxExecuteRetHelper.CreateSuccess(new Point(250000, 270000));
-    }
-
-    public SxExecuteRet<double> GetEfemLoadWaferMachineStageTheta()
-    {
-        Thread.Sleep(100);
-
-        return SxExecuteRetHelper.CreateSuccess(0.0);
-    }
+    public SxExecuteRet<double> GetEfemLoadWaferMachineStageTheta() => SxExecuteRetHelper.CreateSuccess(0.0);
 }

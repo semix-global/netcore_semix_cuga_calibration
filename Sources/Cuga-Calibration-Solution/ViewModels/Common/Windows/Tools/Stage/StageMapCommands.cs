@@ -384,6 +384,12 @@ public sealed partial class StageMapCommands(
     {
         await Task.Run(async () =>
         {
+            if (IsDevelopment)
+            {
+                if (IsDark) stageViewModel.UseSimulatorDFMachinePosition(Path.Combine(GetSimulatorDirectoryPath(), "DFMachinePosition.json"));
+                else stageViewModel.UseSimulatorBFMachinePosition(Path.Combine(GetSimulatorDirectoryPath(), "BFMachinePosition.json"));
+            }
+
             Guard.IsTrue(MicroscopeCalChip.IsOk, "Microscope Cal Chip is Empty or not verify.");
 
             AlignmentUserControlViewModel.CalChipSiteModelEnum = CalChipSiteModelEnum;

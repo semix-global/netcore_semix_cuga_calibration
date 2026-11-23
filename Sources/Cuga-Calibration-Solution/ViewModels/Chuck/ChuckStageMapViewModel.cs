@@ -249,6 +249,8 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
 
         if (HostEnvironment.IsDevelopment())
         {
+            StageViewModel.UseSimulatorBFMachinePosition(null);
+            StageViewModel.UseSimulatorDFMachinePosition(null);
             ReviewViewModel.UseSimulatorImage(null);
             CIBViewModel.UseSimulatorImages(null);
         }

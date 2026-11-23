@@ -222,7 +222,7 @@ public sealed class OpticsViewModel(
 
     public void UseSimulatorProductivityInformations(string? simulatorProductivityInformationsFilePath)
     {
-        Guard.IsTrue(hostEnvironment.IsDevelopment(), "Simulator images can only be used in development environment.");
+        Guard.IsTrue(hostEnvironment.IsDevelopment(), "Simulator productivity informations can only be used in development environment.");
 
         var mock = Guard.IsAssignableToTypeAndReturn<CalibrationOpticsServiceMockImpl>(calibrationOpticsService);
 

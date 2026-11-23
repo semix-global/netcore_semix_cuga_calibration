@@ -349,6 +349,8 @@ public sealed partial class RTAWindowViewModel(
 
         if (StageMapCommands.IsDevelopment)
         {
+            stageViewModel.UseSimulatorBFMachinePosition(null);
+            stageViewModel.UseSimulatorDFMachinePosition(null);
             opticsViewModel.UseSimulatorProductivityInformations(null);
             cibViewModel.UseSimulatorImages(null);
         }
