@@ -11,6 +11,7 @@ using Net.Utilities.Models.Geometries;
 using Semix.WcfTransfer.DTO;
 using System.Globalization;
 using System.IO;
+using Net.Utilities.Graphics.Algorithms.Halcon;
 
 namespace Core.Models.Models.Common.DarkField;
 
@@ -126,7 +127,7 @@ public partial class DarkFieldRawScanImageDTO :
 
     public BitmapImage GetImage()
     {
-        using var algoImage = RAWImageFactoryV3.CreateImage(RawImageFilePath, IsToLiner);
+        using var algoImage = RAWImageFactory.CreateImage(RawImageFilePath, IsToLiner);
 
         return algoImage.ToBitmapImage(IsToLiner ? 16 : 12);
     }
