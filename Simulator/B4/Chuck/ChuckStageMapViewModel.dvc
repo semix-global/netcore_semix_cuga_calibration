@@ -1,6 +1,6 @@
 outs:
-- md5: 7856835ff9015bda412a6178e54e65c2.dir
-  size: 17150196403
-  nfiles: 2208
+- md5: a9f279a4b0f6c7afa858f5a6925b4ec9.dir
+  size: 51268577282
+  nfiles: 5520
   hash: md5
   path: ChuckStageMapViewModel

@@ -254,7 +254,7 @@ public sealed partial class StageMapCommands(
 
                             using var _ = darkFieldImageDto;
 
-                            var originImageFilePath = Path.Combine(TemplateFileDirectory, $"{Cache.MicroscopeLensInformation}_{cacheDFItem.ProductivityInformation}_{cacheDFItem.CIBInformation}", $"DF_{Guid.NewGuid():N}.jpg");
+                            var originImageFilePath = Path.Combine(TemplateFileDirectory, $"{Cache.MicroscopeLensInformation}_{cacheDFItem.ProductivityInformation}_{cacheDFItem.CIBInformation}", $"DF_{Path.GetFileNameWithoutExtension(darkFieldImageDto.RawImageFilePath)}_{Guid.NewGuid():N}.jpg");
                             darkFieldImageDto.Image.SaveImage(originImageFilePath);
                             stageMapTemplatePoint.OriginImageFilePath = originImageFilePath;
                         }
