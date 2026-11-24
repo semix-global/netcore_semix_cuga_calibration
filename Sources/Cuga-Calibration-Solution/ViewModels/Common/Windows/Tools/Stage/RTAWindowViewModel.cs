@@ -82,6 +82,8 @@ public sealed partial class RTAWindowViewModel(
 
             MicroscopeCalChip = applicationCookieCacheProvider.GetCalibration<MicroscopeCalChipDTO>();
 
+            if (StageMapCommands.IsDevelopment && ApplicationCookie.SimulatorDirectoryInformations.Length > 0) StageMapCommands.SimulatorDirectoryInformation = ApplicationCookie.SimulatorDirectoryInformations[0];
+
             StageMapCommands.IsDark = true;
             StageMapCommands.Logger = logger;
             StageMapCommands.ImageFileDirectory = ImageFileDirectory;

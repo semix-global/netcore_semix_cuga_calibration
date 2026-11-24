@@ -130,7 +130,7 @@ public static class StageMapAlgorithmExtensions
         /// <param name="bfStageMap">参与融合的明场地图.</param>
         /// <param name="overlapThreshold">重叠区域允许的最大差异, 单位为 um.</param>
         /// <param name="windowSize">融合后沿行滚动拟合的窗口列数, 必须为不小于 3 的奇数.</param>
-        /// <returns>融合后的地图. 重叠差异超过阈值时抛出异常.</returns>
+        /// <returns>融合后的地图. 重叠差异超过阈值或双方无共同支持点时抛出异常.</returns>
         public StageMap Expand(StageMap bfStageMap, double overlapThreshold, int windowSize)
         {
             Guard.IsGreaterThanOrEqualTo(overlapThreshold, 0d);
@@ -231,6 +231,8 @@ public static class StageMapAlgorithmExtensions
 
                 ThrowHelper.ThrowInvalidOperationException($"DF and BF overlap difference exceeds {overlapThreshold} um. Exceed count: {pyExceedCount.As<int>()}, max vector: {pyMaxVector.As<double>()} um.");
             }
+
+            if (statusCode == 2) ThrowHelper.ThrowInvalidOperationException("DF and BF stage maps have no overlapping supported nodes. Check scan coverage or stage coordinates before fusion.");
 
             result.ApplyPythonErrorMatrix(pyFused);
             result.ApplyPythonIsMatchMatrix(pyCoverage);

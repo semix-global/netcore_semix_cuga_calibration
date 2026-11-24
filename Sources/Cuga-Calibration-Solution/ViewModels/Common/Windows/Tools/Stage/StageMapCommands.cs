@@ -852,6 +852,9 @@ public sealed partial class StageMapCommands(
         var gantryCache = applicationCookieService.GetCache<ChuckGantryCache>(cancellationToken);
         var scaleCache = applicationCookieService.GetCache<ChuckGlobalScaleErrorCache>(cancellationToken);
 
+        Guard.IsTrue(gantryCache.Threshold > 0d, "Chuck Gantry Error Threshold is not set. Run Chuck Gantry calibration first.");
+        Guard.IsTrue(scaleCache.Threshold.X > 0d && scaleCache.Threshold.Y > 0d, "Chuck Global Scale Error Threshold is not set. Run Chuck Global Scale Error calibration first.");
+
         var gantryError = ChuckGantryCalibrationViewModel.CalibrationGantryHLength * Math.Tan(stageMap.GantryErrorAngle * Math.PI / 180d);
         var diameter = scaleCache.WaferRadius * 2d;
         var xScaleError = Math.Abs(diameter * (1d - stageMap.XScale));
