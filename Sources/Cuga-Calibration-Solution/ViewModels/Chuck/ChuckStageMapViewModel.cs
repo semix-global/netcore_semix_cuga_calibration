@@ -8,6 +8,7 @@ using Core.Models.Models;
 using Core.Models.Models.Chuck.StageMap;
 using Core.Models.Models.Microscope.CalChip;
 using CugaCalibration.ViewModels.Common.Windows.Tools.Stage;
+using Microsoft.Extensions.Hosting;
 using Net.Utilities.Attributes;
 using Net.Utilities.Enums;
 using Net.Utilities.Models.Geometries;
@@ -95,6 +96,15 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
         return true;
     }
 
+    protected override async Task<bool> CalibratingAsync(CancellationToken cancellationToken)
+    {
+        await Task.CompletedTask.ConfigureAwait(false);
+
+        if (IsDevelopment) StageMapCommands.SimulatorDirectoryInformation = SimulatorDirectoryInformation;
+
+        return true;
+    }
+
     protected override async Task<bool> ReviewingAsync(CancellationToken cancellationToken)
     {
         await Task.CompletedTask.ConfigureAwait(false);
@@ -109,6 +119,8 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
         Review.ExpandStageMap.Refresh();
         Review.BFVerifyStageMap.Refresh();
         Review.DFVerifyStageMap.Refresh();
+
+        if (IsDevelopment) StageMapCommands.SimulatorDirectoryInformation = SimulatorDirectoryInformation;
 
         return Review.IsCalibrated;
     }
@@ -231,6 +243,21 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
         }
     }
 
+    protected override async Task<bool> CancelingAsync()
+    {
+        await base.CancelingAsync().ConfigureAwait(false);
+
+        if (HostEnvironment.IsDevelopment())
+        {
+            StageViewModel.UseSimulatorBFMachinePosition(null);
+            StageViewModel.UseSimulatorDFMachinePosition(null);
+            ReviewViewModel.UseSimulatorImage(null);
+            CIBViewModel.UseSimulatorImages(null);
+        }
+
+        return true;
+    }
+
     #endregion 控制校准业务
 
     #region 校准
@@ -339,9 +366,7 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
             StageMapCommands.IsDark
         }), HtmlLogUniqueId.LoggingHtml());
 
-        await StageMapCommands.CalibrateAsync(false, HtmlLogUniqueId, cancellationToken).ConfigureAwait(false);
-
-        return true;
+        return await StageMapCommands.CalibrateAsync(false, HtmlLogUniqueId, cancellationToken).ConfigureAwait(false);
     });
 
     [RelayCommand(IncludeCancelCommand = true)]
@@ -479,9 +504,7 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
             StageMapCommands.IsDark
         }), HtmlLogUniqueId.LoggingHtml());
 
-        await StageMapCommands.CalibrateAsync(false, HtmlLogUniqueId, cancellationToken).ConfigureAwait(false);
-
-        return true;
+        return await StageMapCommands.CalibrateAsync(false, HtmlLogUniqueId, cancellationToken).ConfigureAwait(false);
     });
 
     [RelayCommand(IncludeCancelCommand = true)]
@@ -582,6 +605,8 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
                     })
                 ])
             }),
+            Cache.OverlapThreshold,
+            Cache.WindowSize,
             StageMapCommands.IsDark
         }), HtmlLogUniqueId.LoggingHtml());
 
@@ -589,8 +614,8 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
 
         CalibratingItem.ExpandStageMap = CalibratingItem.DFStageMap.Expand(
             CalibratingItem.BFStageMap,
-            new Circle(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum.ChuckModel), Cache.ChuckStageMapCacheBFItem.WaferRadius),
-            new Circle(StageViewModel.DarkFieldToMachinePosition(StageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum.ChuckModel))), Cache.ChuckStageMapCacheDFItem.WaferRadius));
+            Cache.OverlapThreshold,
+            Cache.WindowSize);
         CalibratingItem.ExpandStageMap.Refresh();
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -669,6 +694,8 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
                         })
                     ])
                 }),
+                Cache.OverlapThreshold,
+                Cache.WindowSize,
                 Cache.Threshold,
                 StageMapCommands.IsDark
             }), HtmlLogUniqueId.LoggingHtml());
@@ -723,13 +750,38 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
 
             #endregion
 
-            Review.IsVerified = Review.BFVerifyMaxError.Length < Cache.Threshold && Review.DFVerifyMaxError.Length < Cache.Threshold;
+            var bfAffineThreshold = StageMapCommands.GetAffineThreshold(Review.BFVerifyStageMap, cancellationToken);
+            var dfAffineThreshold = StageMapCommands.GetAffineThreshold(Review.DFVerifyStageMap, cancellationToken);
+            Review.IsVerified = Review.BFVerifyMaxError.Length < Cache.Threshold
+                                && Review.DFVerifyMaxError.Length < Cache.Threshold
+                                && bfAffineThreshold.IsSuccess
+                                && dfAffineThreshold.IsSuccess;
             Guard.IsTrue(Save(Review, cancellationToken));
 
             var htmlQuote = new HtmlQuote(new
             {
                 Review.BFVerifyMaxError,
                 Review.DFVerifyMaxError,
+                BFAlignmentErrorAngle = Review.BFVerifyStageMap.AlignmentErrorAngle,
+                BFGantryErrorAngle = Review.BFVerifyStageMap.GantryErrorAngle,
+                BFGantryError = bfAffineThreshold.GantryError,
+                BFGantryThreshold = bfAffineThreshold.GantryThreshold,
+                BFXScale = Review.BFVerifyStageMap.XScale,
+                BFXScaleError = bfAffineThreshold.XScaleError,
+                BFXScaleThreshold = bfAffineThreshold.XScaleThreshold,
+                BFYScale = Review.BFVerifyStageMap.YScale,
+                BFYScaleError = bfAffineThreshold.YScaleError,
+                BFYScaleThreshold = bfAffineThreshold.YScaleThreshold,
+                DFAlignmentErrorAngle = Review.DFVerifyStageMap.AlignmentErrorAngle,
+                DFGantryErrorAngle = Review.DFVerifyStageMap.GantryErrorAngle,
+                DFGantryError = dfAffineThreshold.GantryError,
+                DFGantryThreshold = dfAffineThreshold.GantryThreshold,
+                DFXScale = Review.DFVerifyStageMap.XScale,
+                DFXScaleError = dfAffineThreshold.XScaleError,
+                DFXScaleThreshold = dfAffineThreshold.XScaleThreshold,
+                DFYScale = Review.DFVerifyStageMap.YScale,
+                DFYScaleError = dfAffineThreshold.YScaleError,
+                DFYScaleThreshold = dfAffineThreshold.YScaleThreshold,
                 Review.IsVerified
             });
 
@@ -740,6 +792,20 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
                                              Verify : {(Review.IsVerified ? "OK" : "Failed")}
                                              BF Max Error:{Review.BFVerifyMaxError}
                                              DF Max Error: {Review.DFVerifyMaxError}
+                                             BF Alignment Error Angle: {Review.BFVerifyStageMap.AlignmentErrorAngle}
+                                             BF Gantry Error Angle: {Review.BFVerifyStageMap.GantryErrorAngle}
+                                             BF Gantry Error: {bfAffineThreshold.GantryError}, Threshold: {bfAffineThreshold.GantryThreshold}
+                                             BF X Scale: {Review.BFVerifyStageMap.XScale}
+                                             BF Scale Error X: {bfAffineThreshold.XScaleError}, Threshold: {bfAffineThreshold.XScaleThreshold}
+                                             BF Y Scale: {Review.BFVerifyStageMap.YScale}
+                                             BF Scale Error Y: {bfAffineThreshold.YScaleError}, Threshold: {bfAffineThreshold.YScaleThreshold}
+                                             DF Alignment Error Angle: {Review.DFVerifyStageMap.AlignmentErrorAngle}
+                                             DF Gantry Error Angle: {Review.DFVerifyStageMap.GantryErrorAngle}
+                                             DF Gantry Error: {dfAffineThreshold.GantryError}, Threshold: {dfAffineThreshold.GantryThreshold}
+                                             DF X Scale: {Review.DFVerifyStageMap.XScale}
+                                             DF Scale Error X: {dfAffineThreshold.XScaleError}, Threshold: {dfAffineThreshold.XScaleThreshold}
+                                             DF Y Scale: {Review.DFVerifyStageMap.YScale}
+                                             DF Scale Error Y: {dfAffineThreshold.YScaleError}, Threshold: {dfAffineThreshold.YScaleThreshold}
                                              """,
                 DialogButtonsEnum.OK,
                 Review.IsVerified ? DialogIconEnum.Information : DialogIconEnum.Warning);

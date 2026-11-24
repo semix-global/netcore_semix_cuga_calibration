@@ -1,14 +1,19 @@
+using CommunityToolkit.Diagnostics;
 using Core.Models.Enums.Algorithm;
 using Core.Models.Enums.Stage;
 using Core.Models.Exceptions;
 using Core.Models.Models.Common.Alignment;
+using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Common.Pattern;
 using Core.Models.Models.Common.StageMap;
 using Core.Models.Models.Setting;
+using Core.Services.Implements.Mock;
 using Core.Services.Interfaces;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Net.Utilities.Attributes;
 using Net.Utilities.Enums;
+using Net.Utilities.Helpers.Helpers.Files;
 using Net.Utilities.Models;
 using Net.Utilities.Models.Geometries;
 using Net.Utilities.Nlog.Entities.HtmlElements;
@@ -22,7 +27,9 @@ public sealed class StageViewModel(
     ICalibrationStageService calibrationStageService,
     AfViewModel afViewModel,
     CalibrationSetting calibrationSetting,
-    ILogger<StageViewModel> logger) : ViewModelBase
+    ILogger<StageViewModel> logger,
+    ApplicationCookie applicationCookie,
+    IHostEnvironment hostEnvironment) : ViewModelBase
 {
     #region 服务
 
@@ -540,4 +547,30 @@ public sealed class StageViewModel(
     }
 
     #endregion 服务
+
+    public void UseSimulatorBFMachinePosition(string? simulatorBFMachinePositionFilePath)
+    {
+        Guard.IsTrue(hostEnvironment.IsDevelopment(), "Simulator stage positions can only be used in development environment.");
+
+        var mock = Guard.IsAssignableToTypeAndReturn<CalibrationStageServiceMockImpl>(calibrationStageService);
+
+        mock.SimulatorBFMachinePosition = simulatorBFMachinePositionFilePath is not null
+            ? FileHelper.DeserializeOperate<Point>(simulatorBFMachinePositionFilePath)
+            : null;
+
+        applicationCookie.BFCenterMachinePosition = BrightFieldToMachinePosition(Point.Origin);
+    }
+
+    public void UseSimulatorDFMachinePosition(string? simulatorDFMachinePositionFilePath)
+    {
+        Guard.IsTrue(hostEnvironment.IsDevelopment(), "Simulator stage positions can only be used in development environment.");
+
+        var mock = Guard.IsAssignableToTypeAndReturn<CalibrationStageServiceMockImpl>(calibrationStageService);
+
+        mock.SimulatorDFMachinePosition = simulatorDFMachinePositionFilePath is not null
+            ? FileHelper.DeserializeOperate<Point>(simulatorDFMachinePositionFilePath)
+            : null;
+
+        applicationCookie.DFCenterMachinePosition = DarkFieldToMachinePosition(Point.Origin);
+    }
 }

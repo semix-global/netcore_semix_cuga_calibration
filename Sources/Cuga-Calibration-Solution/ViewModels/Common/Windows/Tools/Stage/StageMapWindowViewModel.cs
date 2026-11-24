@@ -26,6 +26,9 @@ namespace CugaCalibration.ViewModels.Common.Windows.Tools.Stage;
 
 [IOCAppService(ServiceType = typeof(StageMapWindowViewModel), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton)]
 public sealed partial class StageMapWindowViewModel(
+    StageViewModel stageViewModel,
+    ReviewViewModel reviewViewModel,
+    CIBViewModel cibViewModel,
     ICacheProvider cacheProvider,
     IApplicationCookieService applicationCookieCacheProvider,
     IDialogWindowProvider dialogWindowProvider,
@@ -74,6 +77,8 @@ public sealed partial class StageMapWindowViewModel(
 
             MicroscopeCalChip = applicationCookieCacheProvider.GetCalibration<MicroscopeCalChipDTO>();
 
+            if (StageMapCommands.IsDevelopment && ApplicationCookie.SimulatorDirectoryInformations.Length > 0) StageMapCommands.SimulatorDirectoryInformation = ApplicationCookie.SimulatorDirectoryInformations[0];
+
             StageMapCommands.Logger = logger;
             StageMapCommands.ImageFileDirectory = ImageFileDirectory;
             StageMapCommands.TemplateFileDirectory = TemplateFileDirectory;
@@ -111,9 +116,7 @@ public sealed partial class StageMapWindowViewModel(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        await StageMapCommands.CalibrateAsync(true, HtmlLogUniqueId, cancellationToken).ConfigureAwait(false);
-
-        return true;
+        return await StageMapCommands.CalibrateAsync(true, HtmlLogUniqueId, cancellationToken).ConfigureAwait(false);
     }, isSilent, cancellationToken).ConfigureAwait(false);
 
     [RelayCommand(IncludeCancelCommand = true)]
@@ -139,11 +142,23 @@ public sealed partial class StageMapWindowViewModel(
             isDownloadStageMap: true,
             isInterpolateErrorsAdaptTo: true).ConfigureAwait(false);
 
-        Cache.ChuckStageMap.IsVerified = StageMapCommands.VerifyMaxError.Length < Cache.ChuckStageMapCache.Threshold;
+        var affineThreshold = StageMapCommands.GetAffineThreshold(StageMapCommands.VerifyStageMap, cancellationToken);
+        Cache.ChuckStageMap.IsVerified = StageMapCommands.VerifyMaxError.Length < Cache.ChuckStageMapCache.Threshold
+                                         && affineThreshold.IsSuccess;
 
         var htmlQuote = new HtmlQuote(new
         {
             StageMapCommands.VerifyMaxError,
+            StageMapCommands.VerifyStageMap.AlignmentErrorAngle,
+            StageMapCommands.VerifyStageMap.GantryErrorAngle,
+            affineThreshold.GantryError,
+            affineThreshold.GantryThreshold,
+            StageMapCommands.VerifyStageMap.XScale,
+            affineThreshold.XScaleError,
+            affineThreshold.XScaleThreshold,
+            StageMapCommands.VerifyStageMap.YScale,
+            affineThreshold.YScaleError,
+            affineThreshold.YScaleThreshold,
             Cache.ChuckStageMap.IsVerified
         });
 
@@ -153,6 +168,13 @@ public sealed partial class StageMapWindowViewModel(
         dialogWindowProvider.ShowDialog($"""
                                          Verify : {(Cache.ChuckStageMap.IsVerified ? "OK" : "Failed")}
                                          {StageMapCommands.Name} Max Error:{StageMapCommands.VerifyMaxError}
+                                         Alignment Error Angle: {StageMapCommands.VerifyStageMap.AlignmentErrorAngle}
+                                         Gantry Error Angle: {StageMapCommands.VerifyStageMap.GantryErrorAngle}
+                                         Gantry Error: {affineThreshold.GantryError}, Threshold: {affineThreshold.GantryThreshold}
+                                         X Scale: {StageMapCommands.VerifyStageMap.XScale}
+                                         Scale Error X: {affineThreshold.XScaleError}, Threshold: {affineThreshold.XScaleThreshold}
+                                         Y Scale: {StageMapCommands.VerifyStageMap.YScale}
+                                         Scale Error Y: {affineThreshold.YScaleError}, Threshold: {affineThreshold.YScaleThreshold}
                                          """,
             DialogButtonsEnum.OK,
             Cache.ChuckStageMap.IsVerified ? DialogIconEnum.Information : DialogIconEnum.Warning);
@@ -181,6 +203,14 @@ public sealed partial class StageMapWindowViewModel(
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to save cache");
+        }
+
+        if (StageMapCommands.IsDevelopment)
+        {
+            stageViewModel.UseSimulatorBFMachinePosition(null);
+            stageViewModel.UseSimulatorDFMachinePosition(null);
+            reviewViewModel.UseSimulatorImage(null);
+            cibViewModel.UseSimulatorImages(null);
         }
 
         CloseView(null);

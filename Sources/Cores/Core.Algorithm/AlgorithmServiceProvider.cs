@@ -1,7 +1,5 @@
 using Core.Algorithm.Implements.AlgoCSharp;
 using Core.Algorithm.Implements.Halcon;
-using Core.Algorithm.Implements.Mock.AlgoCSharp;
-using Core.Algorithm.Implements.Mock.Halcon;
 using Core.Algorithm.Interfaces.BestFocus;
 using Core.Algorithm.Interfaces.PixelSize;
 using Core.Algorithm.Interfaces.TemplateMatch;
@@ -19,7 +17,7 @@ public static class AlgorithmServiceProvider
     {
         services.AddCoreAlgorithmInjectHostDI(hostEnvironment);
 
-        if (hostEnvironment.IsDevelopment())
+        /*if (hostEnvironment.IsDevelopment())
         {
             services.AddKeyedSingleton<ITemplateMatchEngine, HalconTemplateMatchEngineMock>(AlgorithmEngineTypeEnum.HAlgorithm);
             services.AddKeyedSingleton<ITemplateMatchEngine, AlgoCvTemplateMatchEngineMock>(AlgorithmEngineTypeEnum.AlgoCSharp);
@@ -31,16 +29,16 @@ public static class AlgorithmServiceProvider
             services.AddKeyedSingleton<IPixelSizeEngine, AlgoCvPixelSizeEngineMock>(AlgorithmEngineTypeEnum.AlgoCSharp);
         }
         else
-        {
-            services.AddKeyedSingleton<ITemplateMatchEngine, HalconTemplateMatchEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
-            services.AddKeyedSingleton<ITemplateMatchEngine, AlgoCvTemplateMatchEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
-            services.AddKeyedSingleton<IBestFocusEngine, HalconBestFocusEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
-            services.AddKeyedSingleton<IBestFocusEngine, AlgoCvBestFocusEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
-            services.AddKeyedSingleton<IYPixelSizeEngine, HalconYPixelSizeEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
-            services.AddKeyedSingleton<IYPixelSizeEngine, AlgoCvYPixelSizeEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
-            services.AddKeyedSingleton<IPixelSizeEngine, HalconPixelSizeEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
-            services.AddKeyedSingleton<IPixelSizeEngine, AlgoCvPixelSizeEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
-        }
+        {*/
+        services.AddKeyedSingleton<ITemplateMatchEngine, HalconTemplateMatchEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
+        services.AddKeyedSingleton<ITemplateMatchEngine, AlgoCvTemplateMatchEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
+        services.AddKeyedSingleton<IBestFocusEngine, HalconBestFocusEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
+        services.AddKeyedSingleton<IBestFocusEngine, AlgoCvBestFocusEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
+        services.AddKeyedSingleton<IYPixelSizeEngine, HalconYPixelSizeEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
+        services.AddKeyedSingleton<IYPixelSizeEngine, AlgoCvYPixelSizeEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
+        services.AddKeyedSingleton<IPixelSizeEngine, HalconPixelSizeEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
+        services.AddKeyedSingleton<IPixelSizeEngine, AlgoCvPixelSizeEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
+        // }
 
         return services;
     }

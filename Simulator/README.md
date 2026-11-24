@@ -18,7 +18,7 @@ uv tool install "dvc[ssh]"
 # 打开到项目目录
 $ cd .\netcore_semix_cuga_calibration
 $ dvc init
-$ dvc remote add -d cuga_calibration ssh://root@192.168.60.201/data1/dvc_repo_cuga_calibration
+$ dvc remote add -d cuga_calibration ssh://root@10.10.11.201/data1/dvc_repo_cuga_calibration
 $ dvc config core.autostage true
 $ git add ./
 $ git commit -m"init dvc"
@@ -41,7 +41,7 @@ $ git push
 $ cd .\netcore_semix_cuga_calibration
 
 # 2. 添加文件夹, 主要使用这个(必须使用这个)
-$ dvc add .\Simulator\B3\
+$ dvc add .\Simulator\B3\ --to-remote --remote-jobs 12
 
 # 3. 上传数据
 $ dvc push

@@ -1,4 +1,4 @@
-"""闭环校准的首次测量与阶段2多次扫描残差处理。
+"""StageMap 对外计算模块，覆盖两阶段校准、最终建表、插值和 DF/BF 融合。
 
 首次测量使用 :func:`process_first_measurement` 生成去仿射后的测量误差表
 ``C0``；调用方按设备约定处理并下发 ``C0`` 后，在每次阶段2扫描后把截至当前
@@ -10,15 +10,30 @@
 本模块内部的所有 map 都保持 Python 侧的测量误差/合并符号，不做整体取负；
 设备下发所需的符号转换由调用方在下发边界处理。
 
-数组最后一维统一使用 ``[..., 0] = X``、``[..., 1] = Y``。函数本身不保存
-历史状态，因此调用方需要保留每次扫描结果，并在下一次调用时传入完整历史。
+本文件可单独分发，第三方依赖为 NumPy。公开函数显式接收本次所需的数组、
+mask 和配置，输入按只读处理，结果由调用方持有。扫描历史、粗表及各模式的
+初扫仿射记录由调用方按批次保存，再传入后续调用。最后一维统一按 X、Y 排列。
+C# 通过 Python.NET 按位置调用。初扫和融合用固定顺序的数值元组交付仿射
+参数和诊断，用 NumPy 数组交付表和 mask；返回内容不含 JSON 和字符串，
+元素只含 NumPy 数组、布尔、整数和浮点数。返回项的个数和顺序固定。
 """
 
 from __future__ import annotations
 
 import warnings
+from numbers import Real
 
 import numpy as np
+
+
+__all__ = (
+    "process_first_measurement",
+    "process_stage2_residuals",
+    "combine_correction_tables",
+    "finalize_correction_table",
+    "interpolate_residual_table",
+    "fuse_stage_maps",
+)
 
 
 def _prepare_boolean_mask(
@@ -38,12 +53,32 @@ def _prepare_boolean_mask(
     return mask_array
 
 
+def _describe_affine_axes(
+    measured_axes: np.ndarray,
+) -> tuple[float, float, tuple[float, float]]:
+    """将变换后的 X、Y 轴方向分解成旋转、gantry 角和两轴尺度。"""
+    x_axis, y_axis = measured_axes
+    scale_x = float(np.hypot(*x_axis))
+    scale_y = float(np.hypot(*y_axis))
+    scale = (scale_x, scale_y)
+    if scale_x == 0.0 or scale_y == 0.0:
+        return float("nan"), float("nan"), scale
+
+    rotation_deg = float(np.degrees(np.arctan2(x_axis[1], x_axis[0])))
+    ux, uy = x_axis / scale_x
+    vx, vy = y_axis / scale_y
+    axis_dot = ux * vx + uy * vy
+    axis_cross = ux * vy - uy * vx
+    gantry_deg = float(np.degrees(np.arctan2(axis_dot, axis_cross)))
+    return rotation_deg, gantry_deg, scale
+
+
 def process_first_measurement(
     residual: np.ndarray,
     desired_positions: np.ndarray,
     mask: np.ndarray | None = None,
     fill_value: float = 0.0,
-) -> np.ndarray:
+) -> tuple[np.ndarray, tuple[float, float, tuple[float, float]]]:
     """处理阶段1的首次测量，生成去仿射后的测量误差表 ``C0``。
 
     参数:
@@ -60,15 +95,15 @@ def process_first_measurement(
             为 ``0.0``，表示该点暂时没有可用的测量误差值，后续由阶段2测量结果补偿。
 
     返回:
-        处理后的测量误差表 ``C0``，形状与 ``residual`` 相同。二维非共线网格
+        ``(C0, affine)``。输入坐标和残差的单位均为 µm。
+        处理后的测量误差表 ``C0`` 形状与 ``residual`` 相同。二维非共线网格
         按 ``C0 = E - A0`` 扣除完整 6 参数仿射场；单行等共线点集只分别
         扣除 X、Y 残差均值，不改变符号。mask=False 点使用 ``fill_value``。
-
-    说明:
-        mask 有效位置的返回值由阶段1测量得到；无效位置使用初始填充值。
-        本函数只输出去仿射后的测量误差，不将其转换为相反方向的修正量；
-        阶段2函数的输入仍应是调用方按设备约定处理并下发 ``C0`` 后重新测得的
-        残差，而不是本函数返回的原始测量结果。
+        ``affine`` 是 ``(rotation_deg, gantry_deg, (scale_x, scale_y))``。
+        忽略平移，以实测位置相对期望位置的线性变换 ``J = I + ∇E`` 定义：
+        旋转为变换后的 X 轴方向角，逆时针为正；gantry 为 90° 减去变换后
+        从 X 轴到 Y 轴的有向夹角，取结果的主值，正常轴向下锐角为正。
+        scale 为 J 的两列长度（无量纲，1 表示无缩放）。共线时三项内的数值均为 NaN。
     """
     # 转为浮点数组，保证后续最小二乘及减法不会发生整数截断；不修改输入。
     values = np.asarray(residual, dtype=float)
@@ -118,23 +153,27 @@ def process_first_measurement(
             valid_affine_design, flat_values[flat_valid], rcond=None
         )
         affine_field = affine_design @ affine_parameters
+        # 系数矩阵每行对应一个输入坐标轴，加入单位基向量得到实测轴方向。
+        affine = _describe_affine_axes(affine_parameters[:2] + np.eye(2))
         residual_without_drift = np.zeros_like(flat_values, dtype=float)
         residual_without_drift[flat_valid] = (
             flat_values[flat_valid] - affine_field[flat_valid]
         )
     else:
         # 单行数据无法区分沿行线性趋势和真实 stage map 误差，因此仅去平移。
-        component_mean = np.mean(flat_values[flat_valid], axis=0)
+        intercept = np.mean(flat_values[flat_valid], axis=0)
         residual_without_drift = np.zeros_like(flat_values, dtype=float)
         residual_without_drift[flat_valid] = (
-            flat_values[flat_valid] - component_mean
+            flat_values[flat_valid] - intercept
         )
+        unavailable = float("nan")
+        affine = (unavailable, unavailable, (unavailable, unavailable))
 
     # 输出去仿射后的测量误差，不转换为与测量误差相反的修正方向。
     processed_residual = residual_without_drift.reshape(values.shape)
     if mask is not None:
         processed_residual[~valid_mask] = fill_value_scalar
-    return processed_residual
+    return processed_residual, affine
 
 
 def interpolate_residual_table(
@@ -801,3 +840,419 @@ def combine_correction_tables(
             final_correction, interpolation_mask, int(x_group_size)
         )
     return final_correction, interpolation_mask
+
+
+def _rolling_quadratic_row(
+    x: np.ndarray,
+    values: np.ndarray,
+    valid: np.ndarray,
+    window_starts: np.ndarray,
+    width: int,
+    sample_count: np.ndarray | None = None,
+) -> np.ndarray:
+    """在固定的列窗内用原始有效观测拟合两个分量，在当前列的物理 X 处求值。"""
+    fitted = np.where(valid[:, None], values, 0.0)
+    for column in np.flatnonzero(valid):
+        start = window_starts[column]
+        window = slice(start, start + width)
+        selected = valid[window]
+        dx = x[window][selected] - x[column]
+        if np.unique(dx).size < 3 or dx.size == 3:
+            # 欠定时保留原值；恰有三个不同位置时二次曲线精确通过原观测。
+            continue
+        dx /= np.max(np.abs(dx))
+        design = np.column_stack((np.ones_like(dx), dx, dx**2))
+        # 局部居中使评价位置为 0，并减少原值较大时的舍入误差。
+        observations = values[window][selected] - values[column]
+        if sample_count is not None:
+            # 同一位置两种模式各有一个观测。用均值及次数加权等价于联合最小二乘。
+            weights = np.sqrt(sample_count[window][selected, None])
+            design = design * weights
+            observations = observations * weights
+        coefficients, _, rank, _ = np.linalg.lstsq(design, observations, rcond=None)
+        if rank == 3:
+            fitted[column] = values[column] + coefficients[0]
+    return fitted
+
+
+def finalize_correction_table(
+    initial_correction: np.ndarray,
+    residual_table: np.ndarray,
+    stage1_mask: np.ndarray,
+    stage2_valid_mask: np.ndarray,
+    desired_positions: np.ndarray,
+    x_group_size: int = 1,
+    window_size: int = 11,
+    residual_threshold_um: float = 0.15,
+) -> tuple[np.ndarray, np.ndarray]:
+    """合并、分组等化后，生成供最终插值使用的平滑源表和有效 mask。
+
+    四个表及 mask 的含义见 combine_correction_tables。desired_positions 与
+    初始表形状相同，提供实际物理 X/Y（µm），通常为 (Y行, X列, 2) 或其转置；
+    单条 Y 行也可以是 (X列, 2)。输出保持输入布局及 Python 测量误差符号。
+
+    每行在首末有效点之间按物理 X 排列，窗口按列计，内孔保留其列位。
+    端部平移窗口，短行用整行。任一分量的首次拟合残差绝对值严格超过
+    residual_threshold_um 即剔除整点。以留下的原始合并值在相同窗口
+    重拟合一次。欠定窗口内仍有效的点保留其原值；无效点及剔点输出
+    (0, 0)、mask=False，不参与后续插值。
+    """
+    if isinstance(window_size, (bool, np.bool_)) or not isinstance(
+        window_size, (int, np.integer)
+    ):
+        raise TypeError("window_size 必须是整数")
+    if window_size < 3 or window_size % 2 == 0:
+        raise ValueError("window_size 必须为不小于 3 的奇数")
+    if isinstance(residual_threshold_um, (bool, np.bool_)) or not isinstance(
+        residual_threshold_um, (float, int, np.floating, np.integer)
+    ):
+        raise TypeError("residual_threshold_um 必须是数值")
+    if not np.isfinite(residual_threshold_um) or residual_threshold_um < 0:
+        raise ValueError("residual_threshold_um 必须为有限非负数")
+
+    positions = np.asarray(desired_positions, dtype=float)
+    if positions.shape != np.shape(initial_correction):
+        raise ValueError("desired_positions 的形状必须与 initial_correction 相同")
+    if positions.ndim not in (2, 3) or positions.shape[-1] != 2 or not positions.size:
+        raise ValueError("desired_positions 必须是非空的二维物理网格或单行 X 网格")
+    if not np.all(np.isfinite(positions)):
+        raise ValueError("desired_positions 只能包含有限数值")
+
+    y = np.atleast_2d(positions[..., 1])
+    transposed = not np.allclose(y, y[:, :1], rtol=0, atol=1e-9)
+    if transposed and (
+        positions.ndim != 3 or not np.allclose(y, y[:1, :], rtol=0, atol=1e-9)
+    ):
+        raise ValueError("每一条 X 扫描行必须具有相同的物理 Y 坐标")
+
+    def row_layout(array: np.ndarray) -> np.ndarray:
+        return np.swapaxes(array, 0, 1) if transposed else array
+
+    combined, source_mask = combine_correction_tables(
+        row_layout(initial_correction),
+        row_layout(residual_table),
+        row_layout(stage1_mask),
+        row_layout(stage2_valid_mask),
+        x_group_size,
+    )
+    x_rows = np.atleast_2d(row_layout(positions)[..., 0])
+    rows = combined.reshape(*x_rows.shape, 2)
+    masks = source_mask.reshape(x_rows.shape)
+    result = np.zeros_like(rows)
+    result_mask = np.zeros_like(masks)
+    for row in range(len(rows)):
+        order = np.argsort(x_rows[row], kind="stable")
+        x, values, valid = x_rows[row, order], rows[row, order], masks[row, order]
+        columns = np.flatnonzero(valid)
+        if not columns.size:
+            continue
+        left, right = columns[0], columns[-1]
+        width = min(window_size, right - left + 1)
+        starts = np.clip(np.arange(len(x)) - width // 2, left, right - width + 1)
+        first_fit = _rolling_quadratic_row(x, values, valid, starts, width)
+        keep = valid & np.all(np.abs(values - first_fit) <= residual_threshold_um, axis=1)
+        smoothed = first_fit
+        if not np.array_equal(keep, valid):
+            smoothed = _rolling_quadratic_row(x, values, keep, starts, width)
+        result[row, order] = smoothed
+        result_mask[row, order] = keep
+    return (
+        row_layout(result.reshape(combined.shape)),
+        row_layout(result_mask.reshape(source_mask.shape)),
+    )
+
+
+def _axis_interval(axis, query):
+    """仅为格内部的坐标选相邻两点；精确命中节点时返回同一个下标两次。"""
+    inside = (query >= axis[0]) & (query <= axis[-1])
+    upper = np.minimum(np.searchsorted(axis, query), len(axis) - 1)
+    lower = np.where(query == axis[upper], upper, np.maximum(upper - 1, 0))
+    fraction = np.zeros_like(query)
+    np.divide(query - axis[lower], axis[upper] - axis[lower], out=fraction,
+              where=inside & (lower != upper))
+    return lower, upper, fraction, inside
+
+
+def _normalize_map_grid(values, positions, valid_mask):
+    """校验轴对齐物理网格，返回升序 X 轴、升序 Y 轴和按 [Y,X] 排列的表、mask。"""
+    values = np.asarray(values, dtype=float)
+    positions = np.asarray(positions, dtype=float)
+    valid = np.asarray(valid_mask)
+    if values.ndim not in (2, 3) or values.shape[-1] != 2 or not values.size:
+        raise ValueError("源表必须是非空的矩形网格或一条网格线，最后一维为 X/Y 位移")
+    if positions.shape != values.shape or not np.all(np.isfinite(positions)):
+        raise ValueError("源坐标必须与位移表同形且为有限值")
+    if valid.shape != values.shape[:-1] or valid.dtype != np.bool_:
+        raise ValueError("源 mask 必须是与源网格同形的布尔数组")
+    if values.ndim == 2:
+        values, positions, valid = values[None, ...], positions[None, ...], valid[None, ...]
+
+    x, y = positions[..., 0], positions[..., 1]
+    if not (np.allclose(x, x[:1, :], rtol=0, atol=1e-9)
+            and np.allclose(y, y[:, :1], rtol=0, atol=1e-9)):
+        if not (np.allclose(x, x[:, :1], rtol=0, atol=1e-9)
+                and np.allclose(y, y[:1, :], rtol=0, atol=1e-9)):
+            raise ValueError("源坐标必须构成轴对齐的矩形网格")
+        x, y, values, valid = x.T, y.T, values.swapaxes(0, 1), valid.T
+    x_axis, y_axis = x[0, :], y[:, 0]
+    if x_axis[-1] < x_axis[0]:
+        x_axis, values, valid = x_axis[::-1], values[:, ::-1], valid[:, ::-1]
+    if y_axis[-1] < y_axis[0]:
+        y_axis, values, valid = y_axis[::-1], values[::-1], valid[::-1]
+    if np.any(np.diff(x_axis) <= 0) or np.any(np.diff(y_axis) <= 0):
+        raise ValueError("两个物理坐标轴均应严格单调")
+    return x_axis, y_axis, values, valid & np.isfinite(values).all(axis=-1)
+
+
+def _sample_grid(x_axis_um, y_axis_um, normalized_values, normalized_mask, target_positions):
+    """在已由 _normalize_map_grid 校验的网格采样，用实际非零权重判断有效域。"""
+    targets = np.asarray(target_positions, dtype=float)
+    if targets.ndim < 1 or targets.shape[-1] != 2 or not np.all(np.isfinite(targets)):
+        raise ValueError("目标坐标必须为有限的 (..., 2) 数组")
+    values, valid = normalized_values, normalized_mask
+    queries = targets.reshape(-1, 2)
+    x0, x1, wx, inside_x = _axis_interval(x_axis_um, queries[:, 0])
+    y0, y1, wy, inside_y = _axis_interval(y_axis_um, queries[:, 1])
+    supported = (
+        inside_x & inside_y & valid[y0, x0] & valid[y0, x1] & valid[y1, x0] & valid[y1, x1]
+    )
+    # 只在有支撑的位置计算，避开无效源值参与 0 × NaN。
+    x0, x1, y0, y1 = (indices[supported] for indices in (x0, x1, y0, y1))
+    wx, wy = wx[supported, None], wy[supported, None]
+    lower = (1 - wx) * values[y0, x0] + wx * values[y0, x1]
+    upper = (1 - wx) * values[y1, x0] + wx * values[y1, x1]
+    sampled = np.zeros_like(queries)
+    sampled[supported] = (1 - wy) * lower + wy * upper
+    return sampled.reshape(targets.shape), supported.reshape(targets.shape[:-1])
+
+
+def _compare_stage_map_overlap(
+    df_sampled, bf_sampled, overlap_mask, positions, threshold_um
+) -> tuple[int, int, float, int, np.ndarray, np.ndarray, float, float, np.ndarray]:
+    """比较诊断网格共同支持点上的 DF−BF。任一点的二维模严格超阈值即告警。
+
+    统计量按实际参与的诊断节点等权，均值保留符号。返回固定顺序的
+    9 元素数值元组 ``(status_code, count, threshold_um, exceed_count,
+    mean_xy_um, rms_xy_um, rms_vector_um, max_vector_um, max_position_um)``：
+    ``status_code`` 为 0=ok、1=exceeded、2=no_overlap。无共同节点时
+    ``status_code=2``、统计量为空值（向量统计为全 ``NaN`` 的 ``(2,)``
+    数组，标量统计为 ``NaN``）。重叠告警由调用方读取 ``status_code``
+    后展示。
+    """
+    if isinstance(threshold_um, (bool, np.bool_)) or not isinstance(
+        threshold_um, (int, float, np.integer, np.floating)
+    ) or not np.isfinite(threshold_um) or threshold_um < 0:
+        raise ValueError("重叠差异阈值必须是有限非负数（µm）")
+    df = np.asarray(df_sampled, dtype=float)
+    bf = np.asarray(bf_sampled, dtype=float)
+    coords = np.asarray(positions, dtype=float)
+    mask = np.asarray(overlap_mask)
+    if df.shape != bf.shape or df.shape != coords.shape or df.ndim < 1 or df.shape[-1] != 2:
+        raise ValueError("DF、BF 和坐标必须是相同形状的 (..., 2) 数组")
+    if mask.shape != df.shape[:-1] or mask.dtype != np.bool_:
+        raise ValueError("重叠 mask 必须是与目标网格同形的布尔数组")
+    if not all(np.isfinite(array[mask]).all() for array in (df, bf, coords)):
+        raise ValueError("重叠区内的源值和坐标必须有限")
+
+    nan_pair = np.full(2, np.nan, dtype=float)
+    count = int(mask.sum())
+    if count == 0:
+        return (2, 0, float(threshold_um), 0, nan_pair, nan_pair.copy(),
+                float("nan"), float("nan"), nan_pair.copy())
+    difference = df[mask] - bf[mask]
+    magnitude = np.hypot(difference[:, 0], difference[:, 1])
+    largest = int(magnitude.argmax())
+    exceed_count = int(np.count_nonzero(magnitude > threshold_um))
+    return (
+        1 if exceed_count else 0,
+        count,
+        float(threshold_um),
+        exceed_count,
+        np.asarray(difference.mean(axis=0), dtype=float),
+        np.asarray(np.sqrt(np.mean(difference**2, axis=0)), dtype=float),
+        float(np.sqrt(np.mean(magnitude**2))),
+        float(magnitude[largest]),
+        np.asarray(coords[mask][largest], dtype=float),
+    )
+
+
+def _saved_affine_y_slope(affine, mode):
+    """读取旧版初扫记录中保存的 X 位移对 Y 的梯度。"""
+    is_affine_2d, _, _, saved_gradient = affine
+    if not isinstance(is_affine_2d, (bool, np.bool_)):
+        raise ValueError(f"{mode} 初扫仿射参数的 is_affine_2d 必须是布尔值")
+    if not is_affine_2d:
+        raise ValueError(f"加回 gantry 斜率需要 {mode} 初扫的二维仿射参数")
+    invalid_gradient = "gradient_um_per_100mm 必须为有效的 2×2 梯度矩阵"
+    try:
+        # 复数转换为实数会丢弃虚部，先检查原类型。
+        gradient = None if np.iscomplexobj(saved_gradient) else np.asarray(saved_gradient, dtype=float)
+    except (TypeError, ValueError) as error:
+        raise ValueError(invalid_gradient) from error
+    if gradient is None or gradient.shape != (2, 2) or not np.isfinite(gradient).all():
+        raise ValueError(invalid_gradient)
+    return gradient[0, 1] / 100_000
+
+
+def _first_scan_y_slope(affine, mode):
+    if affine is None:
+        raise ValueError(f"开启 gantry 斜率时必须提供 {mode} 初扫二维仿射参数")
+    if isinstance(affine, (tuple, list)) and len(affine) == 4:
+        return _saved_affine_y_slope(affine, mode)
+    if not isinstance(affine, (tuple, list)) or len(affine) != 3:
+        raise ValueError(f"{mode} 初扫仿射参数必须是三元素元组")
+    rotation_deg, gantry_deg, scale = affine
+    invalid_parameters = f"{mode} 初扫旋转、gantry 和 X/Y scale 必须为有效的数值"
+    if not isinstance(scale, (tuple, list)) or len(scale) != 2:
+        raise ValueError(invalid_parameters)
+    parameters = (rotation_deg, gantry_deg, *scale)
+    if any(not isinstance(value, Real) or isinstance(value, bool) for value in parameters):
+        raise ValueError(invalid_parameters)
+    try:
+        rotation_deg, gantry_deg, scale_x, scale_y = map(float, parameters)
+    except OverflowError as error:
+        raise ValueError(invalid_parameters) from error
+    if (
+        not np.isfinite((rotation_deg, gantry_deg, scale_x, scale_y)).all()
+        or min(scale_x, scale_y) <= 0.0
+    ):
+        raise ValueError(invalid_parameters)
+    # 恢复原 X 位移对 Y 的交叉梯度 Jxy，保留其中的旋转贡献。
+    return scale_y * np.sin(np.deg2rad(gantry_deg) - np.deg2rad(rotation_deg))
+
+
+def _fusion_source(values, positions, mask, affine, add_slope, mode):
+    x, y, values, valid = _normalize_map_grid(values, positions, mask)
+    if add_slope:
+        slope = _first_scan_y_slope(affine, mode)
+        values = values.copy()
+        values[..., 0] += slope * y[:, None]
+    return x, y, values, valid
+
+
+def fuse_stage_maps(
+    df_map, df_positions, df_mask, bf_map, bf_positions, bf_mask, target_positions,
+    overlap_threshold_um: float, window_size: int = 11, add_gantry_slope: bool = False,
+    df_affine: tuple | list | None = None, bf_affine: tuple | list | None = None,
+) -> tuple[np.ndarray, np.ndarray, tuple]:
+    """将已完成单模式筛点的 DF、BF 源表融合到调用方指定的物理矩形网格（µm）。
+
+    可选地在每张表的 X 位移加回自身初扫的 ``dEx/dY × Y``，然后以 BF
+    为参考对 DF 作常量平移。输入表应使用相同的 Stage 物理坐标、测量符号。
+    开启斜率时按 DF、BF 顺序传回各自的 ``(rotation_deg, gantry_deg,
+    (scale_x, scale_y))``，两级元组均可使用等长 list，四个数值必须有限
+    且尺度必须为正；关闭时可为 ``None``。斜率由
+    ``scale_y × sin(radians(gantry_deg - rotation_deg))`` 还原，Y 使用绝对
+    Stage 坐标。已保存的旧版四元素仿射记录也可传入，直接读取其原有梯度。
+    返回 ``(融合表, 实际覆盖 mask, 诊断)``，
+    其中诊断是 14 元素
+    固定顺序数值元组
+    ``(status_code, count, threshold_um, exceed_count, mean_xy_um,
+    rms_xy_um, rms_vector_um, max_vector_um, max_position_um,
+    before_alignment, df_shift_um, alignment_code, alignment_count,
+    add_gantry_slope)``：
+
+    - 前 9 个元素是滚动拟合前、对齐后的同位置差统计，布局与
+      ``before_alignment`` 相同：``status_code`` 为 0=ok、1=exceeded、
+      2=no_overlap；``count``、``exceed_count`` 为整数；
+      ``mean_xy_um``、``rms_xy_um``、``max_position_um`` 为形状 ``(2,)``
+      的浮点数组；``rms_vector_um``、``max_vector_um`` 为浮点数。对齐后
+      任一共同支持节点的二维差严格超过 ``overlap_threshold_um`` 时
+      ``status_code=1``，无共同点时 ``status_code=2``；``count=0`` 时
+      统计量为空值（向量统计为全 ``NaN`` 的 ``(2,)`` 数组，标量统计为
+      ``NaN``）。
+    - ``before_alignment`` 是对齐前同位置差统计的 9 元素元组，布局同上。
+    - ``df_shift_um`` 是形状 ``(2,)`` 的浮点数组，为实际施加于 DF 的
+      常量平移；无配对点时为 ``(0, 0)``。
+    - ``alignment_code`` 为 0=none（无共同支持点）、1=common_grid（回退
+      共同网格点）、2=bf_nodes（BF 原生节点配对，首选口径）。
+    - ``alignment_count`` 为参与平移估计的配对点数；``add_gantry_slope``
+      为布尔。
+
+    诊断记录包括滚动拟合前的同位置差、平移量和超限位置，供调用方显示告警。
+    """
+    if not isinstance(add_gantry_slope, (bool, np.bool_)):
+        raise TypeError("add_gantry_slope 必须是布尔值")
+    if isinstance(window_size, (bool, np.bool_)) or not isinstance(window_size, (int, np.integer)):
+        raise TypeError("window_size 必须是整数")
+    if window_size < 3 or window_size % 2 == 0:
+        raise ValueError("window_size 必须为不小于 3 的奇数")
+    targets = np.asarray(target_positions, dtype=float)
+    if (targets.ndim not in (2, 3) or targets.shape[-1] != 2 or not targets.size
+            or not np.isfinite(targets).all()):
+        raise ValueError("target_positions 必须是有限的矩形物理网格")
+    tx, xi = np.unique(targets[..., 0].ravel(), return_inverse=True)
+    ty, yi = np.unique(targets[..., 1].ravel(), return_inverse=True)
+    if len(tx) * len(ty) != len(xi) or np.unique(yi * len(tx) + xi).size != len(xi):
+        raise ValueError("目标坐标应完整覆盖一个矩形物理网格，每个位置恰出现一次")
+
+    df = _fusion_source(df_map, df_positions, df_mask, df_affine, add_gantry_slope, "DF")
+    bf = _fusion_source(bf_map, bf_positions, bf_mask, bf_affine, add_gantry_slope, "BF")
+    # 在两表相交范围内采用双方所有网格线。输出网格裁剪或过粗时也能检查重叠。
+    common_axes = []
+    for axis_df, axis_bf in zip(df[:2], bf[:2]):
+        axis = np.union1d(axis_df, axis_bf)
+        lower, upper = max(axis_df[0], axis_bf[0]), min(axis_df[-1], axis_bf[-1])
+        common_axes.append(axis[(axis >= lower) & (axis <= upper)])
+    diagnostic_grid = np.stack(np.meshgrid(*common_axes), axis=-1)
+    dv, md = _sample_grid(*df, diagnostic_grid)
+    bv, mb = _sample_grid(*bf, diagnostic_grid)
+    shared = md & mb
+    before = _compare_stage_map_overlap(dv, bv, shared, diagnostic_grid, overlap_threshold_um)
+
+    # 优先使用 BF 原生有效节点配对，每点等权，与历史配准口径相同。
+    native_bf = np.isin(diagnostic_grid[..., 0], bf[0]) & np.isin(diagnostic_grid[..., 1], bf[1])
+    pairs = shared & native_bf
+    alignment_code = 2
+    if not pairs.any():
+        pairs = shared
+        alignment_code = 1 if shared.any() else 0
+    shift = np.zeros(2)
+    if pairs.any():
+        shift = (bv[pairs] - dv[pairs]).mean(axis=0)
+    after = _compare_stage_map_overlap(dv + shift, bv, shared, diagnostic_grid, overlap_threshold_um)
+    diagnostic = (
+        *after,
+        before,
+        np.asarray(shift, dtype=float),
+        alignment_code,
+        int(pairs.sum()),
+        bool(add_gantry_slope),
+    )
+
+    grid = np.stack(np.meshgrid(tx, ty), axis=-1)
+    df_values, df_valid = _sample_grid(*df, grid)
+    bf_values, bf_valid = _sample_grid(*bf, grid)
+    df_values[df_valid] += shift
+    count = df_valid.astype(int) + bf_valid
+    valid = count > 0
+    mean = (df_values + bf_values) / np.maximum(count[..., None], 1)
+    fused = mean.copy()
+    # 目标网格可能跳过整个源表孔洞。沿每条目标行，实际覆盖状态只会在
+    # 源列边界改变，探测每个开区间即可判断两目标列之间是否有连续支撑。
+    knots = np.unique(np.concatenate((tx, df[0], bf[0])))
+    knots = knots[(knots >= tx[0]) & (knots <= tx[-1])]
+    midpoints = knots[:-1] + np.diff(knots) / 2
+    probes = np.stack(np.meshgrid(midpoints, ty), axis=-1)
+    _, df_support = _sample_grid(*df, probes)
+    _, bf_support = _sample_grid(*bf, probes)
+    gaps = np.cumsum(~(df_support | bf_support), axis=1)
+    gaps = np.pad(gaps, ((0, 0), (1, 0)))
+    connected_edges = np.diff(gaps[:, np.searchsorted(knots, tx)], axis=1) == 0
+    for row in range(len(ty)):
+        connected = connected_edges[row] & valid[row, :-1] & valid[row, 1:]
+        starts = np.flatnonzero(valid[row] & np.r_[True, ~connected])
+        ends = np.flatnonzero(valid[row] & np.r_[~connected, True]) + 1
+        for start, stop in zip(starts, ends):
+            length = stop - start
+            width = min(window_size, length)
+            windows = np.clip(np.arange(length) - width // 2, 0, length - width)
+            span = slice(start, stop)
+            fused[row, span] = _rolling_quadratic_row(
+                tx[span], mean[row, span], valid[row, span], windows, width, count[row, span]
+            )
+    return (
+        fused[yi, xi].reshape(targets.shape),
+        valid[yi, xi].reshape(targets.shape[:-1]),
+        diagnostic,
+    )

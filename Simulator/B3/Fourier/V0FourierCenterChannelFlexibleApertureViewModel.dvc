@@ -1,0 +1,6 @@
+outs:
+- md5: c4ed8ac9546bb2d2d669f6d7d68c4e73.dir
+  size: 144017967
+  nfiles: 24
+  hash: md5
+  path: V0FourierCenterChannelFlexibleApertureViewModel
