@@ -605,6 +605,8 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
                     })
                 ])
             }),
+            Cache.OverlapThreshold,
+            Cache.WindowSize,
             StageMapCommands.IsDark
         }), HtmlLogUniqueId.LoggingHtml());
 
@@ -692,6 +694,8 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
                         })
                     ])
                 }),
+                Cache.OverlapThreshold,
+                Cache.WindowSize,
                 Cache.Threshold,
                 StageMapCommands.IsDark
             }), HtmlLogUniqueId.LoggingHtml());
