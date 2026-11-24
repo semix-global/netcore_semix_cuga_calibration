@@ -386,8 +386,8 @@ public sealed partial class StageMapCommands(
         {
             if (IsDevelopment)
             {
-                if (IsDark) stageViewModel.UseSimulatorDFMachinePosition(Path.Combine(GetSimulatorDirectoryPath(), "DFMachinePosition.json"));
-                else stageViewModel.UseSimulatorBFMachinePosition(Path.Combine(GetSimulatorDirectoryPath(), "BFMachinePosition.json"));
+                stageViewModel.UseSimulatorBFMachinePosition(Path.Combine(GetSimulatorDirectoryPath(), "BFMachinePosition.json"));
+                stageViewModel.UseSimulatorDFMachinePosition(Path.Combine(GetSimulatorDirectoryPath(), "DFMachinePosition.json"));
             }
 
             Guard.IsTrue(MicroscopeCalChip.IsOk, "Microscope Cal Chip is Empty or not verify.");
@@ -507,9 +507,14 @@ public sealed partial class StageMapCommands(
                 }
             }
 
+            Func<Point, Point> cartesianCoordinateToMachinePosition = IsDark ? stageViewModel.DarkFieldToMachinePosition : stageViewModel.BrightFieldToMachinePosition;
+            var cartesianCircle = new Circle(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum)), CacheItem.WaferRadius);
+            var machineCircle = new Circle(cartesianCoordinateToMachinePosition(cartesianCircle.Center), cartesianCircle.Radius);
+
             Logger.LogHtmlInformation("Templates", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
             {
-                CalChipPosition = MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum),
+                cartesianCircle,
+                machineCircle,
                 Table = new HtmlTable(
                 [
                     .. CacheItem.StageMapTemplates.Index().Select(t => new
@@ -531,11 +536,6 @@ public sealed partial class StageMapCommands(
             StageMapDocument.RunDesign(() =>
             {
                 StageMapDocument.Reset();
-
-                Func<Point, Point> cartesianCoordinateToMachinePosition = IsDark ? stageViewModel.DarkFieldToMachinePosition : stageViewModel.BrightFieldToMachinePosition;
-
-                var cartesianCircle = new Circle(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum)), CacheItem.WaferRadius);
-                var machineCircle = new Circle(cartesianCoordinateToMachinePosition(cartesianCircle.Center), cartesianCircle.Radius);
 
                 StageMapDocument.WaferModel.Add(new StageMapWafer { Circle = machineCircle });
 
@@ -731,7 +731,7 @@ public sealed partial class StageMapCommands(
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            Logger.LogHtmlInformation($"{times + 1}", HtmlHeaderLevelEnum.Header3, htmlLogUniqueId.LoggingHtml());
+            Logger.LogHtmlInformation($"{times}", HtmlHeaderLevelEnum.Header3, htmlLogUniqueId.LoggingHtml());
 
             if (times == 0)
             {
@@ -755,7 +755,7 @@ public sealed partial class StageMapCommands(
                 isInterpolateErrors: true,
                 interpolateStageMap: StageMap,
                 interpolateCircle: circle,
-                simulatorDirectory: $"Repeat{times + 1}").ConfigureAwait(false);
+                simulatorDirectory: $"Repeat{times}").ConfigureAwait(false);
 
             historyStageMapList.Add(scanStageMap.Clone());
 
@@ -1307,8 +1307,8 @@ public sealed partial class StageMapCommands(
                     ]);
 
                     var isOk = isInWaferColumnIndexes.All(t => stageMap.IsMatchMatrix[y][t]);
-                    if (isOk) Logger.LogHtmlInformation($"{y + 1} row", HtmlHeaderLevelEnum.Header2, htmlContainer, scanHtmlLogUniqueId.LoggingHtml());
-                    else Logger.LogHtmlWarning($"{y + 1} row", HtmlHeaderLevelEnum.Header2, htmlContainer, scanHtmlLogUniqueId.LoggingHtml());
+                    if (isOk) Logger.LogHtmlInformation($"{y} row", HtmlHeaderLevelEnum.Header2, htmlContainer, scanHtmlLogUniqueId.LoggingHtml());
+                    else Logger.LogHtmlWarning($"{y} row", HtmlHeaderLevelEnum.Header2, htmlContainer, scanHtmlLogUniqueId.LoggingHtml());
                 }
                 finally
                 {

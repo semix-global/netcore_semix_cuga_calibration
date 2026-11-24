@@ -29,6 +29,7 @@ using Net.Utilities.WPF.MVVM.Providers;
 using Net.Utilities.WPF.MVVM.ViewModels.Bases;
 using System.Globalization;
 using System.IO;
+using Net.Utilities.Helpers.Helpers.Files;
 
 namespace CugaCalibration.ViewModels.Common.Windows.Tools.Stage;
 
@@ -113,18 +114,21 @@ public sealed partial class RTAWindowViewModel(
     {
         var cacheDFItem = (ChuckStageMapCacheDFItem)StageMapCommands.CacheItem;
 
+        var simulatorDirectoryPath = Path.Combine(
+            StageMapCommands.SimulatorDirectoryInformation.DirectoryPath,
+            nameof(Common),
+            nameof(Windows),
+            nameof(Tools),
+            nameof(Stage),
+            nameof(RTAWindowViewModel));
+
         if (StageMapCommands.IsDevelopment)
         {
-            opticsViewModel.UseSimulatorProductivityInformations(Path.Combine(
-                StageMapCommands.SimulatorDirectoryInformation.DirectoryPath,
-                nameof(Common),
-                nameof(Windows),
-                nameof(Tools),
-                nameof(Stage),
-                nameof(RTAWindowViewModel),
-                $"{nameof(ApplicationCookie.ProductivityInformations)}.json"));
+            opticsViewModel.UseSimulatorProductivityInformations(Path.Combine(simulatorDirectoryPath, $"{nameof(ApplicationCookie.ProductivityInformations)}.json"));
 
             cacheDFItem.ProductivityInformation = ApplicationCookie.ProductivityInformations[0];
+
+            Cache.StageMapConfig = Guard.IsNotNullAndReturn(FileHelper.DeserializeOperate<ICalibrationAlgorithmService.StageMapConfigDTO>(Path.Combine(simulatorDirectoryPath, $"{nameof(ICalibrationAlgorithmService.StageMapConfigDTO)}.json")));
         }
 
         var xSize = applicationCookieCacheProvider.GetCalibrations<CIBXPixelSizeDTO>(cancellationToken).SingleOrDefault(t => t.ProductivityInformation == cacheDFItem.ProductivityInformation);
@@ -135,14 +139,7 @@ public sealed partial class RTAWindowViewModel(
         double xPixelSize, yPixelSize;
         if (StageMapCommands.IsDevelopment)
         {
-            var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(
-                StageMapCommands.SimulatorDirectoryInformation.DirectoryPath,
-                nameof(Common),
-                nameof(Windows),
-                nameof(Tools),
-                nameof(Stage),
-                nameof(RTAWindowViewModel),
-                "PixelSize.json"), cancellationToken));
+            var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(simulatorDirectoryPath, "PixelSize.json"), cancellationToken));
 
             xPixelSize = jObject.Value<double>(nameof(xPixelSize));
             yPixelSize = jObject.Value<double>(nameof(yPixelSize));
@@ -228,16 +225,7 @@ public sealed partial class RTAWindowViewModel(
 
             if (StageMapCommands.IsDevelopment)
             {
-                cibViewModel.UseSimulatorImages([
-                    Path.Combine(
-                        StageMapCommands.SimulatorDirectoryInformation.DirectoryPath,
-                        nameof(Common),
-                        nameof(Windows),
-                        nameof(Tools),
-                        nameof(Stage),
-                        nameof(RTAWindowViewModel),
-                        "Forward.raw")
-                ]);
+                cibViewModel.UseSimulatorImages([Path.Combine(simulatorDirectoryPath, "Forward.raw")]);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -269,16 +257,7 @@ public sealed partial class RTAWindowViewModel(
 
             if (StageMapCommands.IsDevelopment)
             {
-                cibViewModel.UseSimulatorImages([
-                    Path.Combine(
-                        StageMapCommands.SimulatorDirectoryInformation.DirectoryPath,
-                        nameof(Common),
-                        nameof(Windows),
-                        nameof(Tools),
-                        nameof(Stage),
-                        nameof(RTAWindowViewModel),
-                        "Reverse.raw")
-                ]);
+                cibViewModel.UseSimulatorImages([Path.Combine(simulatorDirectoryPath, "Reverse.raw")]);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
