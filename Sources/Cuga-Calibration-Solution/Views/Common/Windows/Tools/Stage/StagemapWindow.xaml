@@ -535,36 +535,36 @@
                             <DockPanel>
                                 <UniformGrid DockPanel.Dock="Top" Columns="2">
                                     <TextBox Text="{Binding StageMapCommands.StageMap.AlignmentErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
+                                             Margin="2"
                                              hc:TitleElement.Title="Alignment Error Angle(°): "
                                              hc:TitleElement.TitlePlacement="Left"
                                              hc:TitleElement.TitleWidth="230"
                                              IsReadOnly="True"
                                              Background="{StaticResource SecondaryRegionBrush}"
-                                             Margin="2"
                                              Style="{StaticResource TextBoxExtend}" />
                                     <TextBox Text="{Binding StageMapCommands.StageMap.GantryErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
+                                             Margin="2"
                                              hc:TitleElement.Title="Gantry Error Angle(°): "
                                              hc:TitleElement.TitlePlacement="Left"
                                              hc:TitleElement.TitleWidth="230"
                                              IsReadOnly="True"
                                              Background="{StaticResource SecondaryRegionBrush}"
-                                             Margin="2"
                                              Style="{StaticResource TextBoxExtend}" />
                                     <TextBox Text="{Binding StageMapCommands.StageMap.XScale, Mode=OneWay, StringFormat='0.##########'}"
+                                             Margin="2"
                                              hc:TitleElement.Title="X Scale: "
                                              hc:TitleElement.TitlePlacement="Left"
                                              hc:TitleElement.TitleWidth="230"
                                              IsReadOnly="True"
                                              Background="{StaticResource SecondaryRegionBrush}"
-                                             Margin="2"
                                              Style="{StaticResource TextBoxExtend}" />
                                     <TextBox Text="{Binding StageMapCommands.StageMap.YScale, Mode=OneWay, StringFormat='0.##########'}"
+                                             Margin="2"
                                              hc:TitleElement.Title="Y Scale: "
                                              hc:TitleElement.TitlePlacement="Left"
                                              hc:TitleElement.TitleWidth="230"
                                              IsReadOnly="True"
                                              Background="{StaticResource SecondaryRegionBrush}"
-                                             Margin="2"
                                              Style="{StaticResource TextBoxExtend}" />
                                 </UniformGrid>
                                 <v2:PlotControl DataSource="{Binding StageMapCommands.StageMap.PlotDataSource}" />
@@ -603,36 +603,36 @@
                             <DockPanel>
                                 <UniformGrid DockPanel.Dock="Top" Columns="2">
                                     <TextBox Text="{Binding StageMapCommands.VerifyStageMap.AlignmentErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
+                                             Margin="2"
                                              hc:TitleElement.Title="Alignment Error Angle(°): "
                                              hc:TitleElement.TitlePlacement="Left"
                                              hc:TitleElement.TitleWidth="230"
                                              IsReadOnly="True"
                                              Background="{StaticResource SecondaryRegionBrush}"
-                                             Margin="2"
                                              Style="{StaticResource TextBoxExtend}" />
                                     <TextBox Text="{Binding StageMapCommands.VerifyStageMap.GantryErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
+                                             Margin="2"
                                              hc:TitleElement.Title="Gantry Error Angle(°): "
                                              hc:TitleElement.TitlePlacement="Left"
                                              hc:TitleElement.TitleWidth="230"
                                              IsReadOnly="True"
                                              Background="{StaticResource SecondaryRegionBrush}"
-                                             Margin="2"
                                              Style="{StaticResource TextBoxExtend}" />
                                     <TextBox Text="{Binding StageMapCommands.VerifyStageMap.XScale, Mode=OneWay, StringFormat='0.##########'}"
+                                             Margin="2"
                                              hc:TitleElement.Title="X Scale: "
                                              hc:TitleElement.TitlePlacement="Left"
                                              hc:TitleElement.TitleWidth="230"
                                              IsReadOnly="True"
                                              Background="{StaticResource SecondaryRegionBrush}"
-                                             Margin="2"
                                              Style="{StaticResource TextBoxExtend}" />
                                     <TextBox Text="{Binding StageMapCommands.VerifyStageMap.YScale, Mode=OneWay, StringFormat='0.##########'}"
+                                             Margin="2"
                                              hc:TitleElement.Title="Y Scale: "
                                              hc:TitleElement.TitlePlacement="Left"
                                              hc:TitleElement.TitleWidth="230"
                                              IsReadOnly="True"
                                              Background="{StaticResource SecondaryRegionBrush}"
-                                             Margin="2"
                                              Style="{StaticResource TextBoxExtend}" />
                                 </UniformGrid>
                                 <v2:PlotControl DataSource="{Binding StageMapCommands.VerifyStageMap.PlotDataSource}" />

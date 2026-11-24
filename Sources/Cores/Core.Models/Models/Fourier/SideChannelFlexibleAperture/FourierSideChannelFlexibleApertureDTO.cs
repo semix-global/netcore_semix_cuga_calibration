@@ -3,7 +3,6 @@ using Core.Wcf.Models.Fourier;
 using Local.SQL.Cache.Providers.Bases;
 using Microsoft.Extensions.Logging;
 using Net.Utilities.Mapper.Interfaces;
-using Net.Utilities.Models.Geometries;
 using Net.Utilities.WPF.MVVM;
 
 namespace Core.Models.Models.Fourier.SideChannelFlexibleAperture;

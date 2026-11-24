@@ -1,3 +1,4 @@
+using CommunityToolkit.Diagnostics;
 using Core.Models.Enums.Algorithm;
 using Core.Models.Enums.Stage;
 using Core.Models.Helper;
@@ -9,7 +10,6 @@ using Net.Utilities.Enums;
 using Net.Utilities.Models.Geometries;
 using Semix.CoreLib;
 using System.IO;
-using CommunityToolkit.Diagnostics;
 
 namespace Core.Services.Implements.Mock;
 

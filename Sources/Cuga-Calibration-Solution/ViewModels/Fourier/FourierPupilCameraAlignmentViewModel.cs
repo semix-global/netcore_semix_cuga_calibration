@@ -5,7 +5,6 @@ using Core.Models.Enums.Stage;
 using Core.Models.Models;
 using Core.Models.Models.Fourier.PupilCameraAlignment;
 using Core.Models.Models.Microscope.CalChip;
-using Microsoft.Extensions.Hosting;
 using Net.Utilities.Attributes;
 using Net.Utilities.Calibration;
 using Net.Utilities.Enums;

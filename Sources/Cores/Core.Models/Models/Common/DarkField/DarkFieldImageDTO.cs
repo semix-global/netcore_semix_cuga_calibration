@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Core.Models.Enums.CIB;
 using Core.Models.Models.Common.Pattern;
 using Net.Utilities.Algorithms.Halcon;
-using Net.Utilities.Calibration;
+using Net.Utilities.Graphics.Algorithms.Halcon;
 using Net.Utilities.Graphics.Extensions;
 using Net.Utilities.Graphics.Primitives.Medias.Imaging;
 using Net.Utilities.Mapper.Interfaces;
@@ -11,7 +11,6 @@ using Net.Utilities.Models.Geometries;
 using Semix.WcfTransfer.DTO;
 using System.Globalization;
 using System.IO;
-using Net.Utilities.Graphics.Algorithms.Halcon;
 
 namespace Core.Models.Models.Common.DarkField;
 
