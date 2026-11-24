@@ -89,7 +89,43 @@
                 </TabItem>
                 <TabItem Header="DF StageMap">
                     <Border Margin="5" Style="{StaticResource BorderRegion}">
-                        <v2:PlotControl DataSource="{Binding CalibratingItem.DFStageMap.PlotDataSource}" />
+                        <DockPanel>
+                            <UniformGrid DockPanel.Dock="Top" Columns="2">
+                                <TextBox Text="{Binding CalibratingItem.DFStageMap.AlignmentErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
+                                         Margin="2"
+                                         hc:TitleElement.Title="Alignment Error Angle(°): "
+                                         hc:TitleElement.TitlePlacement="Left"
+                                         hc:TitleElement.TitleWidth="230"
+                                         IsReadOnly="True"
+                                         Background="{StaticResource SecondaryRegionBrush}"
+                                         Style="{StaticResource TextBoxExtend}" />
+                                <TextBox Text="{Binding CalibratingItem.DFStageMap.GantryErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
+                                         Margin="2"
+                                         hc:TitleElement.Title="Gantry Error Angle(°): "
+                                         hc:TitleElement.TitlePlacement="Left"
+                                         hc:TitleElement.TitleWidth="230"
+                                         IsReadOnly="True"
+                                         Background="{StaticResource SecondaryRegionBrush}"
+                                         Style="{StaticResource TextBoxExtend}" />
+                                <TextBox Text="{Binding CalibratingItem.DFStageMap.XScale, Mode=OneWay, StringFormat='0.##########'}"
+                                         Margin="2"
+                                         hc:TitleElement.Title="X Scale: "
+                                         hc:TitleElement.TitlePlacement="Left"
+                                         hc:TitleElement.TitleWidth="230"
+                                         IsReadOnly="True"
+                                         Background="{StaticResource SecondaryRegionBrush}"
+                                         Style="{StaticResource TextBoxExtend}" />
+                                <TextBox Text="{Binding CalibratingItem.DFStageMap.YScale, Mode=OneWay, StringFormat='0.##########'}"
+                                         Margin="2"
+                                         hc:TitleElement.Title="Y Scale: "
+                                         hc:TitleElement.TitlePlacement="Left"
+                                         hc:TitleElement.TitleWidth="230"
+                                         IsReadOnly="True"
+                                         Background="{StaticResource SecondaryRegionBrush}"
+                                         Style="{StaticResource TextBoxExtend}" />
+                            </UniformGrid>
+                            <v2:PlotControl DataSource="{Binding CalibratingItem.DFStageMap.PlotDataSource}" />
+                        </DockPanel>
                     </Border>
                 </TabItem>
                 <TabItem Header="DF Repeat StageMaps">
@@ -120,9 +156,43 @@
                     </ListBox>
                 </TabItem>
                 <TabItem Header="BF StageMap">
-                    <Border Margin="5" Style="{StaticResource BorderRegion}">
+                    <DockPanel>
+                        <UniformGrid DockPanel.Dock="Top" Columns="2">
+                            <TextBox Text="{Binding CalibratingItem.BFStageMap.AlignmentErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
+                                     Margin="2"
+                                     hc:TitleElement.Title="Alignment Error Angle(°): "
+                                     hc:TitleElement.TitlePlacement="Left"
+                                     hc:TitleElement.TitleWidth="230"
+                                     IsReadOnly="True"
+                                     Background="{StaticResource SecondaryRegionBrush}"
+                                     Style="{StaticResource TextBoxExtend}" />
+                            <TextBox Text="{Binding CalibratingItem.BFStageMap.GantryErrorAngle, Mode=OneWay, StringFormat='0.##########'}"
+                                     Margin="2"
+                                     hc:TitleElement.Title="Gantry Error Angle(°): "
+                                     hc:TitleElement.TitlePlacement="Left"
+                                     hc:TitleElement.TitleWidth="230"
+                                     IsReadOnly="True"
+                                     Background="{StaticResource SecondaryRegionBrush}"
+                                     Style="{StaticResource TextBoxExtend}" />
+                            <TextBox Text="{Binding CalibratingItem.BFStageMap.XScale, Mode=OneWay, StringFormat='0.##########'}"
+                                     Margin="2"
+                                     hc:TitleElement.Title="X Scale: "
+                                     hc:TitleElement.TitlePlacement="Left"
+                                     hc:TitleElement.TitleWidth="230"
+                                     IsReadOnly="True"
+                                     Background="{StaticResource SecondaryRegionBrush}"
+                                     Style="{StaticResource TextBoxExtend}" />
+                            <TextBox Text="{Binding CalibratingItem.BFStageMap.YScale, Mode=OneWay, StringFormat='0.##########'}"
+                                     Margin="2"
+                                     hc:TitleElement.Title="Y Scale: "
+                                     hc:TitleElement.TitlePlacement="Left"
+                                     hc:TitleElement.TitleWidth="230"
+                                     IsReadOnly="True"
+                                     Background="{StaticResource SecondaryRegionBrush}"
+                                     Style="{StaticResource TextBoxExtend}" />
+                        </UniformGrid>
                         <v2:PlotControl DataSource="{Binding CalibratingItem.BFStageMap.PlotDataSource}" />
-                    </Border>
+                    </DockPanel>
                 </TabItem>
             </TabControl>
         </GroupBox>
