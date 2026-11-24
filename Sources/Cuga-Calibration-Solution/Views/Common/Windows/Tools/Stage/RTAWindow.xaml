@@ -85,14 +85,14 @@
             <Border Style="{StaticResource BorderRegion}">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <hc:UniformSpacingPanel Orientation="Vertical" Spacing="5">
-                        <GroupBox Header="Simulator" Visibility="{Binding IsDevelopment, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <GroupBox Header="Simulator" Visibility="{Binding StageMapCommands.IsDevelopment, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                             <Border Style="{StaticResource BorderRegion}">
                                 <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
                                     <ComboBox hc:TitleElement.Title="Simulator Directory: "
                                               hc:TitleElement.TitlePlacement="Left"
                                               hc:TitleElement.TitleWidth="200"
                                               Style="{StaticResource ComboBoxExtend}"
-                                              SelectedItem="{Binding SimulatorDirectoryInformation}"
+                                              SelectedItem="{Binding StageMapCommands.SimulatorDirectoryInformation}"
                                               ItemsSource="{Binding ApplicationCookie.SimulatorDirectoryInformations}" />
                                 </hc:UniformSpacingPanel>
                             </Border>

@@ -28,7 +28,19 @@ public static class StageMapAlgorithmExtensions
             using var pyFillValue = 0d.ToPython();
             using var result = process.Invoke(pyResidual, pyDesiredPositions, pyMask, pyFillValue);
 
-            @this.ApplyPythonErrorMatrix(result);
+            using var pyErrorMatrix = Guard.IsNotNullAndReturn(result[0]);
+            using var pyAffine = Guard.IsNotNullAndReturn(result[1]);
+            using var pyRotation = Guard.IsNotNullAndReturn(pyAffine[0]);
+            using var pyGantry = Guard.IsNotNullAndReturn(pyAffine[1]);
+            using var pyScale = Guard.IsNotNullAndReturn(pyAffine[2]);
+            using var pyScaleX = Guard.IsNotNullAndReturn(pyScale[0]);
+            using var pyScaleY = Guard.IsNotNullAndReturn(pyScale[1]);
+
+            @this.ApplyPythonErrorMatrix(pyErrorMatrix);
+            @this.AlignmentErrorAngle = pyRotation.As<double>();
+            @this.GantryErrorAngle = pyGantry.As<double>();
+            @this.XScale = pyScaleX.As<double>();
+            @this.YScale = pyScaleY.As<double>();
         }
 
         public bool CanRepeatAndCalculateErrorMatrix(IReadOnlyList<StageMap> historyStageMaps, int stageMapRepeatTimes)
@@ -113,19 +125,28 @@ public static class StageMapAlgorithmExtensions
         }
 
         /// <summary>
-        /// 外扩当前暗场标准网格以覆盖全部明场网格点, 保留暗场有效区域的误差, 其余区域插值明场误差.
+        /// 将暗场地图和明场地图融合到覆盖双方网格点的标准网格.
         /// </summary>
-        /// <param name="bfStageMap">用于外扩区域插值的明场地图.</param>
-        /// <param name="bfTargetCircle">明场目标圆, 限定明场插值的有效区域.</param>
-        /// <param name="dfTargetCircle">暗场目标圆, 用于构建标准网格并限定保留暗场误差的有效区域.</param>
-        /// <returns>外扩后的地图, 重叠区域优先使用暗场误差.</returns>
-        public StageMap Expand(StageMap bfStageMap, Circle bfTargetCircle, Circle dfTargetCircle)
+        /// <param name="bfStageMap">参与融合的明场地图.</param>
+        /// <param name="overlapThreshold">重叠区域允许的最大差异, 单位为 um.</param>
+        /// <param name="windowSize">融合后沿行滚动拟合的窗口列数, 必须为不小于 3 的奇数.</param>
+        /// <returns>融合后的地图. 重叠差异超过阈值或双方无共同支持点时抛出异常.</returns>
+        public StageMap Expand(StageMap bfStageMap, double overlapThreshold, int windowSize)
         {
+            Guard.IsGreaterThanOrEqualTo(overlapThreshold, 0d);
+            Guard.IsTrue(windowSize >= 3 && windowSize % 2 == 1, "Window size must be an odd integer greater than or equal to 3.");
+
             var (dfYLength, dfXLength) = @this.IdealMatrix.GetYXLength();
             Guard.IsGreaterThan(dfYLength, 1);
             Guard.IsGreaterThan(dfXLength, 1);
 
-            var (_, baseX, baseY, xStep, yStep, dfErrors) = @this.InterpolateErrorsAdaptTo(dfTargetCircle);
+            var xStep = (@this.IdealMatrix[0][^1].X - @this.IdealMatrix[0][0].X) / (dfXLength - 1);
+            var yStep = (@this.IdealMatrix[^1][0].Y - @this.IdealMatrix[0][0].Y) / (dfYLength - 1);
+            var baseX = @this.IdealMatrix[0][0].X;
+            var baseY = @this.IdealMatrix[0][0].Y;
+            Guard.IsGreaterThan(xStep, 0d);
+            Guard.IsGreaterThan(yStep, 0d);
+
             var endX = baseX + (dfXLength - 1) * xStep;
             var endY = baseY + (dfYLength - 1) * yStep;
 
@@ -146,48 +167,83 @@ public static class StageMapAlgorithmExtensions
             var darkFieldStartPoint = new Point(baseX, baseY);
 
             var idealMatrix = new Point[yLength][];
+            var errorMatrix = new Vector[yLength][];
             var isInWaferMatrix = new bool[yLength][];
             var isMatchMatrix = new bool[yLength][];
             for (var y = 0; y < yLength; y++)
             {
                 idealMatrix[y] = new Point[xLength];
+                errorMatrix[y] = new Vector[xLength];
                 isInWaferMatrix[y] = new bool[xLength];
                 isMatchMatrix[y] = new bool[xLength];
                 for (var x = 0; x < xLength; x++)
                 {
-                    var point = darkFieldStartPoint + new Vector((x - minXCount) * xStep, (y - minYCount) * yStep);
-                    var isInWafer = bfTargetCircle.Contains(point);
-                    idealMatrix[y][x] = point;
-                    isInWaferMatrix[y][x] = isInWafer;
-                    isMatchMatrix[y][x] = isInWafer;
-                }
-            }
-
-            // 先插值明场误差, 再按原暗场标准网格的行列偏移保留暗场有效区域, 包括误差为零的点.
-            var errors = bfStageMap.InterpolateErrors(idealMatrix, bfTargetCircle);
-
-            // 保留暗场有效区域的误差, 其余区域保持明场插值误差.
-            for (var y = 0; y < dfYLength; y++)
-            {
-                var targetY = y + minYCount;
-                for (var x = 0; x < dfXLength; x++)
-                {
-                    var targetX = x + minXCount;
-                    if (dfTargetCircle.Contains(idealMatrix[targetY][targetX]) == false) continue;
-
-                    errors[targetY][targetX] = dfErrors[y].Xs[x].Error;
-                    isInWaferMatrix[targetY][targetX] = true;
-                    isMatchMatrix[targetY][targetX] = true;
+                    idealMatrix[y][x] = darkFieldStartPoint + new Vector((x - minXCount) * xStep, (y - minYCount) * yStep);
                 }
             }
 
             var result = new StageMap
             {
                 IdealMatrix = idealMatrix,
-                ErrorMatrix = errors,
+                ErrorMatrix = errorMatrix,
                 IsInWaferMatrix = isInWaferMatrix,
                 IsMatchMatrix = isMatchMatrix
             };
+
+            using var _ = Py.GIL();
+            using var module = PyModule.FromString("closed_loop_calibration", ClosedLoopCalibrationPythonScript);
+            using var fuse = module.GetAttr("fuse_stage_maps");
+            using var pyDFMap = @this.ToPythonErrorMatrix();
+            using var pyDFPositions = @this.ToPythonIdealMatrix();
+            using var pyDFMask = @this.ToPythonIsMatchMatrix();
+            using var pyBFMap = bfStageMap.ToPythonErrorMatrix();
+            using var pyBFPositions = bfStageMap.ToPythonIdealMatrix();
+            using var pyBFMask = bfStageMap.ToPythonIsMatchMatrix();
+            using var pyTargetPositions = PythonHelper.ToPythonPointMatrix(idealMatrix);
+            using var pyOverlapThreshold = overlapThreshold.ToPython();
+            using var pyWindowSize = windowSize.ToPython();
+            using var pyAddGantrySlope = true.ToPython();
+            using var pyDFAffine = @this.ToPythonAffine();
+            using var pyBFAffine = bfStageMap.ToPythonAffine();
+            using var fuseResult = fuse.Invoke(
+                pyDFMap,
+                pyDFPositions,
+                pyDFMask,
+                pyBFMap,
+                pyBFPositions,
+                pyBFMask,
+                pyTargetPositions,
+                pyOverlapThreshold,
+                pyWindowSize,
+                pyAddGantrySlope,
+                pyDFAffine,
+                pyBFAffine);
+
+            using var pyFused = Guard.IsNotNullAndReturn(fuseResult[0]);
+            using var pyCoverage = Guard.IsNotNullAndReturn(fuseResult[1]);
+            using var pyDiagnostic = Guard.IsNotNullAndReturn(fuseResult[2]);
+            using var pyStatusCode = Guard.IsNotNullAndReturn(pyDiagnostic[0]);
+            var statusCode = pyStatusCode.As<int>();
+            if (statusCode == 1)
+            {
+                using var pyExceedCount = Guard.IsNotNullAndReturn(pyDiagnostic[3]);
+                using var pyMaxVector = Guard.IsNotNullAndReturn(pyDiagnostic[7]);
+
+                ThrowHelper.ThrowInvalidOperationException($"DF and BF overlap difference exceeds {overlapThreshold} um. Exceed count: {pyExceedCount.As<int>()}, max vector: {pyMaxVector.As<double>()} um.");
+            }
+
+            if (statusCode == 2) ThrowHelper.ThrowInvalidOperationException("DF and BF stage maps have no overlapping supported nodes. Check scan coverage or stage coordinates before fusion.");
+
+            result.ApplyPythonErrorMatrix(pyFused);
+            result.ApplyPythonIsMatchMatrix(pyCoverage);
+
+            for (var y = 0; y < yLength; y++)
+            {
+                for (var x = 0; x < xLength; x++)
+                {
+                    result.IsInWaferMatrix[y][x] = result.IsMatchMatrix[y][x];
+                }
+            }
 
             return result;
         }
@@ -197,6 +253,24 @@ public static class StageMapAlgorithmExtensions
         private PyList ToPythonErrorMatrix() => PythonHelper.ToPythonVectorMatrix(@this.ErrorMatrix);
 
         private PyList ToPythonIsMatchMatrix() => PythonHelper.ToPythonBooleanMatrix(@this.IsMatchMatrix);
+
+        private PyList ToPythonAffine()
+        {
+            var affine = new PyList();
+            using var pyRotation = @this.AlignmentErrorAngle.ToPython();
+            using var pyGantry = @this.GantryErrorAngle.ToPython();
+            affine.Append(pyRotation);
+            affine.Append(pyGantry);
+
+            using var pyScale = new PyList();
+            using var pyScaleX = @this.XScale.ToPython();
+            using var pyScaleY = @this.YScale.ToPython();
+            pyScale.Append(pyScaleX);
+            pyScale.Append(pyScaleY);
+            affine.Append(pyScale);
+
+            return affine;
+        }
 
         private void ApplyPythonErrorMatrix(PyObject pyValues)
         {

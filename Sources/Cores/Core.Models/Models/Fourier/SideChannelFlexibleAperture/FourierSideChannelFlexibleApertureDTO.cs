@@ -3,7 +3,6 @@ using Core.Wcf.Models.Fourier;
 using Local.SQL.Cache.Providers.Bases;
 using Microsoft.Extensions.Logging;
 using Net.Utilities.Mapper.Interfaces;
-using Net.Utilities.Models.Geometries;
 using Net.Utilities.WPF.MVVM;
 
 namespace Core.Models.Models.Fourier.SideChannelFlexibleAperture;
@@ -99,20 +98,10 @@ public sealed partial class FourierSideChannelFlexibleApertureDTO : CalibrationD
 
         return new CalibrationPupilSideChannelFlexibleAperture
         {
-            CgFFBoxBeginPositionCh1 = channel1FirstRod.MinImageROI.Point.ToCgPoint(),
-            CgFFBoxBeginPositionCh2 = channel2FirstRod.MinImageROI.Point.ToCgPoint(),
-            CgFFBoxEndPositionCh1 = channel1LastRod.MinImageROI.Point.ToCgPoint(),
-            CgFFBoxEndPositionCh2 = channel2LastRod.MinImageROI.Point.ToCgPoint(),
             CgFFBoxBeginNumber1Ch1 = channel1FirstRod.Index + 1,
-            CgFFBoxBeginNumber2Ch1 = channel1FirstRod.Index + 1,
             CgFFBoxBeginNumber1Ch2 = channel2FirstRod.Index + 1,
-            CgFFBoxBeginNumber2Ch2 = channel2FirstRod.Index + 1,
             CgFFBoxEndNumber1Ch1 = channel1LastRod.Index + 1,
-            CgFFBoxEndNumber2Ch1 = channel1LastRod.Index + 1,
             CgFFBoxEndNumber1Ch2 = channel2LastRod.Index + 1,
-            CgFFBoxEndNumber2Ch2 = channel2LastRod.Index + 1,
-            CgFFBoxRodWidthListCh1 = [.. channel1ItemRodResults.Select(t => ((RectI)t.MinImageROI).Width)],
-            CgFFBoxRodWidthListCh2 = [.. channel2ItemRodResults.Select(t => ((RectI)t.MinImageROI).Width)],
             CgFFBoxHeightRelationPercentListCh1 = [.. channel1ItemRodResults.Select(t => t.PixelSize)],
             CgFFBoxHeightRelationPercentListCh2 = [.. channel2ItemRodResults.Select(t => t.PixelSize)],
             CurrentImageRectListFirstCh1 = [.. channel1ItemRodResults.Select(t => t.MinImageROI.ToRectD())],

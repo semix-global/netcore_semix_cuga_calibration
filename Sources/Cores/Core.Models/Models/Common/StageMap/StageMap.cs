@@ -20,6 +20,18 @@ public sealed partial class StageMap : ObservableObject, ICloneable<StageMap>, I
 
     public bool[][] IsMatchMatrix { get; set; } = [];
 
+    [ObservableProperty]
+    public partial double AlignmentErrorAngle { get; set; }
+
+    [ObservableProperty]
+    public partial double GantryErrorAngle { get; set; }
+
+    [ObservableProperty]
+    public partial double XScale { get; set; }
+
+    [ObservableProperty]
+    public partial double YScale { get; set; }
+
     [JsonIgnore]
     [ObservableProperty]
     public partial int DisplayIndex { get; set; }
@@ -121,7 +133,11 @@ public sealed partial class StageMap : ObservableObject, ICloneable<StageMap>, I
             [
                 .. t.Select(tt => tt)
             ])
-        ]
+        ],
+        AlignmentErrorAngle = AlignmentErrorAngle,
+        GantryErrorAngle = GantryErrorAngle,
+        XScale = XScale,
+        YScale = YScale
     };
 
     public StageMapErrorDTO AdaptTo()

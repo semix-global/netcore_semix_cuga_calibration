@@ -24,12 +24,20 @@ public sealed partial class ChuckStageMapCache : CalibrationCacheBase<ChuckStage
     [ObservableProperty]
     public partial double Threshold { get; set; }
 
+    [ObservableProperty]
+    public partial double OverlapThreshold { get; set; } = 0.15;
+
+    [ObservableProperty]
+    public partial int WindowSize { get; set; } = 11;
+
     public override ChuckStageMapCache Clone() => new()
     {
         MicroscopeLensInformation = MicroscopeLensInformation.Clone(),
         ChuckStageMapCacheBFItem = ChuckStageMapCacheBFItem.Clone(),
         ChuckStageMapCacheDFItem = ChuckStageMapCacheDFItem.Clone(),
         Threshold = Threshold,
+        OverlapThreshold = OverlapThreshold,
+        WindowSize = WindowSize,
         Id = Id,
         Expiration = Expiration
     };

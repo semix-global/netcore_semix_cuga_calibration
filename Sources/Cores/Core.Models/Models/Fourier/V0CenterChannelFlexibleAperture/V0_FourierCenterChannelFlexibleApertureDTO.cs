@@ -51,7 +51,6 @@ public sealed class V0FourierCenterChannelFlexibleApertureDTO : CalibrationDTOBa
     public CalibrationPupilCenterChannelFlexibleAperture AdaptTo() => new()
     {
         CgFFBoxTurnXAngleCh3 = [.. XRodItems.Select(t => t.AngleMotorAbsoluteValue)],
-        CgFFBoxTurnXWidthCh3 = [.. XRodItems.Select(t => t.Step0ROI.ImageROI.Width)],
         CgFFBoxTurnXMotorRelationCh3 = [.. XRodItems.Select(t => t.PixelSize)],
         CgFFBoxTurnXMotorPositionCh3 = [.. XRodItems.Select(t => t.Step0MotorAbsoluteValue)],
         CgFFBoxTurnXRectPositionCh3 = [.. XRodItems.Select(t => t.Step0ROI.ImageROI.ToRectD())],
@@ -61,7 +60,6 @@ public sealed class V0FourierCenterChannelFlexibleApertureDTO : CalibrationDTOBa
         CgFFBoxTurnXLightHoleCircleCenterCh3 = XApertureItem.Step0ROI.ImageROI.Center.ToCgPoint(),
         CgFFBoxTurnXLightHoleCircleRadiusCh3 = XApertureItem.Step0ROI.ImageROI.Width / 2d,
         CgFFBoxTurnYAngleCh3 = [.. YRodItems.Select(t => t.AngleMotorAbsoluteValue)],
-        CgFFBoxTurnYWidthCh3 = [.. YRodItems.Select(t => t.Step0ROI.ImageROI.Height)],
         CgFFBoxTurnYMotorRelationCh3 = [.. YRodItems.Select(t => t.PixelSize)],
         CgFFBoxTurnYMotorPositionCh3 = [.. YRodItems.Select(t => t.Step0MotorAbsoluteValue)],
         CgFFBoxTurnYRectPositionCh3 = [.. YRodItems.Select(t => t.Step0ROI.ImageROI.ToRectD())],
@@ -70,7 +68,6 @@ public sealed class V0FourierCenterChannelFlexibleApertureDTO : CalibrationDTOBa
         CgFFBoxTurnYLightHoleCirclePositionCh3 = YApertureItem.Step0MotorAbsoluteValue,
         CgFFBoxTurnYLightHoleCircleCenterCh3 = YApertureItem.Step0ROI.ImageROI.Center.ToCgPoint(),
         CgFFBoxTurnYLightHoleCircleRadiusCh3 = YApertureItem.Step0ROI.ImageROI.Height / 2d,
-        CgFFBoxPushXWidthCh3 = XPushItem.Step0ROI.ImageROI.Width,
         CgFFBoxPushXMotorRelationCh3 = XPushItem.PixelSize,
         CgFFBoxPushXMotorPositionCh3 = XPushItem.Step0MotorAbsoluteValue,
         CgFFBoxPushXRectPositionCh3 = XPushItem.Step0ROI.ImageROI.ToRectD(),
