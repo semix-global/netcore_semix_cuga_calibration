@@ -8,18 +8,23 @@ using Core.Algorithm.Interfaces.TemplateMatch;
 using Core.Algorithm.Models.TemplateMatch;
 using Core.Models.Enums.Stage;
 using Core.Models.Extensions;
+using Core.Models.Models.Chuck.Gantry;
+using Core.Models.Models.Chuck.GlobalScaleError;
 using Core.Models.Models.Chuck.StageMap;
 using Core.Models.Models.CIB.XPixelSize;
 using Core.Models.Models.CIB.YPixelSize;
 using Core.Models.Models.Common.Alignment;
+using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Common.DarkField;
 using Core.Models.Models.Common.StageMap;
 using Core.Models.Models.Microscope.CalChip;
 using Core.Models.Models.Microscope.PixelSize;
 using Core.Models.Models.Setting;
 using CugaCalibration.Core.Services.Interfaces;
+using CugaCalibration.ViewModels.Chuck;
 using CugaCalibration.ViewModels.Common.Windows.Tools.Alignment;
 using MathNet.Numerics;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Net.Utilities.Attributes;
 using Net.Utilities.Calibration;
@@ -62,9 +67,15 @@ public sealed partial class StageMapCommands(
     IAlgorithmEngines algorithmEngines,
     CreateDarkImageTemplateWindowViewModel createDarkImageTemplateWindowViewModel,
     AlignmentUserControlViewModel alignmentUserControlViewModel,
-    ILogger<StageMapCommands> logger) : ObservableObject
+    ILogger<StageMapCommands> logger,
+    IHostEnvironment hostEnvironment) : ObservableObject
 {
     public AlignmentUserControlViewModel AlignmentUserControlViewModel { get; } = alignmentUserControlViewModel;
+
+    public bool IsDevelopment { get; } = hostEnvironment.IsDevelopment();
+
+    [ObservableProperty]
+    public partial ApplicationCookie.SimulatorDirectoryInformation SimulatorDirectoryInformation { get; set; } = new();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(
@@ -174,6 +185,17 @@ public sealed partial class StageMapCommands(
                     FindBFMachinePosition = stageViewModel.GetMachineStagePosition()
                 };
 
+                if (IsDevelopment)
+                {
+                    double x, y;
+                    var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "Template", $"Index{CacheItem.StageMapTemplates.Length}.json"), cancellationToken));
+                    x = jObject.Value<double>(nameof(x));
+                    y = jObject.Value<double>(nameof(y));
+                    stageMapTemplatePoint.FindBFMachinePosition = new Point(x, y);
+
+                    stageViewModel.SetMachineAbsoluteStageXy(stageMapTemplatePoint.FindBFMachinePosition, CalChipSiteModelEnum, true);
+                }
+
                 if (isCreateTemplate == true)
                 {
                     if (CacheItem.StageMapTemplates.Length > 0)
@@ -187,6 +209,14 @@ public sealed partial class StageMapCommands(
 
                         stageMapTemplatePoint.FindBFMachinePosition = stageMapTemplatePoint.FindBFMachinePosition.WithY(CacheItem.StageMapTemplates[0].FindBFMachinePosition.Y);
                         stageViewModel.SetMachineAbsoluteStageXy(stageMapTemplatePoint.FindBFMachinePosition, CalChipSiteModelEnum, true);
+                    }
+
+                    if (IsDevelopment)
+                    {
+                        var filePath = Path.Combine(GetSimulatorDirectoryPath(), "Template", $"Index{CacheItem.StageMapTemplates.Length}{(IsDark ? ".raw" : ".jpg")}");
+
+                        if (IsDark) cibViewModel.UseSimulatorImages([filePath]);
+                        else reviewViewModel.UseSimulatorImage(filePath);
                     }
 
                     if (IsDark)
@@ -224,7 +254,7 @@ public sealed partial class StageMapCommands(
 
                             using var _ = darkFieldImageDto;
 
-                            var originImageFilePath = Path.Combine(TemplateFileDirectory, $"{Cache.MicroscopeLensInformation}_{cacheDFItem.ProductivityInformation}_{cacheDFItem.CIBInformation}", $"DF_{Guid.NewGuid():N}.jpg");
+                            var originImageFilePath = Path.Combine(TemplateFileDirectory, $"{Cache.MicroscopeLensInformation}_{cacheDFItem.ProductivityInformation}_{cacheDFItem.CIBInformation}", $"DF_{Path.GetFileNameWithoutExtension(darkFieldImageDto.RawImageFilePath)}_{Guid.NewGuid():N}.jpg");
                             darkFieldImageDto.Image.SaveImage(originImageFilePath);
                             stageMapTemplatePoint.OriginImageFilePath = originImageFilePath;
                         }
@@ -354,6 +384,12 @@ public sealed partial class StageMapCommands(
     {
         await Task.Run(async () =>
         {
+            if (IsDevelopment)
+            {
+                stageViewModel.UseSimulatorBFMachinePosition(Path.Combine(GetSimulatorDirectoryPath(), "BFMachinePosition.json"));
+                stageViewModel.UseSimulatorDFMachinePosition(Path.Combine(GetSimulatorDirectoryPath(), "DFMachinePosition.json"));
+            }
+
             Guard.IsTrue(MicroscopeCalChip.IsOk, "Microscope Cal Chip is Empty or not verify.");
 
             AlignmentUserControlViewModel.CalChipSiteModelEnum = CalChipSiteModelEnum;
@@ -423,8 +459,20 @@ public sealed partial class StageMapCommands(
 
     public async Task GenerateStageMapDocumentAsync(Guid htmlLogUniqueId, CancellationToken cancellationToken)
     {
-        await Task.Run(() =>
+        await Task.Run(async () =>
         {
+            if (IsDevelopment)
+            {
+                double waferRadius, diePitchWidth, diePitchHeight;
+                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "WaferMap.json"), cancellationToken));
+                waferRadius = jObject.Value<double>(nameof(waferRadius));
+                diePitchWidth = jObject.Value<double>(nameof(diePitchWidth));
+                diePitchHeight = jObject.Value<double>(nameof(diePitchHeight));
+                CacheItem.WaferRadius = waferRadius;
+                CacheItem.DiePitchWidth = diePitchWidth;
+                CacheItem.DiePitchHeight = diePitchHeight;
+            }
+
             Guard.IsTrue(MicroscopeCalChip.IsOk, "Microscope Cal Chip is Empty or not verify.");
 
             Guard.IsNotEmpty(CacheItem.StageMapTemplates);
@@ -459,9 +507,14 @@ public sealed partial class StageMapCommands(
                 }
             }
 
+            Func<Point, Point> cartesianCoordinateToMachinePosition = IsDark ? stageViewModel.DarkFieldToMachinePosition : stageViewModel.BrightFieldToMachinePosition;
+            var cartesianCircle = new Circle(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum)), CacheItem.WaferRadius);
+            var machineCircle = new Circle(cartesianCoordinateToMachinePosition(cartesianCircle.Center), cartesianCircle.Radius);
+
             Logger.LogHtmlInformation("Templates", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
             {
-                CalChipPosition = MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum),
+                cartesianCircle,
+                machineCircle,
                 Table = new HtmlTable(
                 [
                     .. CacheItem.StageMapTemplates.Index().Select(t => new
@@ -483,11 +536,6 @@ public sealed partial class StageMapCommands(
             StageMapDocument.RunDesign(() =>
             {
                 StageMapDocument.Reset();
-
-                Func<Point, Point> cartesianCoordinateToMachinePosition = IsDark ? stageViewModel.DarkFieldToMachinePosition : stageViewModel.BrightFieldToMachinePosition;
-
-                var cartesianCircle = new Circle(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum)), CacheItem.WaferRadius);
-                var machineCircle = new Circle(cartesianCoordinateToMachinePosition(cartesianCircle.Center), cartesianCircle.Radius);
 
                 StageMapDocument.WaferModel.Add(new StageMapWafer { Circle = machineCircle });
 
@@ -528,9 +576,9 @@ public sealed partial class StageMapCommands(
         }, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task CalibrateAsync(bool isCanSelected, Guid htmlLogUniqueId, CancellationToken cancellationToken)
+    public async Task<bool> CalibrateAsync(bool isCanSelected, Guid htmlLogUniqueId, CancellationToken cancellationToken)
     {
-        await Task.Run(async () =>
+        return await Task.Run(async () =>
         {
             stageViewModel.SetEnableStageMap(false);
 
@@ -631,17 +679,38 @@ public sealed partial class StageMapCommands(
             await ScanStageMapAsync(
                 StageMap,
                 htmlLogUniqueId,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                simulatorDirectory: "Scan").ConfigureAwait(false);
 
             Logger.LogHtmlInformation("Algorithm", HtmlHeaderLevelEnum.Header3, htmlLogUniqueId.LoggingHtml());
 
             StageMap.CalculateErrorMatrix();
             StageMap.Refresh();
 
-            Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header4, new HtmlContainer([
+            var affineThreshold = GetAffineThreshold(StageMap, cancellationToken);
+            var isSuccess = affineThreshold.IsSuccess;
+            var htmlContainer = new HtmlContainer([
+                new HtmlBullet(new
+                {
+                    StageMap.AlignmentErrorAngle,
+                    StageMap.GantryErrorAngle,
+                    affineThreshold.GantryError,
+                    affineThreshold.GantryThreshold,
+                    StageMap.XScale,
+                    affineThreshold.XScaleError,
+                    affineThreshold.XScaleThreshold,
+                    StageMap.YScale,
+                    affineThreshold.YScaleError,
+                    affineThreshold.YScaleThreshold
+                }),
                 .. StageMap.PlotDataSource.GetAllHtmlVectorFieldCharts(),
                 .. StageMap.PlotDataSource.GetAllHtmlPlot3DCharts()
-            ]), htmlLogUniqueId.LoggingHtml());
+            ]);
+
+            if (isSuccess) Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header4, htmlContainer, htmlLogUniqueId.LoggingHtml());
+            else Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header4, htmlContainer, htmlLogUniqueId.LoggingHtml());
+
+            return isSuccess;
         }, cancellationToken).ConfigureAwait(false);
     }
 
@@ -662,7 +731,7 @@ public sealed partial class StageMapCommands(
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            Logger.LogHtmlInformation($"{times + 1}", HtmlHeaderLevelEnum.Header3, htmlLogUniqueId.LoggingHtml());
+            Logger.LogHtmlInformation($"{times}", HtmlHeaderLevelEnum.Header3, htmlLogUniqueId.LoggingHtml());
 
             if (times == 0)
             {
@@ -685,7 +754,8 @@ public sealed partial class StageMapCommands(
                 cancellationToken,
                 isInterpolateErrors: true,
                 interpolateStageMap: StageMap,
-                interpolateCircle: circle).ConfigureAwait(false);
+                interpolateCircle: circle,
+                simulatorDirectory: $"Repeat{times}").ConfigureAwait(false);
 
             historyStageMapList.Add(scanStageMap.Clone());
 
@@ -759,7 +829,8 @@ public sealed partial class StageMapCommands(
             isCalibrate: false,
             isInterpolateErrors: IsDark,
             interpolateStageMap: downloadStageMap,
-            interpolateCircle: circle).ConfigureAwait(false);
+            interpolateCircle: circle,
+            simulatorDirectory: "Verify").ConfigureAwait(false);
 
         Logger.LogHtmlInformation("Algorithm", HtmlHeaderLevelEnum.Header4, htmlLogUniqueId.LoggingHtml());
 
@@ -776,6 +847,28 @@ public sealed partial class StageMapCommands(
         ]), htmlLogUniqueId.LoggingHtml());
     }
 
+    public (bool IsSuccess, double GantryError, double GantryThreshold, double XScaleError, double XScaleThreshold, double YScaleError, double YScaleThreshold) GetAffineThreshold(StageMap stageMap, CancellationToken cancellationToken)
+    {
+        var gantryCache = applicationCookieService.GetCache<ChuckGantryCache>(cancellationToken);
+        var scaleCache = applicationCookieService.GetCache<ChuckGlobalScaleErrorCache>(cancellationToken);
+
+        Guard.IsTrue(gantryCache.Threshold > 0d, "Chuck Gantry Error Threshold is not set. Run Chuck Gantry calibration first.");
+        Guard.IsTrue(scaleCache.Threshold.X > 0d && scaleCache.Threshold.Y > 0d, "Chuck Global Scale Error Threshold is not set. Run Chuck Global Scale Error calibration first.");
+
+        var gantryError = ChuckGantryCalibrationViewModel.CalibrationGantryHLength * Math.Tan(stageMap.GantryErrorAngle * Math.PI / 180d);
+        var diameter = scaleCache.WaferRadius * 2d;
+        var xScaleError = Math.Abs(diameter * (1d - stageMap.XScale));
+        var yScaleError = Math.Abs(diameter * (1d - stageMap.YScale));
+        var isSuccess = double.IsFinite(gantryError)
+                        && Math.Abs(gantryError) < gantryCache.Threshold
+                        && double.IsFinite(xScaleError)
+                        && double.IsFinite(yScaleError)
+                        && xScaleError < scaleCache.Threshold.X
+                        && yScaleError < scaleCache.Threshold.Y;
+
+        return (isSuccess, gantryError, gantryCache.Threshold, xScaleError, scaleCache.Threshold.X, yScaleError, scaleCache.Threshold.Y);
+    }
+
     private async Task ScanStageMapAsync(
         StageMap stageMap,
         Guid htmlLogUniqueId,
@@ -783,7 +876,8 @@ public sealed partial class StageMapCommands(
         bool isCalibrate = true,
         bool isInterpolateErrors = false,
         StageMap? interpolateStageMap = null,
-        Circle? interpolateCircle = null)
+        Circle? interpolateCircle = null,
+        string simulatorDirectory = "Scan")
     {
         Logger.LogHtmlInformation("Scan StageMap", HtmlHeaderLevelEnum.Header3, new HtmlTable(
         [
@@ -812,15 +906,26 @@ public sealed partial class StageMapCommands(
             var cacheDFItem = (ChuckStageMapCacheDFItem)CacheItem;
 
             var xSize = applicationCookieService.GetCalibrations<CIBXPixelSizeDTO>(cancellationToken).SingleOrDefault(t => t.ProductivityInformation == cacheDFItem.ProductivityInformation);
-            Guard.IsTrue(xSize?.IsOk == true, "Laser X Pixel Size is Empty or not verify.");
-
             var ySize = applicationCookieService.GetCalibrations<CIBYPixelSizeDTO>(cancellationToken).SingleOrDefault(t => t.ProductivityInformation.OpticsIlluminationModeEnum == cacheDFItem.ProductivityInformation.OpticsIlluminationModeEnum
                                                                                                                            && t.ProductivityInformation.OpticsMagType == cacheDFItem.ProductivityInformation.OpticsMagType
                                                                                                                            && t.PmtId == cacheDFItem.CIBInformation.PMTId);
-            Guard.IsTrue(ySize?.IsOk == true, "Laser Y Pixel Size is Empty or not verify.");
+            if (IsDevelopment)
+            {
+                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "PixelSize.json"), cancellationToken));
+                xPixelSize = jObject.Value<double>(nameof(xPixelSize));
+                yPixelSize = jObject.Value<double>(nameof(yPixelSize));
 
-            xPixelSize = xSize.XPixelSize;
-            yPixelSize = ySize.YPixelSize;
+                if (xSize?.IsOk != true) Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header4, new HtmlComment("Laser X Pixel Size is Empty or not verify."), htmlLogUniqueId.LoggingHtml());
+                if (ySize?.IsOk != true) Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header4, new HtmlComment("Laser Y Pixel Size is Empty or not verify."), htmlLogUniqueId.LoggingHtml());
+            }
+            else
+            {
+                Guard.IsTrue(xSize?.IsOk == true, "Laser X Pixel Size is Empty or not verify.");
+                Guard.IsTrue(ySize?.IsOk == true, "Laser Y Pixel Size is Empty or not verify.");
+
+                xPixelSize = xSize.XPixelSize;
+                yPixelSize = ySize.YPixelSize;
+            }
 
             Logger.LogHtmlInformation("Productivity Information", HtmlHeaderLevelEnum.Header4, new HtmlBullet(new
             {
@@ -837,10 +942,21 @@ public sealed partial class StageMapCommands(
         else
         {
             var size = applicationCookieService.GetCalibrations<MicroscopePixelSizeDTO>(cancellationToken).SingleOrDefault(t => t.MicroscopeLensInformation == Cache.MicroscopeLensInformation);
-            Guard.IsTrue(size?.IsOk == true, "Microscope Pixel Size is Empty or not verify.");
+            if (IsDevelopment)
+            {
+                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "PixelSize.json"), cancellationToken));
+                xPixelSize = jObject.Value<double>(nameof(xPixelSize));
+                yPixelSize = jObject.Value<double>(nameof(yPixelSize));
 
-            xPixelSize = size.Result.PixelSize.Width;
-            yPixelSize = size.Result.PixelSize.Height;
+                if (size?.IsOk != true) Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header4, new HtmlComment("Microscope Pixel Size is Empty or not verify."), htmlLogUniqueId.LoggingHtml());
+            }
+            else
+            {
+                Guard.IsTrue(size?.IsOk == true, "Microscope Pixel Size is Empty or not verify.");
+
+                xPixelSize = size.Result.PixelSize.Width;
+                yPixelSize = size.Result.PixelSize.Height;
+            }
 
             Logger.LogHtmlInformation("Pixel Size", HtmlHeaderLevelEnum.Header4, new HtmlBullet(new
             {
@@ -952,6 +1068,15 @@ public sealed partial class StageMapCommands(
                             var cacheDFItem = (ChuckStageMapCacheDFItem)CacheItem;
 
                             stageViewModel.SetMachineAbsoluteStageXy(points[0], CalChipSiteModelEnum, false);
+
+                            if (IsDevelopment)
+                            {
+                                var tempY = y;
+                                cibViewModel.UseSimulatorImages([
+                                    .. isInWaferColumnIndexes.Select(columnIndex => Path.Combine(GetSimulatorDirectoryPath(), simulatorDirectory, $"Y{tempY}_X{columnIndex}.raw"))
+                                ]);
+                            }
+
                             DarkFieldImageDTO[] darkFieldImages =
                             [
                                 .. await cibViewModel.GetPMTImagesAsync(
@@ -988,6 +1113,11 @@ public sealed partial class StageMapCommands(
                                 var index = scanDirection > 0 ? i : ^(i + 1);
                                 stageViewModel.SetMachineAbsoluteStageXy(points[index], CalChipSiteModelEnum, true);
                                 await Task.Delay(100, linkedToken).ConfigureAwait(false);
+
+                                if (IsDevelopment)
+                                {
+                                    reviewViewModel.UseSimulatorImage(Path.Combine(GetSimulatorDirectoryPath(), simulatorDirectory, $"Y{y}_X{isInWaferColumnIndexes[index]}.jpg"));
+                                }
 
                                 images[index] = reviewViewModel.GetBrightFieldImage();
                             }
@@ -1180,8 +1310,8 @@ public sealed partial class StageMapCommands(
                     ]);
 
                     var isOk = isInWaferColumnIndexes.All(t => stageMap.IsMatchMatrix[y][t]);
-                    if (isOk) Logger.LogHtmlInformation($"{y + 1} row", HtmlHeaderLevelEnum.Header2, htmlContainer, scanHtmlLogUniqueId.LoggingHtml());
-                    else Logger.LogHtmlWarning($"{y + 1} row", HtmlHeaderLevelEnum.Header2, htmlContainer, scanHtmlLogUniqueId.LoggingHtml());
+                    if (isOk) Logger.LogHtmlInformation($"{y} row", HtmlHeaderLevelEnum.Header2, htmlContainer, scanHtmlLogUniqueId.LoggingHtml());
+                    else Logger.LogHtmlWarning($"{y} row", HtmlHeaderLevelEnum.Header2, htmlContainer, scanHtmlLogUniqueId.LoggingHtml());
                 }
                 finally
                 {
@@ -1237,6 +1367,21 @@ public sealed partial class StageMapCommands(
 
             stageViewModel.SetEnableStageMap(true);
         }, cancellationToken).ConfigureAwait(false);
+    }
+
+    private string GetSimulatorDirectoryPath()
+    {
+        var loggerType = Logger.GetType();
+        Guard.IsTrue(loggerType.IsGenericType, "Simulator logger must be ILogger<T>.");
+
+        var ownerType = loggerType.GetGenericArguments()[0];
+        var fullName = ownerType.FullName ?? ownerType.Name;
+
+        const string viewModelsMarker = $".{nameof(ViewModels)}.";
+        var markerIndex = fullName.IndexOf(viewModelsMarker, StringComparison.Ordinal);
+        var relativeName = markerIndex >= 0 ? fullName[(markerIndex + viewModelsMarker.Length)..] : ownerType.Name;
+
+        return Path.Combine(relativeName.Split('.').Aggregate(SimulatorDirectoryInformation.DirectoryPath, Path.Combine), Name);
     }
 
     private sealed record ScanYResult(int Y, int[] IsInWaferColumnIndexes, (BitmapImage Image, string RawImageFilePath)[] Images);

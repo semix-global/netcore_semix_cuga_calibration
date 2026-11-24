@@ -10,7 +10,6 @@ using Core.Models.Models.Fourier.CenterChannelFlexibleAperture;
 using Core.Models.Models.Fourier.CenterChannelSpecularBlocker;
 using Core.Models.Models.Fourier.PupilCameraAlignment;
 using Core.Models.Models.Microscope.CalChip;
-using Microsoft.Extensions.Hosting;
 using Net.Utilities.Attributes;
 using Net.Utilities.Calibration;
 using Net.Utilities.Enums;
@@ -217,7 +216,7 @@ public sealed partial class FourierCenterChannelSpecularBlockerViewModel : Calib
         foreach (var review in Reviews) review.Dispose();
         foreach (var calibration in Calibrations) calibration.Dispose();
 
-        if (HostEnvironment.IsDevelopment())
+        if (IsDevelopment)
         {
             FourierViewModel.UseSimulatorImage(null);
             CIBViewModel.UseSimulatorImages(null);
@@ -476,7 +475,7 @@ public sealed partial class FourierCenterChannelSpecularBlockerViewModel : Calib
 
         void Grab(int stepIndex)
         {
-            if (HostEnvironment.IsDevelopment())
+            if (IsDevelopment)
             {
                 FourierViewModel.UseSimulatorImage(Path.Combine(
                     SimulatorDirectoryInformation.DirectoryPath,
@@ -600,7 +599,7 @@ public sealed partial class FourierCenterChannelSpecularBlockerViewModel : Calib
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                if (HostEnvironment.IsDevelopment())
+                if (IsDevelopment)
                 {
                     CIBViewModel.UseSimulatorImages(
                     [

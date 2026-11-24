@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Core.Models.Enums.CIB;
 using Core.Models.Models.Common.Pattern;
 using Net.Utilities.Algorithms.Halcon;
-using Net.Utilities.Calibration;
+using Net.Utilities.Graphics.Algorithms.Halcon;
 using Net.Utilities.Graphics.Extensions;
 using Net.Utilities.Graphics.Primitives.Medias.Imaging;
 using Net.Utilities.Mapper.Interfaces;
@@ -126,7 +126,7 @@ public partial class DarkFieldRawScanImageDTO :
 
     public BitmapImage GetImage()
     {
-        using var algoImage = RAWImageFactoryV3.CreateImage(RawImageFilePath, IsToLiner);
+        using var algoImage = RAWImageFactory.CreateImage(RawImageFilePath, IsToLiner);
 
         return algoImage.ToBitmapImage(IsToLiner ? 16 : 12);
     }

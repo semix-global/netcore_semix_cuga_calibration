@@ -5,7 +5,6 @@ using Core.Models.Enums.Stage;
 using Core.Models.Models;
 using Core.Models.Models.Fourier.PupilCameraAlignment;
 using Core.Models.Models.Microscope.CalChip;
-using Microsoft.Extensions.Hosting;
 using Net.Utilities.Attributes;
 using Net.Utilities.Calibration;
 using Net.Utilities.Enums;
@@ -169,7 +168,7 @@ public sealed partial class FourierPupilCameraAlignmentViewModel : CalibrationVi
         Review.Dispose();
         Calibration.Dispose();
 
-        if (HostEnvironment.IsDevelopment()) FourierViewModel.UseSimulatorImage(null);
+        if (IsDevelopment) FourierViewModel.UseSimulatorImage(null);
 
         return true;
     }
@@ -300,7 +299,7 @@ public sealed partial class FourierPupilCameraAlignmentViewModel : CalibrationVi
             {
                 FourierViewModel.Home(item.ChannelId);
 
-                if (HostEnvironment.IsDevelopment())
+                if (IsDevelopment)
                 {
                     FourierViewModel.UseSimulatorImage(Path.Combine(
                         SimulatorDirectoryInformation.DirectoryPath,

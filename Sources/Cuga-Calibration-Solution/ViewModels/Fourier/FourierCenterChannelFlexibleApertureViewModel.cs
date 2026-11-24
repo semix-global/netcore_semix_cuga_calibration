@@ -6,7 +6,6 @@ using Core.Models.Models;
 using Core.Models.Models.Fourier.CenterChannelFlexibleAperture;
 using Core.Models.Models.Fourier.PupilCameraAlignment;
 using Core.Models.Models.Microscope.CalChip;
-using Microsoft.Extensions.Hosting;
 using Net.Utilities.Attributes;
 using Net.Utilities.Calibration;
 using Net.Utilities.Enums;
@@ -277,7 +276,7 @@ public sealed partial class FourierCenterChannelFlexibleApertureViewModel : Cali
         Review.Dispose();
         Calibration.Dispose();
 
-        if (HostEnvironment.IsDevelopment()) FourierViewModel.UseSimulatorImage(null);
+        if (IsDevelopment) FourierViewModel.UseSimulatorImage(null);
 
         return true;
     }
@@ -587,7 +586,7 @@ public sealed partial class FourierCenterChannelFlexibleApertureViewModel : Cali
 
         void Grab(int stepIndex)
         {
-            if (HostEnvironment.IsDevelopment())
+            if (IsDevelopment)
             {
                 FourierViewModel.UseSimulatorImage(Path.Combine(
                     SimulatorDirectoryInformation.DirectoryPath,
@@ -721,7 +720,7 @@ public sealed partial class FourierCenterChannelFlexibleApertureViewModel : Cali
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (HostEnvironment.IsDevelopment())
+            if (IsDevelopment)
             {
                 FourierViewModel.UseSimulatorImage(Path.Combine(
                     SimulatorDirectoryInformation.DirectoryPath,

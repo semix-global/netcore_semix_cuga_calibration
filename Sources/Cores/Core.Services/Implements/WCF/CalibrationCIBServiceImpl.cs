@@ -289,14 +289,25 @@ public sealed class CalibrationCIBServiceImpl(
             isKeepRawImageCIBProfileModeEnum,
             cancellationToken);
 
-        return getPMTImagesRet.IsSuccess
-            ? SxExecuteRetHelper.CreateSuccess<IReadOnlyList<DarkFieldImageDTO>>(await Task.WhenAll(getPMTImagesRet.Anything.Select(t => Task.Run(() =>
-            {
-                cancellationToken.ThrowIfCancellationRequested();
+        if (getPMTImagesRet.IsSuccess == false) return SxExecuteRetHelper.CreateError<IReadOnlyList<DarkFieldImageDTO>>(getPMTImagesRet.Msg, []);
 
-                return new DarkFieldImageDTO().AdaptIn(t);
-            }, cancellationToken))))
-            : SxExecuteRetHelper.CreateError<IReadOnlyList<DarkFieldImageDTO>>(getPMTImagesRet.Msg, []);
+        var rawImages = getPMTImagesRet.Anything;
+        var images = new DarkFieldImageDTO[rawImages.Count];
+
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, images.Length - 1), new ParallelOptions
+        {
+            CancellationToken = cancellationToken,
+            MaxDegreeOfParallelism = Environment.ProcessorCount
+        }, (i, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+
+            images[i] = new DarkFieldImageDTO().AdaptIn(rawImages[i]);
+
+            return ValueTask.CompletedTask;
+        });
+
+        return SxExecuteRetHelper.CreateSuccess<IReadOnlyList<DarkFieldImageDTO>>(images);
     }
 
     public async Task<SxExecuteRet<IReadOnlyList<DarkFieldImageDTO>>> GetPMTImagesAsync(
@@ -352,25 +363,36 @@ public sealed class CalibrationCIBServiceImpl(
         if (getCIBProfileModeEnumRet.IsSuccess == false) return SxExecuteRetHelper.CreateError<IReadOnlyList<DarkFieldImageDTO>>(getCIBProfileModeEnumRet.Msg, []);
 
         var result = new DarkFieldImageDTO[centerPositions.Count];
+        var sxExecuteRets = new SxExecuteRet<bool>[result.Length];
 
-        var sxExecuteRets = await Task.WhenAll(centerPositions.Index().Select(t => Task.Run(() =>
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, result.Length - 1), new ParallelOptions
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var (index, _) = t;
+            CancellationToken = cancellationToken,
+            MaxDegreeOfParallelism = Environment.ProcessorCount
+        }, (index, token) =>
+        {
+            token.ThrowIfCancellationRequested();
 
             var m2CImgSysCollectImgDTOs = getDFImgCalibrationRet.Anything.Where(tt => tt.PMTId == cibInformation.PMTId
                                                                                       && tt.Channel == cibInformation.ChannelId
                                                                                       && tt.Position == index).ToArray();
-            if (m2CImgSysCollectImgDTOs.Length != 1) return SxExecuteRetHelper.CreateError($"Failed to missing or repeat for PMT Id:{cibInformation.PMTId} Channel Id:{cibInformation.ChannelId} Position:{index}", false);
+            if (m2CImgSysCollectImgDTOs.Length != 1)
+            {
+                sxExecuteRets[index] = SxExecuteRetHelper.CreateError($"Failed to missing or repeat for PMT Id:{cibInformation.PMTId} Channel Id:{cibInformation.ChannelId} Position:{index}", false);
+
+                return ValueTask.CompletedTask;
+            }
+
             var m2CImgSysCollectImgDTO = m2CImgSysCollectImgDTOs[0];
 
             result[index] = new DarkFieldImageDTO().AdaptIn(m2CImgSysCollectImgDTO, cibInformation, isForward, getCIBProfileModeEnumRet.Anything[0], isKeepRawImageCIBProfileModeEnum);
 
             Guard.IsTrue(result[index].Size.Height == productivityInformation.YPixels);
 
-            return SxExecuteRetHelper.CreateSuccess(true);
-        }, cancellationToken)));
+            sxExecuteRets[index] = SxExecuteRetHelper.CreateSuccess(true);
+
+            return ValueTask.CompletedTask;
+        });
 
         return sxExecuteRets.All(t => t.IsSuccess)
             ? SxExecuteRetHelper.CreateSuccess<IReadOnlyList<DarkFieldImageDTO>>(result)
@@ -482,14 +504,25 @@ public sealed class CalibrationCIBServiceImpl(
             isKeepRawImageCIBProfileModeEnum,
             cancellationToken);
 
-        return getPMTImagesRet.IsSuccess
-            ? SxExecuteRetHelper.CreateSuccess<IReadOnlyList<DarkFieldImageDTO>>(await Task.WhenAll(getPMTImagesRet.Anything.Select(t => Task.Run(() =>
-            {
-                cancellationToken.ThrowIfCancellationRequested();
+        if (getPMTImagesRet.IsSuccess == false) return SxExecuteRetHelper.CreateError<IReadOnlyList<DarkFieldImageDTO>>(getPMTImagesRet.Msg, []);
 
-                return new DarkFieldImageDTO().AdaptIn(t);
-            }, cancellationToken))))
-            : SxExecuteRetHelper.CreateError<IReadOnlyList<DarkFieldImageDTO>>(getPMTImagesRet.Msg, []);
+        var rawImages = getPMTImagesRet.Anything;
+        var images = new DarkFieldImageDTO[rawImages.Count];
+
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, images.Length - 1), new ParallelOptions
+        {
+            CancellationToken = cancellationToken,
+            MaxDegreeOfParallelism = Environment.ProcessorCount
+        }, (i, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+
+            images[i] = new DarkFieldImageDTO().AdaptIn(rawImages[i]);
+
+            return ValueTask.CompletedTask;
+        });
+
+        return SxExecuteRetHelper.CreateSuccess<IReadOnlyList<DarkFieldImageDTO>>(images);
     }
 
     public SxExecuteRet<(double ECS, double Motor, bool isAFServo)> RuntimeAFCalibration(
@@ -575,20 +608,32 @@ public sealed class CalibrationCIBServiceImpl(
         if (getCIBProfileModeEnumRet.IsSuccess == false) return SxExecuteRetHelper.CreateError<IReadOnlyList<DarkFieldRawScanImageDTO>>(getCIBProfileModeEnumRet.Msg, []);
 
         var result = new DarkFieldRawScanImageDTO[cibInformations.Count];
+        var sxExecuteRets = new SxExecuteRet<bool>[result.Length];
 
-        var sxExecuteRets = await Task.WhenAll(cibInformations.Index().Select(t => Task.Run(() =>
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, result.Length - 1), new ParallelOptions
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            CancellationToken = cancellationToken,
+            MaxDegreeOfParallelism = Environment.ProcessorCount
+        }, (index, token) =>
+        {
+            token.ThrowIfCancellationRequested();
 
-            var (index, cibInformation) = t;
+            var cibInformation = cibInformations[index];
 
             var m2CImgSysCollectImgDTOs = getDFImgCalibrationRet.Anything.Where(tt => tt.PMTId == cibInformation.PMTId && tt.Channel == cibInformation.ChannelId).ToArray();
-            if (m2CImgSysCollectImgDTOs.Length != 1) return SxExecuteRetHelper.CreateError($"{name} Failed to missing or repeat for PMT Id:{cibInformation.PMTId} Channel Id:{cibInformation.ChannelId}", false);
+            if (m2CImgSysCollectImgDTOs.Length != 1)
+            {
+                sxExecuteRets[index] = SxExecuteRetHelper.CreateError($"{name} Failed to missing or repeat for PMT Id:{cibInformation.PMTId} Channel Id:{cibInformation.ChannelId}", false);
+
+                return ValueTask.CompletedTask;
+            }
 
             result[index] = new DarkFieldRawScanImageDTO().AdaptIn(m2CImgSysCollectImgDTOs[0], cibInformation, isForward, getCIBProfileModeEnumRet.Anything[index], isKeepRawImageCIBProfileModeEnum);
 
-            return SxExecuteRetHelper.CreateSuccess(true);
-        }, cancellationToken)));
+            sxExecuteRets[index] = SxExecuteRetHelper.CreateSuccess(true);
+
+            return ValueTask.CompletedTask;
+        });
 
         return sxExecuteRets.All(t => t.IsSuccess)
             ? SxExecuteRetHelper.CreateSuccess<IReadOnlyList<DarkFieldRawScanImageDTO>>(result)

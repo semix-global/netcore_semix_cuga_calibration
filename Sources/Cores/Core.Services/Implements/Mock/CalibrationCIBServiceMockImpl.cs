@@ -5,6 +5,7 @@ using Core.Models.Helper;
 using Core.Models.Models.Common.DarkField;
 using Core.Models.Models.Common.Pattern;
 using Core.Services.Interfaces;
+using MathNet.Numerics;
 using MiniExcelLibs;
 using Net.Utilities.Algorithms.Halcon;
 using Net.Utilities.Attributes;
@@ -210,7 +211,7 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
         return SxExecuteRetHelper.CreateSuccess(true);
     }
 
-    public Task<SxExecuteRet<IReadOnlyList<DarkFieldImageDTO>>> GetPMTImagesAsync(
+    public async Task<SxExecuteRet<IReadOnlyList<DarkFieldImageDTO>>> GetPMTImagesAsync(
         ProductivityInformation productivityInformation,
         StageCoordinateSystemEnum stageCoordinateSystemEnum,
         Point centerPosition,
@@ -226,8 +227,14 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
         var results = new DarkFieldImageDTO[cibInformations.Count];
         var filePaths = SimulatorImageFilePaths ?? [];
 
-        for (var i = 0; i < results.Length; i++)
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, results.Length - 1), new ParallelOptions
         {
+            CancellationToken = cancellationToken,
+            MaxDegreeOfParallelism = Environment.ProcessorCount
+        }, (i, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+
             var cibInformation = cibInformations[i];
 
             var filePath = filePaths.ElementAtOrDefault(i) ?? _mockImageFilePath;
@@ -243,12 +250,14 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
                 RawImageFilePath = filePath,
                 IsKeepRawImageCIBProfileModeEnum = isKeepRawImageCIBProfileModeEnum
             });
-        }
 
-        return Task.FromResult(SxExecuteRetHelper.CreateSuccess<IReadOnlyList<DarkFieldImageDTO>>(results));
+            return ValueTask.CompletedTask;
+        });
+
+        return SxExecuteRetHelper.CreateSuccess<IReadOnlyList<DarkFieldImageDTO>>(results);
     }
 
-    public Task<SxExecuteRet<IReadOnlyList<DarkFieldImageDTO>>> GetPMTImagesAsync(
+    public async Task<SxExecuteRet<IReadOnlyList<DarkFieldImageDTO>>> GetPMTImagesAsync(
         ProductivityInformation productivityInformation,
         StageCoordinateSystemEnum stageCoordinateSystemEnum,
         IReadOnlyList<Point> centerPositions,
@@ -262,8 +271,14 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
         var results = new DarkFieldImageDTO[centerPositions.Count];
         var filePaths = SimulatorImageFilePaths ?? [];
 
-        for (var i = 0; i < results.Length; i++)
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, results.Length - 1), new ParallelOptions
         {
+            CancellationToken = cancellationToken,
+            MaxDegreeOfParallelism = Environment.ProcessorCount
+        }, (i, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+
             var filePath = filePaths.ElementAtOrDefault(i) ?? _mockImageFilePath;
 
             var (size, _, _) = RAWImageFactory.GetSize(filePath);
@@ -277,12 +292,14 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
                 RawImageFilePath = filePath,
                 IsKeepRawImageCIBProfileModeEnum = isKeepRawImageCIBProfileModeEnum
             });
-        }
 
-        return Task.FromResult(SxExecuteRetHelper.CreateSuccess<IReadOnlyList<DarkFieldImageDTO>>(results));
+            return ValueTask.CompletedTask;
+        });
+
+        return SxExecuteRetHelper.CreateSuccess<IReadOnlyList<DarkFieldImageDTO>>(results);
     }
 
-    public Task<SxExecuteRet<IReadOnlyList<DarkFieldRawScanImageDTO>>> GetPMTImagesAsync(
+    public async Task<SxExecuteRet<IReadOnlyList<DarkFieldRawScanImageDTO>>> GetPMTImagesAsync(
         ProductivityInformation productivityInformation,
         StageCoordinateSystemEnum stageCoordinateSystemEnum,
         Point startPosition,
@@ -297,8 +314,14 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
         var results = new DarkFieldRawScanImageDTO[cibInformations.Count];
         var filePaths = SimulatorImageFilePaths ?? [];
 
-        for (var i = 0; i < results.Length; i++)
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, results.Length - 1), new ParallelOptions
         {
+            CancellationToken = cancellationToken,
+            MaxDegreeOfParallelism = Environment.ProcessorCount
+        }, (i, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+
             var cibInformation = cibInformations[i];
 
             var filePath = filePaths.ElementAtOrDefault(i) ?? _mockImageFilePath;
@@ -314,12 +337,14 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
                 RawImageFilePath = filePath,
                 IsKeepRawImageCIBProfileModeEnum = isKeepRawImageCIBProfileModeEnum
             };
-        }
 
-        return Task.FromResult(SxExecuteRetHelper.CreateSuccess<IReadOnlyList<DarkFieldRawScanImageDTO>>(results));
+            return ValueTask.CompletedTask;
+        });
+
+        return SxExecuteRetHelper.CreateSuccess<IReadOnlyList<DarkFieldRawScanImageDTO>>(results);
     }
 
-    public Task<SxExecuteRet<IReadOnlyList<DarkFieldImageDTO>>> GetPMTImagesAsync(
+    public async Task<SxExecuteRet<IReadOnlyList<DarkFieldImageDTO>>> GetPMTImagesAsync(
         ProductivityInformation productivityInformation,
         StageCoordinateSystemEnum stageCoordinateSystemEnum,
         Point startPosition,
@@ -334,8 +359,14 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
         var results = new DarkFieldImageDTO[cibInformations.Count];
         var filePaths = SimulatorImageFilePaths ?? [];
 
-        for (var i = 0; i < results.Length; i++)
+        await Parallel.ForEachAsync(Generate.LinearRangeInt32(0, results.Length - 1), new ParallelOptions
         {
+            CancellationToken = cancellationToken,
+            MaxDegreeOfParallelism = Environment.ProcessorCount
+        }, (i, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+
             var cibInformation = cibInformations[i];
 
             var filePath = filePaths.ElementAtOrDefault(i) ?? _xzSyncMockImageFilePath;
@@ -351,9 +382,11 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
                 RawImageFilePath = filePath,
                 IsKeepRawImageCIBProfileModeEnum = isKeepRawImageCIBProfileModeEnum
             });
-        }
 
-        return Task.FromResult(SxExecuteRetHelper.CreateSuccess<IReadOnlyList<DarkFieldImageDTO>>(results));
+            return ValueTask.CompletedTask;
+        });
+
+        return SxExecuteRetHelper.CreateSuccess<IReadOnlyList<DarkFieldImageDTO>>(results);
     }
 
     public SxExecuteRet<(double ECS, double Motor, bool isAFServo)> RuntimeAFCalibration(
