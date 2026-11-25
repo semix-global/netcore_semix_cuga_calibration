@@ -240,6 +240,8 @@ public sealed partial class V0FourierCenterChannelFlexibleApertureViewModel : Ca
     {
         await base.CancelingAsync().ConfigureAwait(false);
 
+        FourierPupilCameraAlignment.Dispose();
+
         CalibratingItem.Dispose();
         Review.Dispose();
         Calibration.Dispose();

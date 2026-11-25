@@ -211,6 +211,9 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel : Cal
     {
         await base.CancelingAsync().ConfigureAwait(false);
 
+        FourierPupilCameraAlignment.Dispose();
+        FourierCenterChannelFlexibleAperture.Dispose();
+
         CalibratingItem.Dispose();
         foreach (var review in Reviews) review.Dispose();
         foreach (var calibration in Calibrations) calibration.Dispose();

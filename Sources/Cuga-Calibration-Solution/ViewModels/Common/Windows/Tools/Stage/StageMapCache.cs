@@ -21,6 +21,8 @@ public sealed partial class StageMapCache : CalibrationCacheBase
         newValue.ChuckStageMapCacheDFItem.PropertyChanged -= ChuckStageMapCacheOnPropertyChanged;
         newValue.ChuckStageMapCacheDFItem.PropertyChanged += ChuckStageMapCacheOnPropertyChanged;
 
+        ChuckStageMapCacheOnPropertyChanged(null, new PropertyChangedEventArgs(nameof(ChuckStageMapCacheBFItem.StageMapTemplates)));
+
         return;
 
         void ChuckStageMapCacheOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -49,6 +51,8 @@ public sealed partial class StageMapCache : CalibrationCacheBase
 
         newValue.PropertyChanged -= ChuckStageMapDTOOnPropertyChanged;
         newValue.PropertyChanged += ChuckStageMapDTOOnPropertyChanged;
+
+        ChuckStageMapDTOOnPropertyChanged(null, new PropertyChangedEventArgs(nameof(ChuckStageMap.IsDarkFieldAlignment)));
 
         return;
 

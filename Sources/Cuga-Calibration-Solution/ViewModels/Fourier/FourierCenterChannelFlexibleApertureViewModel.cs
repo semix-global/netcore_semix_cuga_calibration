@@ -272,6 +272,8 @@ public sealed partial class FourierCenterChannelFlexibleApertureViewModel : Cali
     {
         await base.CancelingAsync().ConfigureAwait(false);
 
+        FourierPupilCameraAlignment.Dispose();
+
         CalibratingItem.Dispose();
         Review.Dispose();
         Calibration.Dispose();

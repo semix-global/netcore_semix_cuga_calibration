@@ -191,6 +191,8 @@ public sealed partial class FourierSideChannelFlexibleApertureViewModel : Calibr
     {
         await base.CancelingAsync().ConfigureAwait(false);
 
+        FourierPupilCameraAlignment.Dispose();
+
         CalibratingItem.Dispose();
         Review.Dispose();
         Calibration.Dispose();
