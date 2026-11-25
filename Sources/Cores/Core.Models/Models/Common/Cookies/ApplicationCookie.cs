@@ -108,6 +108,17 @@ public sealed partial class ApplicationCookie : ObservableObject
     /// 产率列表
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(
+        nameof(OpticsMagTypeProductivityInformations),
+        nameof(OIProductivityInformations),
+        nameof(OIOpticsMagTypeProductivityInformations),
+        nameof(OILowProductivityInformation),
+        nameof(OIHighProductivityInformation),
+        nameof(NIProductivityInformations),
+        nameof(NIOpticsMagTypeProductivityInformations),
+        nameof(NILowProductivityInformation),
+        nameof(NIHighProductivityInformation),
+        nameof(OpticsIlluminationModeEnums))]
     public partial IReadOnlyList<ProductivityInformation> ProductivityInformations { get; set; } = [];
 
     /// <summary>
