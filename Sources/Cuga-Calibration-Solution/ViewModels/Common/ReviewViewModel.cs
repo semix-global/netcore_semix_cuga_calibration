@@ -40,7 +40,6 @@ public sealed partial class ReviewViewModel(
     ILogger<ReviewViewModel> logger,
     IDialogWindowProvider dialogWindowProvider,
     IApplicationCookieService applicationCookieCacheProvider,
-    ICalibrationAlgorithmService calibrationAlgorithmService,
     IAlgorithmEngines algorithmEngines,
     CalibrationSetting calibrationSetting,
     IHostEnvironment hostEnvironment) : ViewModelBase
@@ -87,12 +86,6 @@ public sealed partial class ReviewViewModel(
         var ret = calibrationReviewService.GetDefaultPixelSize();
 
         return ret.IsSuccess ? ret.Anything : throw new CugaException(ret.ErrorMsg);
-    }
-
-    public double GetQuality(BitmapImage image, Guid guid, AlgorithmEngineTypeEnum algorithmEngineTypeEnum = AlgorithmEngineTypeEnum.HAlgorithm)
-    {
-        var quality = calibrationAlgorithmService.GetQuality(image, guid, algorithmEngineTypeEnum);
-        return quality;
     }
 
     public void UseSimulatorImage(string? simulatorImageFilePath)

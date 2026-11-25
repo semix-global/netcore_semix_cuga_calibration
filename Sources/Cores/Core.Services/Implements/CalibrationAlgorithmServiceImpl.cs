@@ -1,5 +1,4 @@
 using algocv_sharp;
-using CommunityToolkit.Diagnostics;
 using Core.Algorithm.Helper;
 using Core.Models;
 using Core.Services.Interfaces;
@@ -8,7 +7,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Net.Utilities.Algorithms.Halcon.Extensions;
 using Net.Utilities.Attributes;
-using Net.Utilities.Calibration;
 using Net.Utilities.Enums;
 using Net.Utilities.Graphics.Algorithms.Halcon;
 using Net.Utilities.Graphics.Primitives.Medias.Imaging;
@@ -40,40 +38,6 @@ public sealed partial class CalibrationAlgorithmServiceImpl(ILogger<CalibrationA
             logScale: 0f);
         AlgoCv.CheckStructSize();
         _isAlgorithmEngineInitialized = true;
-    }
-
-    public double GetQuality(BitmapImage image, Guid guid, AlgorithmEngineTypeEnum algorithmEngineTypeEnum)
-    {
-        try
-        {
-            return algorithmEngineTypeEnum switch
-            {
-                AlgorithmEngineTypeEnum.HAlgorithm => GetHAlgorithemQuality(image),
-                AlgorithmEngineTypeEnum.AlgoCSharp => GetAlgoCVSharpQuality(image),
-                _ => ThrowHelper.ThrowNotSupportedException<double>()
-            };
-        }
-        catch (Exception ex)
-        {
-            var errorImagePath = AlgorithmLogHelper.SaveErrorImage(image, guid, nameof(GetQuality));
-            AlgorithmLogHelper.LogAlgorithmError(logger, ex, nameof(GetQuality), guid, errorImagePath);
-            throw;
-        }
-    }
-
-    private double GetHAlgorithemQuality(BitmapImage image)
-    {
-        using var hImage = image.ToHImage();
-        _algorithm.LaplaceDefinition(hImage, out var meanTuple);
-        using var _ = meanTuple;
-        return meanTuple.D;
-    }
-
-    private double GetAlgoCVSharpQuality(BitmapImage image)
-    {
-        // Focus 评价默认 tenengrad 模式；BF 图为常规格式
-        using var algoImage = image.ToAlgoCVImage();
-        return FocusEngine.EvaluateFocus(algoImage, "tenengrad");
     }
 
     public double GetDarkFieldQuality(BitmapImage image, Guid guid)
@@ -164,22 +128,6 @@ public sealed partial class CalibrationAlgorithmServiceImpl(ILogger<CalibrationA
                 }), guid.LoggingHtml());
             throw;
         }
-    }
-
-    public (double StartImageYPixel, double EndImageYPixel) GetOpticsROOSResult(BitmapImage image, out HImage drawImage)
-    {
-        using var hImage = image.ToHImage();
-        _algorithm.FindLineYPosition(hImage, 1, out var resultTuple, out var drawImageObj);
-
-        drawImage = new HImage(drawImageObj);
-        var size = hImage.GetSize();
-
-        return resultTuple.Length switch
-        {
-            0 => (0, size.Height),
-            1 => resultTuple[0].D <= size.Height / 2d ? (resultTuple[0].D, size.Height) : (0, resultTuple[0].D),
-            _ => (resultTuple[0].D, resultTuple[1].D)
-        };
     }
 
     public Point GetChuckCenter(

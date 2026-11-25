@@ -1,5 +1,3 @@
-using HalconDotNet;
-using Net.Utilities.Calibration;
 using Net.Utilities.Graphics.Primitives.Medias.Imaging;
 using Net.Utilities.Models.Geometries;
 
@@ -10,15 +8,6 @@ public partial interface ICalibrationAlgorithmService
     void InitialAlgorithmEngine();
 
     #region 清晰度
-
-    /// <summary>
-    /// 获取图片清晰度, 适应彩色和灰度图像, 方差越大, 说明图像越清晰
-    /// </summary>
-    /// <param name="image">图片</param>
-    /// <param name="guid">日志Id</param>
-    /// <param name="algorithmEngineTypeEnum">算法库</param>
-    /// <returns>清晰度</returns>
-    double GetQuality(BitmapImage image, Guid guid, AlgorithmEngineTypeEnum algorithmEngineTypeEnum);
 
     /// <summary>
     /// 获取图片清晰度, 适应彩色和灰度图像, 方差越大, 说明图像越清晰
@@ -59,14 +48,6 @@ public partial interface ICalibrationAlgorithmService
     /// <returns>(结果绘图图像,D型光斑像素直径长度,D型光斑图像水平夹角,D型光斑中心坐标，反射光光斑中心坐标)</returns>
     (BitmapImage drawingImage, double CenterChannelLightDiameter, double CenterChannelHorizontalDegree, Point CenterChannelLightCenterPosition, Point ReflectedLightCenterPosition) GetOpticsObjectiveYAngleResult(BitmapImage hazeImage, BitmapImage shinyWaferImage,
         double rotateAngle, Guid guid);
-
-    /// <summary>
-    /// 获得图像两端ROOS遮挡后的明暗分界线中心Y像素坐标
-    /// </summary>
-    /// <param name="image"></param>
-    /// <param name="drawImage"></param>
-    /// <returns>(起点pix，终点pix)</returns>
-    (double StartImageYPixel, double EndImageYPixel) GetOpticsROOSResult(BitmapImage image, out HImage drawImage);
 
     #endregion 暗场
 

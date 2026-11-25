@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Core.Models.Enums.Stage;
 using Core.Models.Models.Common.Pattern;
+using Core.Models.Models.Setting;
+using Net.Utilities.Calibration;
 using Net.Utilities.Models.Geometries;
 using Net.Utilities.Models.Serializations;
 using System.Collections.Concurrent;
@@ -34,6 +36,20 @@ public sealed partial class OpticsROOSCache : CalibrationCacheBase<OpticsROOSCac
     [ObservableProperty]
     public partial double ROOSExtendPixel { get; set; } = 15;
 
+    [ObservableProperty]
+    public partial AlgorithmEngineTypeEnum AlgorithmEngineTypeEnum { get; set; } = AlgorithmEngineTypeEnum.HAlgorithm;
+
+    /// <summary>拟合 r² 门槛: 低于该值视为多段函数混段污染, 标定失败</summary>
+    [ObservableProperty]
+    public partial double FitRSquaredThreshold { get; set; } = 0.99;
+
+    /// <summary>拟合残差门槛 (pix): 初拟合 |y - ŷ| 大于该值的点视为误识别, 剔除后重拟合. 0 关闭</summary>
+    [ObservableProperty]
+    public partial double FitResidualThreshold { get; set; } = 3d;
+
+    /// <summary>ROOS 引擎参数设置（仿模板匹配范式, 业务层 Cache 增设）, 供 ROOSSettingUserControl 绑定</summary>
+    public ROOSSetting ROOSSetting { get; set; } = new();
+
     public override OpticsROOSCache Clone() => new()
     {
         MicroscopeLensInformation = MicroscopeLensInformation,
@@ -43,6 +59,10 @@ public sealed partial class OpticsROOSCache : CalibrationCacheBase<OpticsROOSCac
         VerifyThreshold = VerifyThreshold,
         ExtendCoefficient = ExtendCoefficient,
         ROOSExtendPixel = ROOSExtendPixel,
+        AlgorithmEngineTypeEnum = AlgorithmEngineTypeEnum,
+        FitRSquaredThreshold = FitRSquaredThreshold,
+        FitResidualThreshold = FitResidualThreshold,
+        ROOSSetting = ROOSSetting.Clone(),
         Id = Id,
         Expiration = Expiration
     };
@@ -70,14 +90,11 @@ public sealed partial class OpticsROOSCacheItem : CalibrationCacheBase<OpticsROO
     [ObservableProperty]
     public partial int ImageWidth { get; set; } = 1000;
 
+    /// <summary>
+    /// 图像全高（未裁）
+    /// </summary>
     [ObservableProperty]
-    public partial double ConfigImageYPixelHeight { get; set; }
-
-    [ObservableProperty]
-    public partial double ConfigCropImageStartYPixel { get; set; }
-
-    [ObservableProperty]
-    public partial double ConfigCropImageEndYPixel { get; set; }
+    public partial double OriginImageYPixelHeight { get; set; }
 
     [ObservableProperty]
     public partial double IdealImageYUmHeight { get; set; }
@@ -114,9 +131,7 @@ public sealed partial class OpticsROOSCacheItem : CalibrationCacheBase<OpticsROO
         OpticsConfiguration = OpticsConfiguration,
         FindBFMachinePosition = FindBFMachinePosition,
         ImageWidth = ImageWidth,
-        ConfigImageYPixelHeight = ConfigImageYPixelHeight,
-        ConfigCropImageStartYPixel = ConfigCropImageStartYPixel,
-        ConfigCropImageEndYPixel = ConfigCropImageEndYPixel,
+        OriginImageYPixelHeight = OriginImageYPixelHeight,
         IdealImageYUmHeight = IdealImageYUmHeight,
         IdealImageYPixelHeight = IdealImageYPixelHeight,
         CurrentConfigROOSPos = CurrentConfigROOSPos,

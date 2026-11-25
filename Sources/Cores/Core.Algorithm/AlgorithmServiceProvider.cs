@@ -1,8 +1,10 @@
 using Core.Algorithm.Implements.AlgoCSharp;
 using Core.Algorithm.Implements.Halcon;
 using Core.Algorithm.Interfaces.BestFocus;
+using Core.Algorithm.Interfaces.Focus;
 using Core.Algorithm.Interfaces.LightMatching;
 using Core.Algorithm.Interfaces.PixelSize;
+using Core.Algorithm.Interfaces.ROOS;
 using Core.Algorithm.Interfaces.TemplateMatch;
 using Core.Algorithm.Interfaces.YPixelSize;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,8 +30,11 @@ public static class AlgorithmServiceProvider
             services.AddKeyedSingleton<IYPixelSizeEngine, AlgoCvYPixelSizeEngineMock>(AlgorithmEngineTypeEnum.AlgoCSharp);
             services.AddKeyedSingleton<IPixelSizeEngine, HalconPixelSizeEngineMock>(AlgorithmEngineTypeEnum.HAlgorithm);
             services.AddKeyedSingleton<IPixelSizeEngine, AlgoCvPixelSizeEngineMock>(AlgorithmEngineTypeEnum.AlgoCSharp);
-            // LightMatching 本次仅实现 AlgoCSharp；HAlgorithm 不注册，待 Halcon 版本实现时补登记
             services.AddKeyedSingleton<ILightMatchingEngine, AlgoCvLightMatchingEngineMock>(AlgorithmEngineTypeEnum.AlgoCSharp);
+            services.AddKeyedSingleton<IFocusEngine, HalconFocusEngineMock>(AlgorithmEngineTypeEnum.HAlgorithm);
+            services.AddKeyedSingleton<IFocusEngine, AlgoCvFocusEngineMock>(AlgorithmEngineTypeEnum.AlgoCSharp);
+            services.AddKeyedSingleton<IROOSEngine, HalconROOSEngineMock>(AlgorithmEngineTypeEnum.HAlgorithm);
+            services.AddKeyedSingleton<IROOSEngine, AlgoCvROOSEngineMock>(AlgorithmEngineTypeEnum.AlgoCSharp);
         }
         else
         {*/
@@ -42,6 +47,10 @@ public static class AlgorithmServiceProvider
         services.AddKeyedSingleton<IPixelSizeEngine, HalconPixelSizeEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
         services.AddKeyedSingleton<IPixelSizeEngine, AlgoCvPixelSizeEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
         services.AddKeyedSingleton<ILightMatchingEngine, AlgoCvLightMatchingEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
+        services.AddKeyedSingleton<IFocusEngine, HalconFocusEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
+        services.AddKeyedSingleton<IFocusEngine, AlgoCvFocusEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
+        services.AddKeyedSingleton<IROOSEngine, HalconROOSEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
+        services.AddKeyedSingleton<IROOSEngine, AlgoCvROOSEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
         // }
 
         return services;

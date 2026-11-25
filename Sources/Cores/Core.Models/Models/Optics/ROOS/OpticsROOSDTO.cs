@@ -42,6 +42,10 @@ public sealed partial class OpticsROOSDTO : CalibrationDTOBase<OpticsROOSDTO>, I
 
     [ObservableProperty]
     [Newtonsoft.Json.JsonIgnore]
+    public partial IReadOnlyList<Point> ResidualOutlierPoints { get; set; } = [];
+
+    [ObservableProperty]
+    [Newtonsoft.Json.JsonIgnore]
     public partial IReadOnlyList<OpticsROOSDTOItem> Items { get; set; } = [];
 
     [ObservableProperty]
@@ -85,6 +89,8 @@ public sealed partial class OpticsROOSDTO : CalibrationDTOBase<OpticsROOSDTO>, I
 
     partial void OnIllegalPointsChanged(IReadOnlyList<Point> oldValue, IReadOnlyList<Point> newValue) => RefreshPlot();
 
+    partial void OnResidualOutlierPointsChanged(IReadOnlyList<Point> oldValue, IReadOnlyList<Point> newValue) => RefreshPlot();
+
     private void RefreshPlot()
     {
         if (Items.Count == 0) return;
@@ -116,6 +122,17 @@ public sealed partial class OpticsROOSDTO : CalibrationDTOBase<OpticsROOSDTO>, I
             scatterMarkers.MarkerSize = 50;
         }
 
+        if (ResidualOutlierPoints.Count > 0)
+        {
+            var scatterMarkers = PlotDataSource.GetOrAddScatterMarkers(
+                0,
+                "Residual Outlier Points",
+                [.. ResidualOutlierPoints],
+                color: Constants.Category10.GetColor(4),
+                MarkerShape.Eks);
+            scatterMarkers.MarkerSize = 50;
+        }
+
         PlotDataSource.AutoScaleRefresh();
     }
 
@@ -127,6 +144,7 @@ public sealed partial class OpticsROOSDTO : CalibrationDTOBase<OpticsROOSDTO>, I
         RSquared = RSquared,
         FitPoints = [.. FitPoints],
         IllegalPoints = [.. IllegalPoints],
+        ResidualOutlierPoints = [.. ResidualOutlierPoints],
         Items = [.. Items.Select(t => t.Clone())],
         ResultDTOItem = ResultDTOItem.Clone(),
         IsCalibrated = IsCalibrated,

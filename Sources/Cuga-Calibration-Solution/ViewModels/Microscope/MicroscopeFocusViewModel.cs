@@ -1,7 +1,9 @@
 using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Core.Algorithm.Models.Focus;
 using Core.Models.Enums.Stage;
+using Core.Models.Exceptions;
 using Core.Models.Models;
 using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Common.Status;
@@ -419,8 +421,11 @@ public sealed partial class MicroscopeFocusViewModel : CalibrationViewModelBase<
         if (microscopeFocusDTOItem.Index == 0) Thread.Sleep(3000);
         using var image = ReviewViewModel.GetBrightFieldImage();
 
-        var quality = ReviewViewModel.GetQuality(image, HtmlLogUniqueId, Cache.AlgorithmEngineTypeEnum);
-        microscopeFocusDTOItem.Quality = quality;
+        var ret = AlgorithmEngines.Focus(Cache.AlgorithmEngineTypeEnum)
+            .Excute(image, Cache.FocusSetting.ToFocusEngineParam(Cache.AlgorithmEngineTypeEnum), HtmlLogUniqueId);
+        if (ret.Success == false) throw new AlgorithmException(ret.ErrorMsg);
+
+        microscopeFocusDTOItem.Quality = ret.Data;
 
         microscopeFocusDTOItem.FilePath =
             $"{microscopeFocusDTOItem.FilePath}\\Index({microscopeFocusDTOItem.Index})_Ecs({microscopeFocusDTOItem.EcsValue:F3})_Quality({microscopeFocusDTOItem.Quality:F3})_Guid({HtmlLogUniqueId}).png";

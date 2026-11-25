@@ -276,7 +276,7 @@ public sealed class CalibrationCIBServiceImpl(
                 PxRange = new SxPxRange
                 {
                     StartPoint = Convert.ToInt32(customImageHeight?.startYPixel),
-                    EndPoint = Convert.ToInt32(customImageHeight?.endYPixel)
+                    EndPoint = Convert.ToInt32(customImageHeight?.endYPixel + 1)
                 },
                 AfLedType = 1 /* High-0 Mid-1 Low-2 */
             },

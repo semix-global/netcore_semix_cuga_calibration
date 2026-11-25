@@ -1,7 +1,9 @@
 using Core.Algorithm.Interfaces;
 using Core.Algorithm.Interfaces.BestFocus;
+using Core.Algorithm.Interfaces.Focus;
 using Core.Algorithm.Interfaces.LightMatching;
 using Core.Algorithm.Interfaces.PixelSize;
+using Core.Algorithm.Interfaces.ROOS;
 using Core.Algorithm.Interfaces.TemplateMatch;
 using Core.Algorithm.Interfaces.YPixelSize;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +23,10 @@ public sealed class AlgorithmEngines(IServiceProvider serviceProvider) : IAlgori
     public IYPixelSizeEngine YPixelSize(AlgorithmEngineTypeEnum engine) => serviceProvider.GetRequiredKeyedService<IYPixelSizeEngine>(engine);
 
     public IPixelSizeEngine PixelSize(AlgorithmEngineTypeEnum engine) => serviceProvider.GetRequiredKeyedService<IPixelSizeEngine>(engine);
+
+    public IFocusEngine Focus(AlgorithmEngineTypeEnum engine) => serviceProvider.GetRequiredKeyedService<IFocusEngine>(engine);
+
+    public IROOSEngine ROOS(AlgorithmEngineTypeEnum engine) => serviceProvider.GetRequiredKeyedService<IROOSEngine>(engine);
 
     public ILightMatchingEngine LightMatching(AlgorithmEngineTypeEnum engine) => serviceProvider.GetRequiredKeyedService<ILightMatchingEngine>(engine);
 }

@@ -3,8 +3,15 @@
 
 using algocv_sharp;
 using AwesomeAssertions;
-using Core.Services.Implements;
-using Microsoft.Extensions.Logging.Abstractions;
+using Core.Algorithm.Implements;
+using Core.Algorithm.Implements.AlgoCSharp;
+using Core.Algorithm.Implements.Halcon;
+using Core.Algorithm.Interfaces;
+using Core.Algorithm.Interfaces.Focus;
+using Core.Algorithm.Models.Focus;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Net.Utilities.Calibration;
 using Net.Utilities.Graphics.Primitives.Medias.Imaging;
 using System.Globalization;
@@ -81,7 +88,7 @@ public class FocusTest(ITestOutputHelper testOutputHelper)
     }
 
     /// <summary>
-    /// GetQuality 服务级双引擎对比：HAlgorithm（LaplaceDefinition）vs AlgoCSharp（FocusEngine tenengrad 默认模式），
+    /// IFocusEngine 双引擎对比：HAlgorithm（LaplaceDefinition）vs AlgoCSharp（FocusEngine tenengrad 默认模式），
     /// 同组 ECS 序列帧分别评分；输出两算法最清晰 ECS 的差值，打开顶部 define 后弹窗双曲线并以十字星标注各自最大点。
     /// </summary>
     [Theory]
@@ -92,7 +99,8 @@ public class FocusTest(ITestOutputHelper testOutputHelper)
     [InlineData("100X")]
     public void GetQuality_HalconVsAlgo_EcsSweep_ShouldOutputBestEcsDifference(string magnification)
     {
-        var service = new CalibrationAlgorithmServiceImpl(NullLogger<CalibrationAlgorithmServiceImpl>.Instance);
+        using var host = CreateEngineHost();
+        var engines = host.Services.GetRequiredService<IAlgorithmEngines>();
 
         var files = Directory.GetFiles($@"Assets\Focus\{magnification}", "*.jpg");
         files.Length.Should().BeGreaterThan(0);
@@ -108,8 +116,12 @@ public class FocusTest(ITestOutputHelper testOutputHelper)
         for (var i = 0; i < frames.Count; i++)
         {
             using var image = new BitmapImage(frames[i].FilePath);
-            halconScores[i] = service.GetQuality(image, Guid.NewGuid(), AlgorithmEngineTypeEnum.HAlgorithm);
-            algoScores[i] = service.GetQuality(image, Guid.NewGuid(), AlgorithmEngineTypeEnum.AlgoCSharp);
+            var halconRet = engines.Focus(AlgorithmEngineTypeEnum.HAlgorithm).Excute(image, AlgorithmEngineTypeEnum.HAlgorithm.ToFocusEngineParam(), Guid.NewGuid());
+            var algoRet = engines.Focus(AlgorithmEngineTypeEnum.AlgoCSharp).Excute(image, AlgorithmEngineTypeEnum.AlgoCSharp.ToFocusEngineParam(), Guid.NewGuid());
+            halconRet.Success.Should().BeTrue(halconRet.ErrorMsg);
+            algoRet.Success.Should().BeTrue(algoRet.ErrorMsg);
+            halconScores[i] = halconRet.Data;
+            algoScores[i] = algoRet.Data;
         }
 
         halconScores.Should().OnlyContain(t => double.IsInfinity(t) == false && double.IsNaN(t) == false);
@@ -122,6 +134,20 @@ public class FocusTest(ITestOutputHelper testOutputHelper)
 #if FocusTest
         ShowComparePlot(magnification, [.. frames.Select(t => t.Ecs)], halconScores, algoScores, bestEcsHalcon, bestEcsAlgo);
 #endif
+    }
+
+    private static IHost CreateEngineHost()
+    {
+        return Host.CreateDefaultBuilder()
+            .ConfigureLogging(logging => logging.ClearProviders())
+            .ConfigureServices((_, services) =>
+            {
+                services.AddLogging();
+                services.AddKeyedSingleton<IFocusEngine, HalconFocusEngine>(AlgorithmEngineTypeEnum.HAlgorithm);
+                services.AddKeyedSingleton<IFocusEngine, AlgoCvFocusEngine>(AlgorithmEngineTypeEnum.AlgoCSharp);
+                services.AddSingleton<IAlgorithmEngines, AlgorithmEngines>();
+            })
+            .Build();
     }
 
 #if FocusTest

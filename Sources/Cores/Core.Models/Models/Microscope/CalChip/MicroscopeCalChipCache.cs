@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Core.Models.Enums.Stage;
 using Core.Models.Models.Common.Pattern;
+using Core.Models.Models.Setting;
+using Net.Utilities.Calibration;
 using Net.Utilities.DataAnnotations;
 using Net.Utilities.Models.Enums.Maths;
 using Net.Utilities.Models.Geometries;
@@ -46,6 +48,12 @@ public sealed partial class MicroscopeCalChipCache : CalibrationCacheBase<Micros
         set => SetProperty(ref field, value, validate: true);
     } = 1;
 
+    [ObservableProperty]
+    public partial AlgorithmEngineTypeEnum AlgorithmEngineTypeEnum { get; set; } = AlgorithmEngineTypeEnum.HAlgorithm;
+
+    /// <summary>清晰度引擎参数设置（仿模板匹配范式，业务层 Cache 增设），供 FocusSettingUserControl 绑定</summary>
+    public FocusSetting FocusSetting { get; set; } = new();
+
     public override MicroscopeCalChipCache Clone() => new()
     {
         LowMicroscopeLensInformation = LowMicroscopeLensInformation.Clone(),
@@ -56,6 +64,8 @@ public sealed partial class MicroscopeCalChipCache : CalibrationCacheBase<Micros
         SpeedEcsPerSecond = SpeedEcsPerSecond,
         HalfEcsLength = HalfEcsLength,
         QualityThreshold = QualityThreshold,
+        AlgorithmEngineTypeEnum = AlgorithmEngineTypeEnum,
+        FocusSetting = FocusSetting.Clone(),
         Id = Id,
         Expiration = Expiration
     };
