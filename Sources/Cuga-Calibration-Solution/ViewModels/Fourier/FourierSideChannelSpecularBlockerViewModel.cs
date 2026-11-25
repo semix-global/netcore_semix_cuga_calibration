@@ -142,7 +142,7 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel : Calibra
             case 3:
                 await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken);
                 StageViewModel.SetAbsoluteStageTheta(0d);
-                StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(Cache.Item.ShinyWaferFindBFMachinePosition), CalChipSiteModelEnum.ShinyWaferModel);
+                StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(Cache.Item.FindBFMachinePosition), Cache.Item.CalChipSiteModelEnum);
 
                 return true;
 
@@ -165,15 +165,17 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel : Calibra
                     ProductivityInformation = Cache.ProductivityInformation
                 };
 
+                Cache.Item.CalChipSiteModelEnum = CalChipSiteModelEnum.ShinyWaferModel;
+
                 return true;
 
             case 1:
                 await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken);
                 StageViewModel.SetAbsoluteStageTheta(0d);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(
-                    Cache.Item.ShinyWaferFindBFMachinePosition != Point.Origin
-                        ? Cache.Item.ShinyWaferFindBFMachinePosition
-                        : MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum.ShinyWaferModel)), CalChipSiteModelEnum.ShinyWaferModel);
+                    Cache.Item.FindBFMachinePosition != Point.Origin
+                        ? Cache.Item.FindBFMachinePosition
+                        : MicroscopeCalChip.GetBFMachinePosition(Cache.Item.CalChipSiteModelEnum)), Cache.Item.CalChipSiteModelEnum);
 
                 return true;
 
@@ -276,7 +278,7 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel : Calibra
             Guard.IsEqualTo(Cache.Item.MicroscopeLensInformation, MicroscopeViewModel.GetCurrentMicroscopeLensInformation());
 
             StageViewModel.SetAbsoluteStageTheta(0d);
-            Cache.Item.ShinyWaferFindBFMachinePosition = StageViewModel.GetMachineStagePosition();
+            Cache.Item.FindBFMachinePosition = StageViewModel.GetMachineStagePosition();
 
             Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
             {
@@ -285,7 +287,8 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel : Calibra
                 Cache.Item.LaserLightInformation,
                 OpticsConfiguration = new HtmlQuote(Cache.Item.OpticsConfiguration.ToHtmlAnonymous()),
                 Cache.Item.ScanLength,
-                Cache.Item.ShinyWaferFindBFMachinePosition
+                Cache.Item.CalChipSiteModelEnum,
+                Cache.Item.FindBFMachinePosition
             }), HtmlLogUniqueId.LoggingHtml());
 
             return true;
@@ -393,7 +396,8 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel : Calibra
             Cache.Item.LaserLightInformation,
             OpticsConfiguration = new HtmlQuote(Cache.Item.OpticsConfiguration.ToHtmlAnonymous()),
             Cache.Item.ScanLength,
-            Cache.Item.ShinyWaferFindBFMachinePosition,
+            Cache.Item.CalChipSiteModelEnum,
+            Cache.Item.FindBFMachinePosition,
             fourierPupilCameraAlignmentItem.ROI.ImageROI,
             flexibleApertureItem.MinMotorAbsoluteValue,
             flexibleApertureItem.MaxMotorAbsoluteValue,
@@ -406,7 +410,7 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel : Calibra
 
         item.Reset();
 
-        var shinyBFPosition = StageViewModel.MachineToBrightFieldPosition(Cache.Item.ShinyWaferFindBFMachinePosition);
+        var shinyBFPosition = StageViewModel.MachineToBrightFieldPosition(Cache.Item.FindBFMachinePosition);
         var startCurrentShinyBFPosition = CIBViewModel.GetCIBInformationPosition(
             StageCoordinateSystemEnum.Dark,
             Cache.ProductivityInformation,
@@ -415,7 +419,7 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel : Calibra
             Cache.Item.MicroscopeLensInformation);
 
         StageViewModel.SetAbsoluteStageTheta(0d);
-        StageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(startCurrentShinyBFPosition, CalChipSiteModelEnum.ShinyWaferModel);
+        StageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(startCurrentShinyBFPosition, Cache.Item.CalChipSiteModelEnum);
         AfViewModel.ToggleDarkFieldEnable(true);
 
         try
@@ -458,12 +462,12 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel : Calibra
                 Guard.IsTrue(Save([CalibratingItem], cancellationToken));
             }
 
-            return true;
+            return isSuccess;
         }
         finally
         {
             StageViewModel.SetAbsoluteStageTheta(0d);
-            StageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentShinyBFPosition, CalChipSiteModelEnum.ShinyWaferModel);
+            StageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentShinyBFPosition, Cache.Item.CalChipSiteModelEnum);
         }
 
         void Grab(int stepIndex)
@@ -519,7 +523,7 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel : Calibra
         CIBInformation[] cibInformations =
         [
             .. items.Select(item => ApplicationCookie.CIBInformations.Single(t =>
-                t.PMTId == CalibrationSetting.SettingCommonParam.MainCIBInformation.PMTId && t.ChannelId == item.ChannelId))
+                t.PMTId == Cache.VerifyCIBPMTId && t.ChannelId == item.ChannelId))
         ];
 
         Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header4, new HtmlQuote(new
@@ -527,18 +531,20 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel : Calibra
             Cache.ProductivityInformation,
             Cache.VerifyLaserLightInformation,
             VerifyCIBConfiguration = new HtmlQuote(Cache.VerifyCIBConfiguration.ToHtmlAnonymous()),
+            Cache.VerifyCIBPMTId,
             Cache.VerifyImageWidth,
             Cache.ExtinctionRatioThreshold,
             Cache.Item.MicroscopeLensInformation,
             Cache.Item.LaserLightInformation,
             OpticsConfiguration = new HtmlQuote(Cache.Item.OpticsConfiguration.ToHtmlAnonymous()),
             Cache.Item.ScanLength,
-            Cache.Item.ShinyWaferFindBFMachinePosition,
+            Cache.Item.CalChipSiteModelEnum,
+            Cache.Item.FindBFMachinePosition,
             CIBInformations = new HtmlTable([.. cibInformations.Select(t => t.ToHtmlAnonymous())])
         }), HtmlLogUniqueId.LoggingHtml());
 
         await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken);
-        var shinyBFPosition = StageViewModel.MachineToBrightFieldPosition(Cache.Item.ShinyWaferFindBFMachinePosition);
+        var shinyBFPosition = StageViewModel.MachineToBrightFieldPosition(Cache.Item.FindBFMachinePosition);
         var startCurrentShinyBFPosition = CIBViewModel.GetCIBInformationPosition(
             StageCoordinateSystemEnum.Dark,
             Cache.ProductivityInformation,
@@ -547,7 +553,7 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel : Calibra
             Cache.Item.MicroscopeLensInformation);
 
         StageViewModel.SetAbsoluteStageTheta(0d);
-        StageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(startCurrentShinyBFPosition, CalChipSiteModelEnum.ShinyWaferModel);
+        StageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(startCurrentShinyBFPosition, Cache.Item.CalChipSiteModelEnum);
         AfViewModel.ToggleDarkFieldEnable(true);
 
         try
@@ -611,7 +617,7 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel : Calibra
                     shinyBFPosition,
                     Cache.VerifyImageWidth,
                     cibInformations,
-                    (false, CalChipSiteModelEnum.ShinyWaferModel),
+                    (false, Cache.Item.CalChipSiteModelEnum),
                     (false, Cache.Item.OpticsConfiguration),
                     (false, Cache.VerifyCIBConfiguration),
                     (false, Cache.VerifyLaserLightInformation),
@@ -669,7 +675,7 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel : Calibra
         finally
         {
             StageViewModel.SetAbsoluteStageTheta(0d);
-            StageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentShinyBFPosition, CalChipSiteModelEnum.ShinyWaferModel);
+            StageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentShinyBFPosition, Cache.Item.CalChipSiteModelEnum);
         }
     }
 
