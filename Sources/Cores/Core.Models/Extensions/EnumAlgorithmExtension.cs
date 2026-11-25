@@ -106,4 +106,22 @@ public static class EnumAlgorithmExtension
     };
 
     #endregion PeriodOp
+
+    #region FocusMode
+
+    /// <summary>
+    /// 转为 AlgoCSharp 底层清晰度评价模式字符串
+    /// </summary>
+    public static string ToAlgoCvFocusMode(this AlgorithmFocusModeEnum mode) => mode switch
+    {
+        AlgorithmFocusModeEnum.Variance => "variance",
+        AlgorithmFocusModeEnum.TopPercentMean => "top_percent_mean",
+        AlgorithmFocusModeEnum.VarianceLaplacian => "variance_laplacian",
+        AlgorithmFocusModeEnum.SumModifiedLaplacian => "sum_modified_laplacian",
+        AlgorithmFocusModeEnum.Entropy => "entropy",
+        AlgorithmFocusModeEnum.BandFrequency => "band_frequency",
+        _ => "tenengrad"
+    };
+
+    #endregion FocusMode
 }

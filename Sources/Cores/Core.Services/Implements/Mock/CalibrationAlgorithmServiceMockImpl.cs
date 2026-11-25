@@ -1,8 +1,6 @@
 using Core.Services.Interfaces;
-using HalconDotNet;
 using Microsoft.Extensions.Logging;
 using Net.Utilities.Attributes;
-using Net.Utilities.Calibration;
 using Net.Utilities.Enums;
 using Net.Utilities.Graphics.Primitives.Medias.Imaging;
 using Net.Utilities.Models.Geometries;
@@ -22,11 +20,6 @@ public sealed partial class CalibrationAlgorithmServiceMockImpl : ICalibrationAl
     public void InitialAlgorithmEngine()
     {
         _calibrationAlgorithmServiceImpl.InitialAlgorithmEngine();
-    }
-
-    public double GetQuality(BitmapImage image, Guid guid, AlgorithmEngineTypeEnum algorithmEngineTypeEnum)
-    {
-        return Random.Shared.Next(100, 1000);
     }
 
     public double GetDarkFieldQuality(BitmapImage image, Guid guid)
@@ -50,17 +43,6 @@ public sealed partial class CalibrationAlgorithmServiceMockImpl : ICalibrationAl
         using var shinyWaferImageTemp = new BitmapImage(_shinyImagePath);
 
         return _calibrationAlgorithmServiceImpl.GetOpticsObjectiveYAngleResult(hazeImageTemp, shinyWaferImage, rotateAngle, guid);
-    }
-
-    public (double StartImageYPixel, double EndImageYPixel) GetOpticsROOSResult(BitmapImage image, out HImage drawImage)
-    {
-        var result = _calibrationAlgorithmServiceImpl.GetOpticsROOSResult(image, out var hImage);
-        using var _ = hImage;
-        drawImage = new HImage(hImage);
-        return (result.StartImageYPixel, result.EndImageYPixel);
-        // drawImage = image.ToHImage().CopyImage();
-        //
-        // return (Random.Shared.Next(0, 500), Random.Shared.Next(500, 1000));
     }
 
     public Point GetChuckCenter(

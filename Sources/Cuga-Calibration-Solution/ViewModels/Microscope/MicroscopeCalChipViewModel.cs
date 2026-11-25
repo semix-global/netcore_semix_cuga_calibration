@@ -1,7 +1,9 @@
 using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Core.Algorithm.Models.Focus;
 using Core.Models.Enums.Stage;
+using Core.Models.Exceptions;
 using Core.Models.Models;
 using Core.Models.Models.Common.Alignment;
 using Core.Models.Models.Microscope.CalChip;
@@ -835,8 +837,11 @@ public sealed partial class MicroscopeCalChipViewModel : CalibrationViewModelBas
 
         using var image = ReviewViewModel.GetBrightFieldImage();
 
-        var quality = ReviewViewModel.GetQuality(image, HtmlLogUniqueId);
-        microscopeCalChipDTOItem.Quality = quality;
+        var ret = AlgorithmEngines.Focus(Cache.AlgorithmEngineTypeEnum)
+            .Excute(image, Cache.FocusSetting.ToFocusEngineParam(Cache.AlgorithmEngineTypeEnum), HtmlLogUniqueId);
+        if (ret.Success == false) throw new AlgorithmException(ret.ErrorMsg);
+
+        microscopeCalChipDTOItem.Quality = ret.Data;
         var filePath = $"{microscopeCalChipDTOItem.FilePath}\\Ecs({microscopeCalChipDTOItem.EcsValue:F3})_Quality({microscopeCalChipDTOItem.Quality:F3})_Guid({HtmlLogUniqueId}).png";
 
         image.SaveImage(filePath);

@@ -6,6 +6,9 @@
              xmlns:viewModels="clr-namespace:CugaCalibration.ViewModels.Microscope"
              xmlns:hc="https://handyorg.github.io/handycontrol"
              xmlns:stage="clr-namespace:Core.Models.Enums.Stage;assembly=Core.Models"
+             xmlns:extensions="clr-namespace:Net.Utilities.WPF.NLogViewer.Extensions;assembly=Net.Utilities.WPF.NLogViewer"
+             xmlns:setting="clr-namespace:Core.Models.Models.Setting;assembly=Core.Models"
+             xmlns:calibrationAlgorithm="clr-namespace:Net.Utilities.Calibration;assembly=Net.Utilities.Calibration"
              d:DataContext="{d:DesignInstance Type=viewModels:MicroscopeCalChipViewModel}"
              d:DesignWidth="430"
              d:DesignHeight="1080"
@@ -29,6 +32,18 @@
                            FontWeight="Bold"
                            Style="{StaticResource TextBlockDefaultInfo}" />
             </StackPanel>
+            <hc:ComboBox hc:TitleElement.Title="Algorithm Engine Type: "
+                         hc:TitleElement.TitlePlacement="Left"
+                         hc:TitleElement.TitleWidth="180"
+                         ItemsSource="{Binding Source={extensions:EnumBindingSource EnumType={x:Type calibrationAlgorithm:AlgorithmEngineTypeEnum}}}"
+                         SelectedItem="{Binding Cache.AlgorithmEngineTypeEnum}">
+                <hc:ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
+                    </DataTemplate>
+                </hc:ComboBox.ItemTemplate>
+            </hc:ComboBox>
+            <setting:FocusSettingUserControl DataContext="{Binding Cache.FocusSetting}" Engine="{Binding DataContext.Cache.AlgorithmEngineTypeEnum, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" />
             <hc:NumericUpDown hc:TitleElement.Title="Half Length Ecs: "
                               hc:TitleElement.TitleWidth="180"
                               hc:TitleElement.TitlePlacement="Left"

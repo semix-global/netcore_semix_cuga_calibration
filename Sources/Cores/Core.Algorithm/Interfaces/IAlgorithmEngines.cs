@@ -1,6 +1,8 @@
 using Core.Algorithm.Interfaces.BestFocus;
+using Core.Algorithm.Interfaces.Focus;
 using Core.Algorithm.Interfaces.LightMatching;
 using Core.Algorithm.Interfaces.PixelSize;
+using Core.Algorithm.Interfaces.ROOS;
 using Core.Algorithm.Interfaces.TemplateMatch;
 using Core.Algorithm.Interfaces.YPixelSize;
 using Net.Utilities.Calibration;
@@ -36,6 +38,20 @@ public interface IAlgorithmEngines
     /// <param name="engine"></param>
     /// <returns></returns>
     IPixelSizeEngine PixelSize(AlgorithmEngineTypeEnum engine);
+
+    /// <summary>
+    /// 切换清晰度算法库
+    /// </summary>
+    /// <param name="engine"></param>
+    /// <returns></returns>
+    IFocusEngine Focus(AlgorithmEngineTypeEnum engine);
+
+    /// <summary>
+    /// 切换 ROOS 亮条边缘定位算法库
+    /// </summary>
+    /// <param name="engine"></param>
+    /// <returns></returns>
+    IROOSEngine ROOS(AlgorithmEngineTypeEnum engine);
 
     /// <summary>
     /// 切换亮点匹配算法库
