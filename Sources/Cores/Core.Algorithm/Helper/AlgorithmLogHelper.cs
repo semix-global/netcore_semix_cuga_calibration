@@ -34,32 +34,63 @@ public static class AlgorithmLogHelper
     }
 
     /// <summary>
-    /// 记录算法错误日志（可附带错误图片）
+    /// 保存错误图片: 图片生成或保存失败时返回 null, 不抛出异常, 避免catch内方法抛二次异常掩盖原始异常.
+    /// </summary>
+    /// <param name="imageFactory">错误图片工厂 (含生成过程, 允许抛异常)</param>
+    /// <param name="guid">校准流程 Guid</param>
+    /// <param name="methodName">算法方法名</param>
+    /// <returns>错误图片完整路径; 生成或保存失败时为 null</returns>
+    public static string? TrySaveErrorImage(Func<BitmapImage> imageFactory, Guid guid, string methodName)
+    {
+        try
+        {
+            using var image = imageFactory();
+            return SaveErrorImage(image, guid, methodName);
+        }
+        catch
+        {
+            // 诊断流程失败时静默降级: 交由 LogAlgorithmError 的可空 errorImagePath 走纯文本日志
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 记录算法错误日志（可附带原图路径与错误图片）
     /// </summary>
     /// <param name="logger">日志记录器</param>
     /// <param name="ex">异常</param>
     /// <param name="methodName">算法方法名</param>
     /// <param name="guid">校准流程 Guid</param>
-    /// <param name="errorImagePath">错误图片路径（为空时仅记录错误消息）</param>
-    public static void LogAlgorithmError(ILogger logger, Exception ex, string methodName, Guid guid, string? errorImagePath = null)
+    /// <param name="errorImagePath">错误图片路径（为空时不贴图）</param>
+    /// <param name="originFilePath">原图路径（raw, 为空时不记录）</param>
+    public static void LogAlgorithmError(ILogger logger, Exception ex, string methodName, Guid guid, string? errorImagePath = null, string? originFilePath = null)
     {
-        if (string.IsNullOrEmpty(errorImagePath))
+        var isErrorImage = string.IsNullOrEmpty(errorImagePath) == false;
+        var isOriginFilePath = string.IsNullOrEmpty(originFilePath) == false;
+        var htmlBullet = (isErrorImage, isOriginFilePath) switch
         {
-            logger.LogHtmlError(ex, $"{methodName} Error", HtmlHeaderLevelEnum.Header6,
-                new HtmlBullet(new
-                {
-                    ErrorMessage = ex.Message
-                }), guid.LoggingHtml());
-        }
-        else
-        {
-            logger.LogHtmlError(ex, $"{methodName} Error", HtmlHeaderLevelEnum.Header6,
-                new HtmlBullet(new
-                {
-                    ErrorImage = new HtmlImage(errorImagePath),
-                    ImagePath = errorImagePath,
-                    ErrorMessage = ex.Message
-                }), guid.LoggingHtml());
-        }
+            (false, false) => new HtmlBullet(new
+            {
+                ErrorMessage = ex.Message
+            }),
+            (false, true) => new HtmlBullet(new
+            {
+                OriginFilePath = originFilePath,
+                ErrorMessage = ex.Message
+            }),
+            (true, false) => new HtmlBullet(new
+            {
+                ErrorImage = new HtmlImage(errorImagePath),
+                ErrorMessage = ex.Message
+            }),
+            (true, true) => new HtmlBullet(new
+            {
+                OriginFilePath = originFilePath,
+                ErrorImage = new HtmlImage(errorImagePath),
+                ErrorMessage = ex.Message
+            })
+        };
+
+        logger.LogHtmlError(ex, $"{methodName} Error", HtmlHeaderLevelEnum.Header6, htmlBullet, guid.LoggingHtml());
     }
 }

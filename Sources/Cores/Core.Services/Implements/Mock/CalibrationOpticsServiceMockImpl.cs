@@ -363,7 +363,7 @@ public sealed class CalibrationOpticsServiceMockImpl : ICalibrationOpticsService
 
     public SxExecuteRet<(double StartPos, double EndPos, double Accuracy)> GetROOSMotorRouteRange()
     {
-        return SxExecuteRetHelper.CreateSuccess((0d, 20d, 4d));
+        return SxExecuteRetHelper.CreateSuccess((0d, 8d, 0.1d));
     }
 
     public SxExecuteRet<double> GetROOSMotorAbsoluteValue()

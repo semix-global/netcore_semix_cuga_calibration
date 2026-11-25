@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Core.Models.Enums.Recipe.Wafer;
 using Core.Models.Models.Common.Pattern;
+using Core.Models.Models.Setting;
 using Net.Utilities.Calibration;
 using Net.Utilities.DataAnnotations;
 using Net.Utilities.Models.Enums.Maths;
@@ -35,6 +36,9 @@ public sealed partial class MicroscopeFocusCache : CalibrationCacheBase<Microsco
     [ObservableProperty]
     public partial AlgorithmEngineTypeEnum AlgorithmEngineTypeEnum { get; set; } = AlgorithmEngineTypeEnum.HAlgorithm;
 
+    /// <summary>清晰度引擎参数设置（仿模板匹配范式，业务层 Cache 增设），供 FocusSettingUserControl 绑定</summary>
+    public FocusSetting FocusSetting { get; set; } = new();
+
     [Newtonsoft.Json.JsonConverter(typeof(DictionaryConverter<MicroscopeLensInformation, MicroscopeFocusCacheItem>))]
     public ConcurrentDictionary<MicroscopeLensInformation, MicroscopeFocusCacheItem> Items { get; init; } = [];
 
@@ -62,6 +66,7 @@ public sealed partial class MicroscopeFocusCache : CalibrationCacheBase<Microsco
         Threshold = Threshold,
         ParfocalThreshold = ParfocalThreshold,
         AlgorithmEngineTypeEnum = AlgorithmEngineTypeEnum,
+        FocusSetting = FocusSetting.Clone(),
         Items = new ConcurrentDictionary<MicroscopeLensInformation, MicroscopeFocusCacheItem>(Items.Select(t => new KeyValuePair<MicroscopeLensInformation, MicroscopeFocusCacheItem>(t.Key.Clone(), t.Value.Clone()))),
         Id = Id,
         Expiration = Expiration
