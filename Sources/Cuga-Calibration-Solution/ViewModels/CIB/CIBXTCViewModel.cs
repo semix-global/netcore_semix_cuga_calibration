@@ -537,8 +537,6 @@ public sealed partial class CIBXTCViewModel : CalibrationViewModelBase<CIBXTCCac
             var window = GetAndApplyWindow(Cache.Item.PrescanAODWaveformProfileSegmentCount + 1, prescanAODWaveformSegmentIndexIndex, prescanAODWaveformProfiles);
 
             var times = 0;
-            var convergedPmtTimes = new Dictionary<int, int>(); // 已收敛(全部通道满足阈值)的PMT及其冻结时的迭代索引
-
             do
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -618,7 +616,6 @@ public sealed partial class CIBXTCViewModel : CalibrationViewModelBase<CIBXTCCac
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
-                    var isPmtConverged = convergedPmtTimes.ContainsKey(pmtId);
                     var horizontalProjectMinPixel = itemItems.Single(t => t.CIBInformation.ChannelId == CalibrationSetting.SettingCommonParam.MainCIBInformation.ChannelId).Items[times].HorizontalProjectMinPixel;
                     var pmtIdTargetPixelValue = cibXTCDTO.TargetPixelValues.GetOrAdd(pmtId, _ => horizontalProjectMinPixel);
 
@@ -630,18 +627,13 @@ public sealed partial class CIBXTCViewModel : CalibrationViewModelBase<CIBXTCCac
                         itemItem.Items[times].IsOk = Math.Abs(itemItem.Items[times].Error) <= (isVerify ? Cache.ReviewThreshold : Cache.Threshold);
                         resultList.Add(itemItem.Items[times].IsOk);
 
-                        if (itemItem.Items[times].IsOk) continue;
+                        if (itemItem.Items[times].IsOk || isVerify) continue;
 
-                        // 已收敛PMT的Delay冻结,不再调整
-                        if (isVerify == false && isPmtConverged == false) itemItem.Delay += (cibXTCDTO.IsReverse ? 1 : -1) * itemItem.Items[times].Error;
+                        itemItem.Delay += (cibXTCDTO.IsReverse ? 1 : -1) * itemItem.Items[times].Error;
                     }
-
-                    // 该PMT全部通道满足阈值:锁定并记录冻结时的迭代索引,停止该PMT的迭代
-                    if (isPmtConverged == false && itemItems.All(t => t.Items[times].IsOk)) convergedPmtTimes[pmtId] = times;
                 }
 
-                // 每轮日志(Results)打印当次Error;最终结果日志打印收敛当次Error(未收敛PMT取最后一轮,Verify仅一轮即当次)
-                HtmlBullet CreateHtmlBullet(bool isConvergedError) => new(new
+                var htmlBullet = new HtmlBullet(new
                 {
                     times,
                     cibXTCDTO.ProductivityInformation,
@@ -651,17 +643,13 @@ public sealed partial class CIBXTCViewModel : CalibrationViewModelBase<CIBXTCCac
                         .. cibXTCDTO.Items.Select(t => new
                         {
                             t.CIBInformation,
-                            t.Items[isConvergedError ? convergedPmtTimes.GetValueOrDefault(t.CIBInformation.PMTId, t.Items.Count - 1) : t.Items.Count - 1].Error
+                            t.Items[^1].Error
                         })
                     ])),
                     Plot = new HtmlContainer([.. cibXTCDTO.PlotDataSources.Select(t => new HtmlExpand(t.Key.ToString(), new HtmlContainer(t.Value.GetAllHtmlPlot2DLinesCharts())))])
                 });
 
-                var htmlBullet = CreateHtmlBullet(false);
-                var resultHtmlBullet = CreateHtmlBullet(true);
-
-                // Verify:单轮全通道满足阈值;校准:所有PMT各自收敛(可不同轮次)
-                var result = isVerify ? resultList.All(t => t) : convergedPmtTimes.Count == results.Length;
+                var result = resultList.All(t => t);
 
                 if (isVerify)
                     cibXTCDTO.IsVerified = result;
@@ -671,7 +659,7 @@ public sealed partial class CIBXTCViewModel : CalibrationViewModelBase<CIBXTCCac
                 if (result)
                 {
                     LogDetails(true);
-                    Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, resultHtmlBullet, HtmlLogUniqueId.LoggingHtml());
+                    Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, htmlBullet, HtmlLogUniqueId.LoggingHtml());
 
                     break;
                 }
@@ -679,7 +667,7 @@ public sealed partial class CIBXTCViewModel : CalibrationViewModelBase<CIBXTCCac
                 if (++times > Cache.CalibratingRetryTimes - 1 || (isVerify && result == false))
                 {
                     LogDetails(false);
-                    Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header3, resultHtmlBullet, HtmlLogUniqueId.LoggingHtml());
+                    Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header3, htmlBullet, HtmlLogUniqueId.LoggingHtml());
 
                     break;
                 }
@@ -696,8 +684,7 @@ public sealed partial class CIBXTCViewModel : CalibrationViewModelBase<CIBXTCCac
                 Logger.LogHtmlInformation("Details", HtmlHeaderLevelEnum.Header4, HtmlLogUniqueId.LoggingHtml());
                 foreach (var itemItem in cibXTCDTO.Items)
                 {
-                    // 未收敛PMT取最后一轮:Verify仅执行一轮,fallback即索引0
-                    var itemItemData = itemItem.Items[convergedPmtTimes.GetValueOrDefault(itemItem.CIBInformation.PMTId, itemItem.Items.Count - 1)];
+                    var itemItemData = itemItem.Items[^1];
                     var htmlBullet = new HtmlBullet(new
                     {
                         CIBInformation = itemItem.CIBInformation.ToString(),
@@ -705,13 +692,8 @@ public sealed partial class CIBXTCViewModel : CalibrationViewModelBase<CIBXTCCac
                         Image = new HtmlImage(itemItemData.ImageFilePath)
                     });
 
-                    // 按CIBInformation逐项判定:校准模式按所属PMT是否已收敛,Verify模式按最后轮次是否满足阈值
-                    var isItemOk = isVerify
-                        ? itemItemData.IsOk
-                        : convergedPmtTimes.ContainsKey(itemItem.CIBInformation.PMTId);
-
                     Logger.LogHtmlInformation($"{itemItem.CIBInformation}", HtmlHeaderLevelEnum.Header5, HtmlLogUniqueId.LoggingHtml());
-                    if (isItemOk) Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header6, htmlBullet, HtmlLogUniqueId.LoggingHtml());
+                    if (itemItemData.IsOk) Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header6, htmlBullet, HtmlLogUniqueId.LoggingHtml());
                     else Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header6, htmlBullet, HtmlLogUniqueId.LoggingHtml());
                 }
 
@@ -722,15 +704,7 @@ public sealed partial class CIBXTCViewModel : CalibrationViewModelBase<CIBXTCCac
                         .. cibXTCDTO.Items.Select(t => new
                         {
                             t.CIBInformation,
-                            t.Items[convergedPmtTimes.GetValueOrDefault(t.CIBInformation.PMTId, t.Items.Count - 1)].Error
-                        })
-                    ])),
-                    ConvergenceTimes = new HtmlExpand(string.Empty, new HtmlTable(
-                    [
-                        .. convergedPmtTimes.OrderBy(t => t.Key).Select(t => new
-                        {
-                            PMTId = t.Key,
-                            FrozenTimesIndex = t.Value
+                            t.Items[^1].Error
                         })
                     ]))
                 });

@@ -1,4 +1,5 @@
 using Core.Algorithm.Interfaces.BestFocus;
+using Core.Algorithm.Interfaces.LightMatching;
 using Core.Algorithm.Interfaces.PixelSize;
 using Core.Algorithm.Interfaces.TemplateMatch;
 using Core.Algorithm.Interfaces.YPixelSize;
@@ -35,4 +36,12 @@ public interface IAlgorithmEngines
     /// <param name="engine"></param>
     /// <returns></returns>
     IPixelSizeEngine PixelSize(AlgorithmEngineTypeEnum engine);
+
+    /// <summary>
+    /// 切换亮点匹配算法库
+    /// <para>当前仅实现 AlgoCSharp（HAlgorithm 未注册，传入会由 GetRequiredKeyedService 抛未注册异常）。</para>
+    /// </summary>
+    /// <param name="engine"></param>
+    /// <returns></returns>
+    ILightMatchingEngine LightMatching(AlgorithmEngineTypeEnum engine);
 }

@@ -127,6 +127,30 @@ public static class BitmapImageAlgoImageOperations
             : GetIntensityCore(algoImage.ToSpan<ushort>());
     }
 
+    /// <summary>
+    /// 获取单通道整数灰度直方图（algolib 现成的 <see cref="ImageProc.GrayHistogram(Image, int)"/> 薄封装）.
+    /// <para>箱数 = (max - min) / step + 1，第一箱从图内实际最小值起，最后一箱收到最大值；空箱保留.</para>
+    /// </summary>
+    /// <param name="image">单通道灰度图（8U / 8S / 16U / 16S / 32S）</param>
+    /// <param name="step">箱宽，须大于等于 1</param>
+    /// <returns>点集，X = 箱左端灰度，Y = 计数，按 X 升序</returns>
+    public static Point[] GetGrayHistogram(BitmapImage image, int step = 1)
+    {
+        Guard.IsGreaterThanOrEqualTo(step, 1);
+
+        using var algoImage = image.ToAlgoCVImage();
+        using var histogram = ImageProc.GrayHistogram(algoImage, step);
+
+        var points = new Point[histogram.Bins];
+        for (var i = 0; i < points.Length; i++)
+        {
+            var row = histogram.Hist.GetRow<int>(i);
+            points[i] = new Point(row[0], row[1]);
+        }
+
+        return points;
+    }
+
     // TODO(algo-未完成): algolib 暂无投影算子，此为 C# 自写等价实现（有生产消费）；algolib 原生算子就绪后替换为原生薄封装（2026-10-23 用户裁定恢复）
     /// <summary>
     /// 获取图片的水平方向投影（每行灰度值均值，长度等于图片高度，对齐 Halcon GrayProjections "simple" HorizontalProjection 语义：行均值而非行求和）.

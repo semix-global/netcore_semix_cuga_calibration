@@ -1,0 +1,155 @@
+<UserControl x:Class="Core.Models.Models.Setting.LightMatchingSettingUserControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:calibrationAlgorithm="clr-namespace:Net.Utilities.Calibration;assembly=Net.Utilities.Calibration"
+             xmlns:hc="https://handyorg.github.io/handycontrol"
+             xmlns:local="clr-namespace:Core.Models.Models.Setting"
+             xmlns:models="clr-namespace:Net.Utilities.Models;assembly=Net.Utilities.Models"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib"
+             mc:Ignorable="d">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/SkinDefault.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <!--  仿 YPixelSizeSettingUserControl 范式：默认折叠（低频修改项，减少界面占用），点击展开；本次仅 AlgoCSharp 参数  -->
+    <Expander Header="Light Matching Param"
+              IsExpanded="False"
+              ExpandDirection="Down">
+        <Border Style="{StaticResource BorderRegion}">
+            <hc:UniformSpacingPanel Orientation="Vertical" Spacing="5">
+                <hc:NumericUpDown hc:TitleElement.Title="Sample Size: "
+                                  hc:TitleElement.TitlePlacement="Left"
+                                  hc:TitleElement.TitleWidth="160"
+                                  Style="{StaticResource NumericUpDownExtend}"
+                                  Minimum="1"
+                                  Maximum="51"
+                                  Increment="2"
+                                  Value="{Binding SampleSize}" />
+                <hc:NumericUpDown hc:TitleElement.Title="Bandwidth: "
+                                  hc:TitleElement.TitlePlacement="Left"
+                                  hc:TitleElement.TitleWidth="160"
+                                  Style="{StaticResource NumericUpDownExtend}"
+                                  Minimum="0.1"
+                                  Maximum="100"
+                                  Increment="0.1"
+                                  Value="{Binding Bandwidth}" />
+                <!--  AlgoCSharp 算法库专属参数（11 项）：仅 AlgoCSharp 引擎显示；Halcon 引擎本次不实现  -->
+                <hc:UniformSpacingPanel Orientation="Vertical" Spacing="5">
+                    <hc:UniformSpacingPanel.Style>
+                        <Style TargetType="hc:UniformSpacingPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Engine, RelativeSource={RelativeSource AncestorType={x:Type local:LightMatchingSettingUserControl}}}" Value="{x:Static calibrationAlgorithm:AlgorithmEngineTypeEnum.AlgoCSharp}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </hc:UniformSpacingPanel.Style>
+
+                    <hc:NumericUpDown hc:TitleElement.Title="BG Sample Rows: "
+                                      hc:TitleElement.TitlePlacement="Left"
+                                      hc:TitleElement.TitleWidth="160"
+                                      Style="{StaticResource NumericUpDownExtend}"
+                                      Minimum="1"
+                                      Maximum="65536"
+                                      Value="{Binding AlgoCSharp.BgSampleRows}" />
+                    <ComboBox hc:TitleElement.Title="Sigma Method: "
+                              hc:TitleElement.TitlePlacement="Left"
+                              hc:TitleElement.TitleWidth="160"
+                              SelectedValue="{Binding AlgoCSharp.SigmaMethod}"
+                              SelectedValuePath="Tag"
+                              Style="{StaticResource ComboBoxExtend}">
+                        <ComboBoxItem Content="0 (std)">
+                            <ComboBoxItem.Tag>
+                                <sys:Int32>0</sys:Int32>
+                            </ComboBoxItem.Tag>
+                        </ComboBoxItem>
+                        <ComboBoxItem Content="1 (1.4826·MAD)">
+                            <ComboBoxItem.Tag>
+                                <sys:Int32>1</sys:Int32>
+                            </ComboBoxItem.Tag>
+                        </ComboBoxItem>
+                    </ComboBox>
+                    <hc:NumericUpDown hc:TitleElement.Title="Tile Size: "
+                                      hc:TitleElement.TitlePlacement="Left"
+                                      hc:TitleElement.TitleWidth="160"
+                                      Style="{StaticResource NumericUpDownExtend}"
+                                      Minimum="1"
+                                      Maximum="65536"
+                                      Value="{Binding AlgoCSharp.TileSize}" />
+                    <ComboBox hc:TitleElement.Title="Median KSize: "
+                              hc:TitleElement.TitlePlacement="Left"
+                              hc:TitleElement.TitleWidth="160"
+                              SelectedValue="{Binding AlgoCSharp.MedianKSize}"
+                              Style="{StaticResource ComboBoxExtend}">
+                        <sys:Int32>0</sys:Int32>
+                        <sys:Int32>3</sys:Int32>
+                        <sys:Int32>5</sys:Int32>
+                    </ComboBox>
+                    <hc:NumericUpDown hc:TitleElement.Title="Support Size: "
+                                      hc:TitleElement.TitlePlacement="Left"
+                                      hc:TitleElement.TitleWidth="160"
+                                      Style="{StaticResource NumericUpDownExtend}"
+                                      Minimum="1"
+                                      Maximum="512"
+                                      Value="{Binding AlgoCSharp.SupportSize}" />
+                    <hc:NumericUpDown hc:TitleElement.Title="Gauss Sigma: "
+                                      hc:TitleElement.TitlePlacement="Left"
+                                      hc:TitleElement.TitleWidth="160"
+                                      Style="{StaticResource NumericUpDownExtend}"
+                                      Minimum="0"
+                                      Maximum="100"
+                                      Increment="0.1"
+                                      Value="{Binding AlgoCSharp.GaussSigma}" />
+                    <hc:NumericUpDown hc:TitleElement.Title="Std Ratio: "
+                                      hc:TitleElement.TitlePlacement="Left"
+                                      hc:TitleElement.TitleWidth="160"
+                                      Style="{StaticResource NumericUpDownExtend}"
+                                      Minimum="0.1"
+                                      Maximum="100"
+                                      Increment="0.1"
+                                      Value="{Binding AlgoCSharp.StdRatio}" />
+                    <hc:NumericUpDown hc:TitleElement.Title="NMS Radius: "
+                                      hc:TitleElement.TitlePlacement="Left"
+                                      hc:TitleElement.TitleWidth="160"
+                                      Style="{StaticResource NumericUpDownExtend}"
+                                      Minimum="1"
+                                      Maximum="512"
+                                      Value="{Binding AlgoCSharp.NmsRadius}" />
+                    <hc:NumericUpDown hc:TitleElement.Title="Patch Radius: "
+                                      hc:TitleElement.TitlePlacement="Left"
+                                      hc:TitleElement.TitleWidth="160"
+                                      Style="{StaticResource NumericUpDownExtend}"
+                                      Minimum="0"
+                                      Maximum="512"
+                                      Value="{Binding AlgoCSharp.PatchRadius}" />
+                    <hc:NumericUpDown hc:TitleElement.Title="Refine Radius: "
+                                      hc:TitleElement.TitlePlacement="Left"
+                                      hc:TitleElement.TitleWidth="160"
+                                      Style="{StaticResource NumericUpDownExtend}"
+                                      Minimum="0"
+                                      Maximum="512"
+                                      Value="{Binding AlgoCSharp.RefineRadius}" />
+                    <hc:NumericUpDown hc:TitleElement.Title="Workers: "
+                                      hc:TitleElement.TitlePlacement="Left"
+                                      hc:TitleElement.TitleWidth="160"
+                                      Style="{StaticResource NumericUpDownExtend}"
+                                      Minimum="0"
+                                      Maximum="256"
+                                      Value="{Binding AlgoCSharp.Workers}" />
+                </hc:UniformSpacingPanel>
+                <Button Content="Restore"
+                        Command="{Binding RestoreCommand}"
+                        CommandParameter="{x:Static models:Constants.False}"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource ButtonDefault}" />
+            </hc:UniformSpacingPanel>
+        </Border>
+    </Expander>
+</UserControl>
