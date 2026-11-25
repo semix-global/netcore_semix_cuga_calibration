@@ -1,5 +1,7 @@
 using algocv_sharp;
 using CommunityToolkit.Diagnostics;
+using Net.Utilities.Algorithms.Halcon.Extensions;
+using Net.Utilities.Graphics.Algorithms.Halcon;
 using Net.Utilities.Graphics.Primitives.Enums.Medias.Imaging;
 using Net.Utilities.Graphics.Primitives.Medias.Imaging;
 using Net.Utilities.Models;
@@ -105,6 +107,21 @@ public static class BitmapImageExtensions
         /// <param name="subImage">减图</param>
         /// <returns>相减结果</returns>
         public BitmapImage SubImage(BitmapImage subImage) => BitmapImageHalconImageOperations.SubImage(@this, subImage);
+
+        public Point[] GetHistogram(int min, int max)
+        {
+            using var hImage = @this.ToHImage();
+
+            return hImage.GetHistogram(min, max);
+        }
+
+        /// <summary>
+        /// 获取单通道整数灰度直方图
+        /// <para>仅 AlgoCSharp 引擎支持原生实现，Halcon 分支抛 <see cref="NotSupportedException"/></para>
+        /// </summary>
+        /// <param name="step">箱宽，须大于等于 1</param>
+        /// <returns>点集，X = 箱左端灰度，Y = 计数，按 X 升序</returns>
+        public Point[] GetGrayHistogram(int step = 1) => BitmapImageAlgoImageOperations.GetGrayHistogram(@this, step);
 
         /// <summary>
         /// 获取图片的水平方向投影

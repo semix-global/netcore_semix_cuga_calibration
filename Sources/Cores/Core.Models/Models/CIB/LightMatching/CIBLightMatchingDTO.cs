@@ -392,17 +392,19 @@ public sealed partial class CIBLightMatchingDTOItem : ObservableObject, ICloneab
         [ObservableProperty]
         public partial string ImageFilePath { get; set; } = string.Empty;
 
-        [ObservableProperty]
-        public partial IReadOnlyList<Point> Histogram { get; set; } = [];
-
-        public Item Clone() => new()
+        public Item Clone()
         {
-            PMTValue = PMTValue,
-            Error = Error,
-            Result = Result,
-            IsOk = IsOk,
-            RawImageFilePath = RawImageFilePath,
-            ImageFilePath = ImageFilePath
-        };
+            var item = new Item
+            {
+                PMTValue = PMTValue,
+                Error = Error,
+                Result = Result,
+                IsOk = IsOk,
+                RawImageFilePath = RawImageFilePath,
+                ImageFilePath = ImageFilePath
+            };
+
+            return item;
+        }
     }
 }

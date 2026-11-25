@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Core.Models.Models.Common.Pattern;
+using Core.Models.Models.Setting;
 using Net.Utilities.Models.Geometries;
 using Net.Utilities.Models.Serializations;
 using System.Collections.Concurrent;
@@ -44,6 +45,9 @@ public sealed partial class CIBLightMatchingCache : CalibrationCacheBase<CIBLigh
 
     public double ReviewSilicaSphereThreshold => SilicaSphereThreshold * ReviewThresholdRangeRatio;
 
+    /// <summary>亮点匹配引擎参数设置（仿 YPixelSize 范式，业务层 Cache 增设），供 LightMatchingSettingUserControl 绑定</summary>
+    public LightMatchingSetting LightMatchingSetting { get; set; } = new();
+
     [Newtonsoft.Json.JsonConverter(typeof(DictionaryConverter<ProductivityInformation, CIBLightMatchingCacheItem>))]
     public ConcurrentDictionary<ProductivityInformation, CIBLightMatchingCacheItem> Items { get; init; } = [];
 
@@ -59,6 +63,7 @@ public sealed partial class CIBLightMatchingCache : CalibrationCacheBase<CIBLigh
         SilicaSphereThreshold = SilicaSphereThreshold,
         CalibratingThresholdRangeRatio = CalibratingThresholdRangeRatio,
         ReviewThresholdRangeRatio = ReviewThresholdRangeRatio,
+        LightMatchingSetting = LightMatchingSetting.Clone(),
         Items = new ConcurrentDictionary<ProductivityInformation, CIBLightMatchingCacheItem>(Items.Select(t => new KeyValuePair<ProductivityInformation, CIBLightMatchingCacheItem>(t.Key.Clone(), t.Value.Clone()))),
         Id = Id,
         Expiration = Expiration
@@ -74,7 +79,13 @@ public sealed partial class CIBLightMatchingCacheItem : CalibrationCacheBase<CIB
     public partial LaserLightInformation LaserLightInformation { get; set; } = LaserLightInformation.Default;
 
     [ObservableProperty]
+    public partial LaserLightInformation SilicaLaserLightInformation { get; set; } = LaserLightInformation.Default;
+
+    [ObservableProperty]
     public partial Point HazeFindBFMachinePosition { get; set; }
+
+    [ObservableProperty]
+    public partial double SilicaWaferDegree { get; set; }
 
     [ObservableProperty]
     public partial Point SilicaSphereFindBFMachinePosition { get; set; }
@@ -82,13 +93,19 @@ public sealed partial class CIBLightMatchingCacheItem : CalibrationCacheBase<CIB
     [ObservableProperty]
     public partial int ImageWidth { get; set; } = 1000;
 
+    [ObservableProperty]
+    public partial int SilicaImageWidth { get; set; } = 100000;
+
     public override CIBLightMatchingCacheItem Clone() => new()
     {
         MicroscopeLensInformation = MicroscopeLensInformation.Clone(),
         LaserLightInformation = LaserLightInformation.Clone(),
+        SilicaLaserLightInformation = SilicaLaserLightInformation.Clone(),
         HazeFindBFMachinePosition = HazeFindBFMachinePosition,
+        SilicaWaferDegree = SilicaWaferDegree,
         SilicaSphereFindBFMachinePosition = SilicaSphereFindBFMachinePosition,
         ImageWidth = ImageWidth,
+        SilicaImageWidth = SilicaImageWidth,
         Id = Id,
         Expiration = Expiration
     };

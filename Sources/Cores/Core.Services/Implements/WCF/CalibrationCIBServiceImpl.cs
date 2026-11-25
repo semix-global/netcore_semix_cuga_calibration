@@ -353,7 +353,7 @@ public sealed class CalibrationCIBServiceImpl(
             AF = isAutoFocus ? 0 : 1,
             IsForward = isIncreasing,
             IsCalibration = true, /*为true时不下发波形*/
-            ImgArrayResoult = false, /* true时返回CgRawImgModel/C2MImgMode(byte[])，false时返回M2CImgSysCollectImgDTO(Url) */
+            ImgArrayResoult = false, /*true时返回CgRawImgModel/C2MImgMode(byte[])，false时返回M2CImgSysCollectImgDTO(Url)*/
             FocusParamNoUsed = isCustomAFParam,
             AfLedType = 1 /* High-0 Mid-1 Low-2 */
         });
@@ -433,7 +433,7 @@ public sealed class CalibrationCIBServiceImpl(
                 AF = isAutoFocus ? 0 : 1,
                 IsForward = isForward,
                 IsCalibration = true, /*为true时不下发波形*/
-                ImgArrayResoult = false, /* true时返回CgRawImgModel/C2MImgMode(byte[])，false时返回M2CImgSysCollectImgDTO(Url) */
+                ImgArrayResoult = false, /*true时返回CgRawImgModel/C2MImgMode(byte[])，false时返回M2CImgSysCollectImgDTO(Url)*/
                 FocusParamNoUsed = isCustomAFParam,
                 AfLedType = 1 /* High-0 Mid-1 Low-2 */
             },
