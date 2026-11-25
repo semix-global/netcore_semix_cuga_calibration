@@ -1,16 +1,40 @@
 {
   "profiles": {
-    "Cuga-Calibration-Solution(dev)": {
+    "Cuga-Calibration-Solution(DEV)": {
       "commandName": "Project",
       "environmentVariables": {
         "DOTNET_ENVIRONMENT": "Development",
         "ApplicationSetting__SimulatorDirectory": "$(RepositoryDirectory)\\Simulator"
       }
     },
-    "Cuga-Calibration-Solution(prod)": {
+    "Cuga-Calibration-Solution(DEV_B3)": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development",
+        "ApplicationSetting__SimulatorDirectory": "$(RepositoryDirectory)\\Simulator",
+        "CalibrationOptics__SimulatorProductivityInformationsFilePath": "$(RepositoryDirectory)\\Simulator\\B3\\ProductivityInformations.json"
+      }
+    },
+    "Cuga-Calibration-Solution(DEV_B4)": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development",
+        "ApplicationSetting__SimulatorDirectory": "$(RepositoryDirectory)\\Simulator",
+        "CalibrationOptics__SimulatorProductivityInformationsFilePath": "$(RepositoryDirectory)\\Simulator\\B4\\ProductivityInformations.json"
+      }
+    },
+    "Cuga-Calibration-Solution(PROD)": {
       "commandName": "Project",
       "environmentVariables": {
         "DOTNET_ENVIRONMENT": "Production"
+      }
+    },
+    "Cuga-Calibration-Solution(DEV_B3_Tools_Stage_RTAWindowViewModel)": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development",
+        "ApplicationSetting__SimulatorDirectory": "$(RepositoryDirectory)\\Simulator",
+        "CalibrationOptics__SimulatorProductivityInformationsFilePath": "$(RepositoryDirectory)\\Simulator\\B3\\Common\\Windows\\Tools\\Stage\\RTAWindowViewModel\\ProductivityInformations.json"
       }
     }
   }

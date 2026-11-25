@@ -1,0 +1,16 @@
+[
+    {
+        "Name": "S90",
+        "OpticsIlluminationModeEnum": "NI",
+        "OpticsMagType": "High",
+        "StageSpeedType": "Low",
+        "OriginXPixelSize": 0.140034188034188,
+        "OriginYPixelSize": 0.096,
+        "YPixels": 1720,
+        "OriginYPixels": 1720,
+        "OriginYPixelsStartIndex": 0,
+        "OriginYPixelsEndIndex": 1719,
+        "SampleRate": 192,
+        "XSpeedValue": 26886.5641025641
+    }
+]

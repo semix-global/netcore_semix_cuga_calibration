@@ -36,7 +36,6 @@ namespace CugaCalibration.ViewModels.Common.Windows.Tools.Stage;
 [IOCAppService(ServiceType = typeof(RTAWindowViewModel), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton)]
 public sealed partial class RTAWindowViewModel(
     StageViewModel stageViewModel,
-    OpticsViewModel opticsViewModel,
     CIBViewModel cibViewModel,
     ICacheProvider cacheProvider,
     IApplicationCookieService applicationCookieCacheProvider,
@@ -126,10 +125,7 @@ public sealed partial class RTAWindowViewModel(
 
         if (StageMapCommands.IsDevelopment)
         {
-            opticsViewModel.UseSimulatorProductivityInformations(Path.Combine(simulatorDirectoryPath, $"{nameof(ApplicationCookie.ProductivityInformations)}.json"));
-
             cacheDFItem.ProductivityInformation = ApplicationCookie.ProductivityInformations[0];
-
             Cache.StageMapConfig = Guard.IsNotNullAndReturn(FileHelper.DeserializeOperate<ICalibrationAlgorithmService.StageMapConfigDTO>(Path.Combine(simulatorDirectoryPath, $"{nameof(ICalibrationAlgorithmService.StageMapConfigDTO)}.json")));
         }
 
@@ -332,7 +328,6 @@ public sealed partial class RTAWindowViewModel(
         {
             stageViewModel.UseSimulatorBFMachinePosition(null);
             stageViewModel.UseSimulatorDFMachinePosition(null);
-            opticsViewModel.UseSimulatorProductivityInformations(null);
             cibViewModel.UseSimulatorImages(null);
         }
 
