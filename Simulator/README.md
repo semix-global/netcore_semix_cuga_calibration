@@ -41,7 +41,7 @@ $ git push
 $ cd .\netcore_semix_cuga_calibration
 
 # 2. 添加文件夹, 主要使用这个(必须使用这个)
-$ dvc add .\Simulator\B3\ --to-remote --remote-jobs 12
+$ dvc add .\Simulator\B4\Chuck\ChuckStageMapViewModel
 
 # 3. 上传数据
 $ dvc push

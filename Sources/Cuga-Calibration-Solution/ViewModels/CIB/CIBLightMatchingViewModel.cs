@@ -1,6 +1,9 @@
 using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Core.Algorithm.Extensions;
+using Core.Algorithm.Models.LightMatching;
+using Core.Algorithm.Models.PeakFind;
 using Core.Models.Enums.CIB;
 using Core.Models.Enums.Stage;
 using Core.Models.Models;
@@ -152,11 +155,10 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
 
             case 4:
                 await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
-                StageViewModel.SetAbsoluteStageTheta(0d);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(
                     Cache.Item.SilicaSphereFindBFMachinePosition == Point.Origin
-                        ? MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum.HazeModel)
-                        : Cache.Item.SilicaSphereFindBFMachinePosition), CalChipSiteModelEnum.HazeModel);
+                        ? MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum.ChuckModel)
+                        : Cache.Item.SilicaSphereFindBFMachinePosition), CalChipSiteModelEnum.ChuckModel);
 
                 return true;
 
@@ -185,12 +187,14 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
                 return true;
 
             case 2:
+                StageViewModel.AlignmentBlankWafer();
+                Cache.Item.SilicaWaferDegree = StageViewModel.GetMachineStageTheta();
+
                 await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
-                StageViewModel.SetAbsoluteStageTheta(0d);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(
                     Cache.Item.SilicaSphereFindBFMachinePosition == Point.Origin
-                        ? MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum.HazeModel)
-                        : Cache.Item.SilicaSphereFindBFMachinePosition), CalChipSiteModelEnum.HazeModel);
+                        ? MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum.ChuckModel)
+                        : Cache.Item.SilicaSphereFindBFMachinePosition), CalChipSiteModelEnum.ChuckModel);
 
                 return true;
 
@@ -271,7 +275,6 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
         {
             Guard.IsEqualTo(Cache.Item.MicroscopeLensInformation, MicroscopeViewModel.GetCurrentMicroscopeLensInformation());
 
-            StageViewModel.SetAbsoluteStageTheta(0d);
             Cache.Item.SilicaSphereFindBFMachinePosition = StageViewModel.GetMachineStagePosition();
 
             Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
@@ -292,6 +295,7 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
     {
         return InvokeCalibrateAsync(async () =>
         {
+            // todo:节省时间调试暂时只用一种组合，后续需要恢复
             Calibratings = [];
             foreach (var opticsApodizationModeEnum in ApplicationCookie.OpticsApodizationModeEnums)
             {
@@ -310,7 +314,11 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
                         Calibratings = [.. Calibratings, item];
                         break;
                     }
+
+                    break;
                 }
+
+                break;
             }
 
             return await GetResultAsync([.. Calibratings], false, cancellationToken);
@@ -397,6 +405,7 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
     private async Task<bool> GetResultAsync(CIBLightMatchingDTO[] cibLightMatchingDTOs, bool isVerify, CancellationToken cancellationToken)
     {
         var detectImageDirectory = ImageFileDirectory;
+        var engineParam = Cache.LightMatchingSetting.ToLightMatchingEngineParam(AlgorithmEngineTypeEnum.AlgoCSharp);
 
         var currentOpticsApodizationModeEnum = OpticsViewModel.GetApodizationMode();
         var currentOpticsPolarizationModeEnum = OpticsViewModel.GetPolarizationMode();
@@ -410,9 +419,12 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
                 Cache.ProductivityInformation,
                 Cache.Item.MicroscopeLensInformation,
                 Cache.Item.LaserLightInformation,
+                Cache.Item.SilicaLaserLightInformation,
+                Cache.Item.SilicaWaferDegree,
                 Cache.Item.HazeFindBFMachinePosition,
                 Cache.Item.SilicaSphereFindBFMachinePosition,
                 Cache.Item.ImageWidth,
+                Cache.Item.SilicaImageWidth,
                 Cache.HazeCalibratingRetryTimes,
                 Cache.SilicaSphereCalibratingRetryTimes,
                 Cache.HazeThreshold,
@@ -423,9 +435,11 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
                 currentOpticsPolarizationModeEnum,
                 currentCollectorPolarizationModeEnum,
                 CIBInformations = new HtmlExpand(string.Empty, new HtmlTable([.. cibInformations.Select(t => t.ToHtmlAnonymous())])),
-                detectImageDirectory
+                detectImageDirectory,
+                LightMatchingEngineParam = engineParam.ToHtmlAnonymous()
             }), HtmlLogUniqueId.LoggingHtml());
 
+            CIBViewModel.SetL0K(cibInformations, false);
             CIBViewModel.SetAGC(cibInformations, true);
             CIBViewModel.SetCIBProfileModeEnum(cibInformations, CIBProfileModeEnum.PMTLog);
 
@@ -536,14 +550,6 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
                                 cancellationToken.ThrowIfCancellationRequested();
 
                                 itemItem.HazeItems[times].Error = itemItem.HazeItems[times].PMTValue - channelIdTargetPMTValue;
-                                if (itemItem.HazeItems.Any(t => t.IsOk))
-                                {
-                                    itemItem.HazeItems[times].IsOk = true;
-                                    resultList.Add(itemItem.HazeItems[times].IsOk);
-
-                                    continue;
-                                }
-
                                 itemItem.HazeItems[times].IsOk = Math.Abs(itemItem.HazeItems[times].Error) <= (isVerify == false ? Cache.CalibratingHazeThreshold : Cache.ReviewHazeThreshold);
                                 resultList.Add(itemItem.HazeItems[times].IsOk);
 
@@ -615,9 +621,9 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
 
             async Task SilicaSphereAsync()
             {
+                StageViewModel.SetAbsoluteStageTheta(Cache.Item.SilicaWaferDegree);
                 var silicaSphereBFPosition = StageViewModel.MachineToBrightFieldPosition(Cache.Item.SilicaSphereFindBFMachinePosition);
-                StageViewModel.SetAbsoluteStageTheta(0d);
-                StageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(silicaSphereBFPosition, CalChipSiteModelEnum.HazeModel);
+                StageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(silicaSphereBFPosition, CalChipSiteModelEnum.ChuckModel);
 
                 Logger.LogHtmlInformation("Silica Sphere", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
 
@@ -644,6 +650,9 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
 
                     Logger.LogHtmlInformation($"{item.OpticsApodizationModeEnum.Humanize()}, {item.OpticsPolarizationModeEnum.Humanize()}, {item.OpticsCollectorPolarizationModeEnum.Humanize()}", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
 
+                    // n*n 取样与寻峰结果局部承载: DTO 不再保存; 键为 itemItem, 每轮整体覆盖, per-item 日志读当轮值, LogDetails 读最后一轮值
+                    var roundPeakResults = new Dictionary<CIBLightMatchingDTOItem, (LightMatchingResult Result, PeakFindResult PeakFind)>();
+
                     var times = 0;
                     do
                     {
@@ -655,17 +664,18 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
                             Cache.ProductivityInformation,
                             StageCoordinateSystemEnum.Dark,
                             silicaSphereBFPosition,
-                            Cache.Item.ImageWidth,
+                            Cache.Item.SilicaImageWidth,
                             cibInformations,
                             (true, null),
                             (true, null),
                             (true, null),
-                            (false, Cache.Item.LaserLightInformation),
+                            (false, Cache.Item.SilicaLaserLightInformation),
                             false,
                             cancellationToken,
                             isKeepRawImageCIBProfileModeEnum: true);
 
-                        Logger.LogHtmlInformation("Images", HtmlHeaderLevelEnum.Header5, HtmlLogUniqueId.LoggingHtml());
+                        // 本轮逐路失败信息收集: 失败的只打印失败信息与图片, 本轮全部打印完后再统一抛出中断
+                        var failureMessages = new List<string>();
 
                         foreach (var (index, darkFieldImage) in cibPMTImages.Index())
                         {
@@ -674,29 +684,75 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
                             using var _ = darkFieldImage;
                             var itemItem = item.Items[index];
 
-                            var imageFilePath = Path.Combine(detectImageDirectory, itemItem.CIBInformation.ToString(), $"{DateTimeHelper.DateTime2String(DateTime.Now, Constants.LongFileDateTimeFormat)}.jpg");
-                            darkFieldImage.Image.SaveImage(imageFilePath);
+                            var imageFilePath = Path.Combine(detectImageDirectory, itemItem.CIBInformation.ToString(), $"{DateTimeHelper.DateTime2String(DateTime.Now, Constants.LongFileDateTimeFormat)}.png");
+                            darkFieldImage.Image.SaveImage(imageFilePath);// 长图存jpg会报错
 
-                            // var histogram = darkFieldImage.Image.GetHistogram(0, 0b0000_1111_1111_1111);
+                            // 失败不立即中断: 先记录原因, 本轮全部打印完毕后统一抛出
+                            string? failureMessage = null;
 
-                            var itemItemData = new CIBLightMatchingDTOItem.Item
+                            try
                             {
-                                PMTValue = HostEnvironment.IsProduction() ? darkFieldImage.Image.GetIntensity().Average : Random.Shared.RandomDouble(1000, 2000) /*HostEnvironment.IsProduction() ? histogram.Maxima(t => t.Y).First().X : Random.Shared.RandomDouble(1000, 2000)*/,
-                                RawImageFilePath = darkFieldImage.RawImageFilePath,
-                                ImageFilePath = imageFilePath /*,
-                                Histogram = histogram*/
-                            };
+                                var lightMatchingRet = AlgorithmEngines.LightMatching(AlgorithmEngineTypeEnum.AlgoCSharp).Excute(
+                                    darkFieldImage,
+                                    engineParam,
+                                    HtmlLogUniqueId);
 
-                            itemItem.SilicaSphereItems = [.. itemItem.SilicaSphereItems, itemItemData];
+                                if (lightMatchingRet.Data is null)
+                                {
+                                    failureMessage = lightMatchingRet.ErrorMsg;
+                                }
+                                else
+                                {
+                                    var lightMatchingResult = lightMatchingRet.Data;
 
-                            Logger.LogHtmlInformation(itemItem.CIBInformation.ToString(), HtmlHeaderLevelEnum.Header6, new HtmlBullet(new
+                                    if (lightMatchingResult.PatchSamples.Any(t => t.IsSampled) == false)
+                                    {
+                                        var reason = lightMatchingResult.Corners.Length == 0 ? "CornersEmpty" : "AllSampleRectOutOfImage";
+                                        failureMessage = $"Silica Sphere patch sampling failed. Reason={reason}, Image={darkFieldImage.RawImageFilePath}, PatchCount={lightMatchingResult.PatchSamples.Count}, OutOfImageCount={lightMatchingResult.PatchSamples.Count(t => t.IsSampled == false)}";
+                                    }
+                                    else
+                                    {
+                                        var responses = lightMatchingResult.PatchSamples.Where(t => t.IsSampled).Select(t => t.Mean).ToArray();
+                                        var peak = responses.FindHistogramPeaks(engineParam.Bandwidth);
+
+                                        if (peak.PeakResponse is not double peakResponse)
+                                        {
+                                            var topPeakPositions = string.Join(", ", peak.TopPeaks.Select(t => t.Position));
+                                            failureMessage = $"Silica Sphere peak finding failed. Reason=TiedTopPeaks, Image={darkFieldImage.RawImageFilePath}, SampleCount={peak.SampleCount}, TopPeaks={topPeakPositions}";
+                                        }
+                                        else
+                                        {
+                                            var itemItemData = new CIBLightMatchingDTOItem.Item
+                                            {
+                                                PMTValue = HostEnvironment.IsProduction() ? peakResponse : Random.Shared.RandomDouble(1000, 2000),
+                                                RawImageFilePath = darkFieldImage.RawImageFilePath,
+                                                ImageFilePath = imageFilePath
+                                            };
+
+                                            roundPeakResults[itemItem] = (lightMatchingResult, peak);
+                                            itemItem.SilicaSphereItems = [.. itemItem.SilicaSphereItems, itemItemData];
+                                        }
+                                    }
+                                }
+                            }
+                            catch (Exception ex) when (ex is not OperationCanceledException)
                             {
-                                itemItemData.PMTValue,
-                                itemItemData.ImageFilePath,
-                                itemItemData.RawImageFilePath /*,
-                                Histogram = new HtmlPlot2DLinesChart([(string.Empty, itemItemData.Histogram)], string.Empty)*/
+                                failureMessage = $"Silica Sphere light matching failed. Reason=Exception, Image={darkFieldImage.RawImageFilePath}, Exception={ex.Message}";
+                            }
+
+                            if (failureMessage == null) continue;
+
+                            failureMessages.Add($"{itemItem.CIBInformation}: {failureMessage}");
+                            Logger.LogHtmlError(itemItem.CIBInformation.ToString(), HtmlHeaderLevelEnum.Header6, new HtmlBullet(new
+                            {
+                                Error = failureMessage,
+                                darkFieldImage.RawImageFilePath,
+                                Image = new HtmlImage(imageFilePath)
                             }), HtmlLogUniqueId.LoggingHtml());
                         }
+
+                        // 本轮存在失败: 全部打印完毕后统一返回失败中断, 不再进入均值判定与 Details 汇总
+                        if (failureMessages.Count > 0) ThrowHelper.ThrowArgumentException(string.Join("; ", failureMessages));
 
                         var results = (
                             from itemItem in item.Items
@@ -731,15 +787,6 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
                                 cancellationToken.ThrowIfCancellationRequested();
 
                                 itemItem.SilicaSphereItems[times].Error = error;
-
-                                if (itemItem.SilicaSphereItems.Any(t => t.IsOk))
-                                {
-                                    itemItem.SilicaSphereItems[times].IsOk = true;
-                                    resultList.Add(itemItem.SilicaSphereItems[times].IsOk);
-
-                                    continue;
-                                }
-
                                 itemItem.SilicaSphereItems[times].IsOk = Math.Abs(itemItem.SilicaSphereItems[times].Error) <= (isVerify == false ? Cache.CalibratingSilicaSphereThreshold : Cache.ReviewSilicaSphereThreshold);
                                 resultList.Add(itemItem.SilicaSphereItems[times].IsOk);
 
@@ -752,6 +799,20 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
                             }
                         }
 
+                        foreach (var itemItem in item.Items)
+                        {
+                            cancellationToken.ThrowIfCancellationRequested();
+
+                            var itemItemData = itemItem.SilicaSphereItems[times];
+                            Logger.LogHtmlInformation(itemItem.CIBInformation.ToString(), HtmlHeaderLevelEnum.Header6, new HtmlBullet(new
+                            {
+                                itemItemData.PMTValue,
+                                itemItemData.Error,
+                                itemItemData.RawImageFilePath,
+                                PeakFind = roundPeakResults[itemItem].PeakFind.ToHtmlAnonymous()
+                            }), HtmlLogUniqueId.LoggingHtml());
+                        }
+
                         var htmlBullet = new HtmlBullet(new
                         {
                             times,
@@ -759,6 +820,9 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
                             item.OpticsApodizationModeEnum,
                             item.OpticsPolarizationModeEnum,
                             item.OpticsCollectorPolarizationModeEnum,
+                            Error = CreateSilicaIterationError(),
+                            RawImageFilePaths = CreateSilicaRawImage(),
+                            SilicaResultPlot = CreateSilicaResultPlot(),
                             Plot = new HtmlContainer([.. item.PlotDataSources.Select(t => new HtmlExpand(t.Key.ToString(), new HtmlContainer(t.Value.GetAllHtmlPlot2DLinesCharts())))])
                         });
 
@@ -796,17 +860,87 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
                         foreach (var itemItem in item.Items)
                         {
                             var itemItemData = itemItem.SilicaSphereItems[^1];
+                            var roundResult = roundPeakResults[itemItem];
                             var htmlBullet = new HtmlBullet(new
                             {
                                 itemItemData.PMTValue,
+                                PatchCount = roundResult.Result.PatchSamples.Count,
                                 itemItemData.RawImageFilePath,
-                                Image = new HtmlImage(itemItemData.ImageFilePath),
-                                Histogram = new HtmlPlot2DLinesChart([(string.Empty, itemItemData.Histogram)], string.Empty)
+                                PeakFind = roundResult.PeakFind.ToHtmlAnonymous(),
+                                Image = new HtmlImage(itemItemData.ImageFilePath)
                             });
 
                             if (isSuccess) Logger.LogHtmlInformation(itemItem.CIBInformation.ToString(), HtmlHeaderLevelEnum.Header5, htmlBullet, HtmlLogUniqueId.LoggingHtml());
                             else Logger.LogHtmlError(itemItem.CIBInformation.ToString(), HtmlHeaderLevelEnum.Header5, htmlBullet, HtmlLogUniqueId.LoggingHtml());
                         }
+                    }
+
+                    ((int ChannelId, CIBLightMatchingDTOItem[] ItemItems)[] grouped, int iterationCount) GetSilicaIterationContext()
+                    {
+                        var grouped = (
+                            from itemItem in item.Items
+                            group itemItem by itemItem.CIBInformation.ChannelId
+                            into g
+                            orderby g.Key
+                            select (
+                                ChannelId: g.Key,
+                                ItemItems: g.OrderBy(t => t.CIBInformation.PMTId).ToArray()
+                            )).ToArray();
+                        var iterationCount = item.Items.Count == 0 ? 0 : item.Items.Min(t => t.SilicaSphereItems.Count);
+
+                        return (grouped, iterationCount);
+                    }
+
+                    HtmlContainer CreateSilicaIterationError()
+                    {
+                        var (grouped, iterationCount) = GetSilicaIterationContext();
+
+                        return new HtmlContainer(
+                        [
+                            .. grouped.Select(t => new HtmlExpand(
+                                t.ChannelId.ToString(),
+                                new HtmlTable(
+                                [
+                                    .. Enumerable.Range(0, iterationCount).Select(i => new
+                                    {
+                                        Times = i + 1,
+                                        Target = item.SilicaSphereTargetPMTValue,
+                                        Average = t.ItemItems.Average(x => x.SilicaSphereItems[i].PMTValue),
+                                        t.ItemItems[0].SilicaSphereItems[i].Error
+                                    })
+                                ])))
+                        ]);
+                    }
+
+                    HtmlContainer CreateSilicaRawImage()
+                    {
+                        var (grouped, iterationCount) = GetSilicaIterationContext();
+
+                        return new HtmlContainer(
+                        [
+                            .. Enumerable.Range(0, iterationCount).Select(i => new HtmlExpand(
+                                (i + 1).ToString(),
+                                new HtmlTable(
+                                [
+                                    .. grouped.SelectMany(t => t.ItemItems.Select(itemItem => new
+                                    {
+                                        itemItem.CIBInformation,
+                                        itemItem.SilicaSphereItems[i].RawImageFilePath
+                                    }))
+                                ])))
+                        ]);
+                    }
+
+                    HtmlPlot2DLinesChart CreateSilicaResultPlot()
+                    {
+                        var (grouped, iterationCount) = GetSilicaIterationContext();
+
+                        return new HtmlPlot2DLinesChart(
+                        [
+                            .. grouped.Select(t => (
+                                t.ChannelId.ToString(),
+                                Enumerable.Range(0, iterationCount).Select(i => new Point(i + 1, t.ItemItems[0].SilicaSphereItems[i].Error)).ToArray()))
+                        ], "Times - Error");
                     }
                 }
             }
@@ -819,8 +953,7 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
             CIBViewModel.SetAGC(cibInformations, true);
             CIBViewModel.SetCIBProfileModeEnum(cibInformations, CIBProfileModeEnum.PMTLog);
             CIBViewModel.SetLightMatching(cibInformations, 0);
-            StageViewModel.SetAbsoluteStageTheta(0d);
-            StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(Cache.Item.SilicaSphereFindBFMachinePosition), CalChipSiteModelEnum.HazeModel);
+            StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(Cache.Item.SilicaSphereFindBFMachinePosition), CalChipSiteModelEnum.ChuckModel);
         }
     }
 

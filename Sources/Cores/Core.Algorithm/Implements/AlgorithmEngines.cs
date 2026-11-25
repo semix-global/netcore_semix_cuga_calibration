@@ -1,5 +1,6 @@
 using Core.Algorithm.Interfaces;
 using Core.Algorithm.Interfaces.BestFocus;
+using Core.Algorithm.Interfaces.LightMatching;
 using Core.Algorithm.Interfaces.PixelSize;
 using Core.Algorithm.Interfaces.TemplateMatch;
 using Core.Algorithm.Interfaces.YPixelSize;
@@ -20,4 +21,6 @@ public sealed class AlgorithmEngines(IServiceProvider serviceProvider) : IAlgori
     public IYPixelSizeEngine YPixelSize(AlgorithmEngineTypeEnum engine) => serviceProvider.GetRequiredKeyedService<IYPixelSizeEngine>(engine);
 
     public IPixelSizeEngine PixelSize(AlgorithmEngineTypeEnum engine) => serviceProvider.GetRequiredKeyedService<IPixelSizeEngine>(engine);
+
+    public ILightMatchingEngine LightMatching(AlgorithmEngineTypeEnum engine) => serviceProvider.GetRequiredKeyedService<ILightMatchingEngine>(engine);
 }

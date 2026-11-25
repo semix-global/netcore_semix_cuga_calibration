@@ -25,7 +25,7 @@ public sealed partial class ChuckGlobalScaleErrorDto : CalibrationDTOBase<ChuckG
     /// 当前应用的X/Y轴比例误差系数
     /// </summary>
     [ObservableProperty]
-    public partial Point AppliedScaleXY { get; set; } = new Point(1d, 1d);
+    public partial Point AppliedScaleXY { get; set; } = new(1d, 1d);
 
     /// <summary>
     /// 应用X/Y轴比例误差系数的结果比例
