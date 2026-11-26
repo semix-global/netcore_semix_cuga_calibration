@@ -161,8 +161,8 @@
                                               SelectedValue="{Binding Cache.ChannelId}"
                                               SelectedValuePath="Content"
                                               Style="{StaticResource ComboBoxExtend}">
-                                        <ComboBoxItem Content="{Binding Cache.FourierSideChannelSpecularBlocker.Channel1Item.ChannelId}" />
-                                        <ComboBoxItem Content="{Binding Cache.FourierSideChannelSpecularBlocker.Channel2Item.ChannelId}" />
+                                        <ComboBoxItem Content="{Binding Cache.FourierSideChannelSpecularBlocker.Channel1Item.ChannelId}" ContentStringFormat="Channel {0}" />
+                                        <ComboBoxItem Content="{Binding Cache.FourierSideChannelSpecularBlocker.Channel2Item.ChannelId}" ContentStringFormat="Channel {0}" />
                                     </ComboBox>
                                     <ComboBox hc:TitleElement.Title="Productivity Information: "
                                               hc:TitleElement.TitlePlacement="Left"
@@ -198,6 +198,24 @@
                                             <pattern:OpticsConfigurationUserControl DataContext="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.OpticsConfiguration}" />
                                         </Border>
                                     </Expander>
+                                    <hc:NumericUpDown hc:TitleElement.Title="Scan Length(um): "
+                                                      hc:TitleElement.TitlePlacement="Left"
+                                                      hc:TitleElement.TitleWidth="230"
+                                                      Minimum="0.001"
+                                                      Style="{StaticResource NumericUpDownExtend}"
+                                                      Value="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.ScanLength}" />
+                                    <ComboBox hc:TitleElement.Title="Cal Chip: "
+                                              hc:TitleElement.TitlePlacement="Left"
+                                              hc:TitleElement.TitleWidth="230"
+                                              ItemsSource="{Binding Source={extensions:EnumBindingSource EnumType={x:Type stage:CalChipSiteModelEnum}}}"
+                                              SelectedItem="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.CalChipSiteModelEnum}"
+                                              Style="{StaticResource ComboBoxExtend}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
                                     <Expander Header="{Binding Steps[0]}"
                                               IsExpanded="False"
                                               ExpandDirection="Down">
@@ -210,24 +228,6 @@
                                               ExpandDirection="Down">
                                         <Border Style="{StaticResource BorderRegion}">
                                             <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
-                                                <hc:NumericUpDown hc:TitleElement.Title="Scan Length(um): "
-                                                                  hc:TitleElement.TitlePlacement="Left"
-                                                                  hc:TitleElement.TitleWidth="230"
-                                                                  Minimum="0.001"
-                                                                  Style="{StaticResource NumericUpDownExtend}"
-                                                                  Value="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.ScanLength}" />
-                                                <ComboBox hc:TitleElement.Title="Cal Chip: "
-                                                          hc:TitleElement.TitlePlacement="Left"
-                                                          hc:TitleElement.TitleWidth="230"
-                                                          ItemsSource="{Binding Source={extensions:EnumBindingSource EnumType={x:Type stage:CalChipSiteModelEnum}}}"
-                                                          SelectedItem="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.CalChipSiteModelEnum}"
-                                                          Style="{StaticResource ComboBoxExtend}">
-                                                    <ComboBox.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <TextBlock Text="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
-                                                        </DataTemplate>
-                                                    </ComboBox.ItemTemplate>
-                                                </ComboBox>
                                                 <TextBox Text="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.FindBFMachinePosition, Converter={StaticResource PointToStringConverter}}"
                                                          hc:TitleElement.Title="Shiny Wafer BF Machine Position(um): "
                                                          hc:TitleElement.TitlePlacement="Left"
@@ -393,11 +393,13 @@
                       Header="History">
                 <TabControl SelectedValue="{Binding Cache.ChannelId}" SelectedValuePath="Tag">
                     <TabItem Content="{Binding Cache.FourierSideChannelSpecularBlocker.Channel1Item, Mode=OneWay}"
-                             Header="{Binding Cache.FourierSideChannelSpecularBlocker.Channel1Item.ChannelId, StringFormat='CH{0}'}"
+                             Header="{Binding Cache.FourierSideChannelSpecularBlocker.Channel1Item.ChannelId}"
+                             HeaderStringFormat="Channel {0}"
                              Tag="{Binding Cache.FourierSideChannelSpecularBlocker.Channel1Item.ChannelId}"
                              ContentTemplate="{StaticResource FourierSideChannelItemTemplate}" />
                     <TabItem Content="{Binding Cache.FourierSideChannelSpecularBlocker.Channel2Item, Mode=OneWay}"
-                             Header="{Binding Cache.FourierSideChannelSpecularBlocker.Channel2Item.ChannelId, StringFormat='CH{0}'}"
+                             Header="{Binding Cache.FourierSideChannelSpecularBlocker.Channel2Item.ChannelId}"
+                             HeaderStringFormat="Channel {0}"
                              Tag="{Binding Cache.FourierSideChannelSpecularBlocker.Channel2Item.ChannelId}"
                              ContentTemplate="{StaticResource FourierSideChannelItemTemplate}" />
                 </TabControl>

@@ -73,7 +73,7 @@ public sealed partial class FourierSideChannelCommands(
         {
             Guard.IsTrue(MicroscopeCalChip.IsOk, "Microscope Cal Chip is Empty or not verify.");
 
-            dialogWindowProvider.ShowDialog($"Current Productivity: {Cache.ProductivityInformation}, CalChip: {Cache.Item.CalChipSiteModelEnum}. Do you want to align?", DialogButtonsEnum.YesNo, DialogIconEnum.Question);
+            dialogWindowProvider.ShowDialog($"Current Productivity: {Cache.ProductivityInformation}, CalChip: {Cache.Item.CalChipSiteModelEnum}. Do you want to align?", DialogButtonsEnum.OK, DialogIconEnum.Question);
 
             AlignmentUserControlViewModel.CalChipSiteModelEnum = Cache.Item.CalChipSiteModelEnum;
 
@@ -359,8 +359,8 @@ public sealed partial class FourierSideChannelCommands(
                 {
                     foreach (var item in items)
                     {
-                        if (isSuccessBlocker) Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header5, new HtmlQuote(item.ToCIBHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
-                        else Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header5, new HtmlQuote(item.ToCIBHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
+                        if (isSuccessBlocker) Logger.LogHtmlInformation($"Channel{item.ChannelId} Result", HtmlHeaderLevelEnum.Header5, new HtmlQuote(item.ToCIBHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
+                        else Logger.LogHtmlError($"Channel{item.ChannelId} Result", HtmlHeaderLevelEnum.Header5, new HtmlQuote(item.ToCIBHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
                     }
                 }
             }
