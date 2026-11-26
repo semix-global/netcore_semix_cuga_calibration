@@ -165,12 +165,14 @@ public sealed partial class FourierSideChannelCommands(
 
                     Grab(0);
 
+                    if (isBlocker == false) item.Review();
+
                     isSuccessHome = true;
                 }
                 finally
                 {
-                    if (isSuccessHome) logger.LogHtmlInformation("Image", HtmlHeaderLevelEnum.Header3, new HtmlQuote(item.ToImageHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
-                    else logger.LogHtmlError("Image", HtmlHeaderLevelEnum.Header3, new HtmlQuote(item.ToImageHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
+                    if (isSuccessHome) Logger.LogHtmlInformation("Image", HtmlHeaderLevelEnum.Header3, new HtmlQuote(item.ToImageHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
+                    else Logger.LogHtmlError("Image", HtmlHeaderLevelEnum.Header3, new HtmlQuote(item.ToImageHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
                 }
             }
 
