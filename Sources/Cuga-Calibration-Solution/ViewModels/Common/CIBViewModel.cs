@@ -225,13 +225,13 @@ public sealed class CIBViewModel(
                     stageCoordinateSystemEnum,
                     centerPosition,
                     imageWidth,
-                    customImageHeight,
                     cibInformations,
                     isForward,
                     isAutoFocus,
                     isKeepRawImageCIBProfileModeEnumResult,
                     isCustomAFParam,
-                    cancellationToken);
+                    cancellationToken,
+                    customImageHeight: customImageHeight);
 
                 return ret.IsSuccess ? ret.Anything : throw new CugaException(ret.ErrorMsg);
             }
@@ -294,7 +294,8 @@ public sealed class CIBViewModel(
         CancellationToken cancellationToken,
         bool isAutoFocus = true,
         bool? isKeepRawImageCIBProfileModeEnum = null,
-        bool isCustomAFParam = false)
+        bool isCustomAFParam = false,
+        (double startYPixel, double endYPixel)? customImageHeight = null)
         => await GetPMTImagesAsync(
             productivityInformation,
             stageCoordinateSystemEnum,
@@ -319,7 +320,8 @@ public sealed class CIBViewModel(
                     isAutoFocus,
                     isKeepRawImageCIBProfileModeEnumResult,
                     isCustomAFParam,
-                    cancellationToken);
+                    cancellationToken,
+                    customImageHeight: customImageHeight);
 
                 return ret.IsSuccess ? ret.Anything : throw new CugaException(ret.ErrorMsg);
             }
@@ -344,7 +346,8 @@ public sealed class CIBViewModel(
         bool isForward = true,
         bool isAutoFocus = true,
         bool? isKeepRawImageCIBProfileModeEnum = null,
-        bool isCustomAFParam = false)
+        bool isCustomAFParam = false,
+        (double startYPixel, double endYPixel)? customImageHeight = null)
         => await GetPMTImagesAsync(
             productivityInformation,
             stageCoordinateSystemEnum,
@@ -370,7 +373,8 @@ public sealed class CIBViewModel(
                     isAutoFocus,
                     isKeepRawImageCIBProfileModeEnumResult,
                     isCustomAFParam,
-                    cancellationToken);
+                    cancellationToken,
+                    customImageHeight: customImageHeight);
 
                 return ret.IsSuccess ? ret.Anything : throw new CugaException(ret.ErrorMsg);
             }
@@ -391,7 +395,8 @@ public sealed class CIBViewModel(
         bool isForward = true,
         bool isAutoFocus = true,
         bool? isKeepRawImageCIBProfileModeEnum = null,
-        bool isCustomAFParam = false)
+        bool isCustomAFParam = false,
+        (double startYPixel, double endYPixel)? customImageHeight = null)
     {
         var darkFieldImages = await GetPMTImagesAsync(
             productivityInformation,
@@ -408,7 +413,8 @@ public sealed class CIBViewModel(
             isForward: isForward,
             isAutoFocus: isAutoFocus,
             isKeepRawImageCIBProfileModeEnum: isKeepRawImageCIBProfileModeEnum,
-            isCustomAFParam: isCustomAFParam);
+            isCustomAFParam: isCustomAFParam,
+            customImageHeight: customImageHeight);
 
         return darkFieldImages.Single();
     }
@@ -432,7 +438,8 @@ public sealed class CIBViewModel(
         bool isCustomChirpAODWaveform,
         CancellationToken cancellationToken,
         bool isForward = true,
-        bool? isKeepRawImageCIBProfileModeEnum = null)
+        bool? isKeepRawImageCIBProfileModeEnum = null,
+        (double startYPixel, double endYPixel)? customImageHeight = null)
         => await GetPMTImagesAsync(
             productivityInformation,
             stageCoordinateSystemEnum,
@@ -456,7 +463,8 @@ public sealed class CIBViewModel(
                     cibInformations,
                     isForward,
                     isKeepRawImageCIBProfileModeEnumResult,
-                    cancellationToken);
+                    cancellationToken,
+                    customImageHeight: customImageHeight);
 
                 return ret.IsSuccess ? ret.Anything : throw new CugaException(ret.ErrorMsg);
             }
@@ -477,7 +485,8 @@ public sealed class CIBViewModel(
         bool isCustomChirpAODWaveform,
         CancellationToken cancellationToken,
         bool isForward = true,
-        bool? isKeepRawImageCIBProfileModeEnum = null)
+        bool? isKeepRawImageCIBProfileModeEnum = null,
+        (double startYPixel, double endYPixel)? customImageHeight = null)
     {
         var darkFieldImages = await GetPMTImagesAsync(
             productivityInformation,
@@ -494,7 +503,8 @@ public sealed class CIBViewModel(
             isCustomChirpAODWaveform,
             cancellationToken,
             isForward: isForward,
-            isKeepRawImageCIBProfileModeEnum: isKeepRawImageCIBProfileModeEnum);
+            isKeepRawImageCIBProfileModeEnum: isKeepRawImageCIBProfileModeEnum,
+            customImageHeight: customImageHeight);
 
         return darkFieldImages.Single();
     }
@@ -514,7 +524,8 @@ public sealed class CIBViewModel(
         bool isCustomChirpAODWaveform,
         CancellationToken cancellationToken,
         bool isForward = true,
-        bool? isKeepRawImageCIBProfileModeEnum = null)
+        bool? isKeepRawImageCIBProfileModeEnum = null,
+        (double startYPixel, double endYPixel)? customImageHeight = null)
     {
         var resulList = new List<DarkFieldImageDTO>();
 
@@ -549,7 +560,8 @@ public sealed class CIBViewModel(
                 isCustomChirpAODWaveform,
                 cancellationToken,
                 isForward: isForward,
-                isKeepRawImageCIBProfileModeEnum: isKeepRawImageCIBProfileModeEnum));
+                isKeepRawImageCIBProfileModeEnum: isKeepRawImageCIBProfileModeEnum,
+                customImageHeight: customImageHeight));
         }
 
         return resulList;

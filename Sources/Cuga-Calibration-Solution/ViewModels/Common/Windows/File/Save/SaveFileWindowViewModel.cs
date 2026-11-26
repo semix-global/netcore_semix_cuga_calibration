@@ -5,7 +5,6 @@ using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Common.Version;
 using Core.Utilities.WPF.Assembly.Model;
 using CugaCalibration.Core.Services.Interfaces;
-using CugaCalibration.ViewModels.Common.Windows.File.Setting;
 using Local.SQL.Cache.Providers.Extensions;
 using Local.SQL.Cache.Providers.Services.Interfaces;
 using Local.SQL.DB.Providers.Models.Entities.DTO;
@@ -27,7 +26,7 @@ namespace CugaCalibration.ViewModels.Common.Windows.File.Save;
 public partial class SaveFileWindowViewModel(
     ICacheProvider cacheProvider,
     IDialogWindowProvider dialogWindowProvider,
-    ILogger<SettingWindowViewModel> logger,
+    ILogger<SaveFileWindowViewModel> logger,
     ICalibrationCacheProvider calibrationCacheProvider,
     ICalibrationVersionFactory calibrationVersionFactory,
     ApplicationCookie applicationCookie) : ViewModelBase

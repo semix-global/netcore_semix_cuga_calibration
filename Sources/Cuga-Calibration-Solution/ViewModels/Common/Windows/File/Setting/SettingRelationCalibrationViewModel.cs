@@ -4,6 +4,7 @@ using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Setting;
 using Core.Models.Models.Setting.CalibrationRelationConfig;
 using CugaCalibration.Core.Services.Interfaces;
+using Local.SQL.Cache.Providers.Services.Interfaces;
 using Local.SQL.DB.Providers.Models.Enums;
 using Microsoft.Extensions.Logging;
 using Net.Utilities.Attributes;
@@ -13,22 +14,22 @@ using Net.Utilities.IOC.Providers;
 using Net.Utilities.WPF.Enums;
 using Net.Utilities.WPF.MVVM.Providers;
 using Net.Utilities.WPF.MVVM.Services;
-using Net.Utilities.WPF.MVVM.ViewModels.Bases;
 using System.Collections.ObjectModel;
 
-namespace CugaCalibration.ViewModels.Common.Windows.File.Setting.Children;
+namespace CugaCalibration.ViewModels.Common.Windows.File.Setting;
 
 [IOCAppService(ServiceType = typeof(SettingRelationCalibrationViewModel), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton)]
 public sealed partial class SettingRelationCalibrationViewModel(
     CalibrationSetting calibrationSetting,
     ICalibrationRelationService calibrationRelationService,
+    ICacheProvider cacheProvider,
     ISynchronizationContextProvider synchronizationContextProvider,
     ApplicationCookie applicationCookie,
     ILogger<SettingRelationCalibrationViewModel> logger,
     IWindowManagerService windowManagerService,
     IDialogWindowProvider dialogWindowProvider,
     SettingRelationCalibrationDetailViewModel settingRelationCalibrationDetailViewModel)
-    : ViewModelBase
+    : SettingViewModelBase(dialogWindowProvider, logger)
 {
     private bool _isLoadSuccess;
 
@@ -42,30 +43,6 @@ public sealed partial class SettingRelationCalibrationViewModel(
 
         settingRelationCalibrationDetailViewModel.SelectedParam = param;
         windowManagerService.ShowDialog(settingRelationCalibrationDetailViewModel);
-    }
-
-    [RelayCommand]
-    private void ClearDependencyConfig()
-    {
-        if (dialogWindowProvider.TryShowDialog("Are you sure you want to clear all dependency configurations?", out var result, DialogButtonsEnum.YesNo, DialogIconEnum.Question) != true) return;
-        if (result != DialogResultEnum.Yes) return;
-
-        foreach (var config in CalibrationRelationConfigs)
-        {
-            foreach (var child in config.GetAllChildren())
-            {
-                UncheckAll(child.Item.DependencyRelationConfigs);
-            }
-        }
-    }
-
-    private static void UncheckAll(IEnumerable<SettingCalibrationRelationConfig> configs)
-    {
-        foreach (var config in configs)
-        {
-            config.Item.IsUsed = false;
-            UncheckAll(config.Children);
-        }
     }
 
     [RelayCommand]
@@ -216,7 +193,7 @@ public sealed partial class SettingRelationCalibrationViewModel(
         }
     }
 
-    public async Task<bool> SavingAsync()
+    protected override async Task<bool> SaveCoreAsync()
     {
         try
         {
@@ -230,17 +207,63 @@ public sealed partial class SettingRelationCalibrationViewModel(
                 return false;
             }
 
+            using var cancellationTokenSource = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+
+            // 以缓存快照为底, 仅覆盖本页管理的参数段, 避免其他设置页未保存的修改被连带持久化
+            var cachedSetting = new CalibrationSetting();
+            cachedSetting.AdaptIn(cacheProvider.GetOrDefault<CalibrationSetting>() ?? new CalibrationSetting());
+            cachedSetting.SettingCalibrationRelationParams = calibrationSetting.SettingCalibrationRelationParams;
+
+            cacheProvider.Set(cachedSetting, cancellationTokenSource.Token);
+
             return true;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Saving required status failed! Error:");
+            dialogWindowProvider.ShowDialog("Save Calibration Relation Config Failed, Please Check Settings and try again!", DialogButtonsEnum.OK, DialogIconEnum.Warning);
             return false;
         }
     }
 
-    public void Closing()
+    /// <summary>
+    /// 一键清空：确认后清空所有依赖配置勾选
+    /// </summary>
+    [RelayCommand]
+    private void ClearDependencyConfig()
     {
-        _isLoadSuccess = false;
+        if (dialogWindowProvider.TryShowDialog("Are you sure you want to clear all dependency configurations?", out var result, DialogButtonsEnum.YesNo, DialogIconEnum.Question) != true) return;
+        if (result != DialogResultEnum.Yes) return;
+
+        foreach (var config in CalibrationRelationConfigs)
+        {
+            foreach (var child in config.GetAllChildren())
+            {
+                UncheckAll(child.Item.DependencyRelationConfigs);
+            }
+        }
     }
+
+    /// <summary>
+    /// Restore: 恢复上次保存的依赖配置并重建树
+    /// </summary>
+    protected override void RestoreCore()
+    {
+        var cachedSetting = cacheProvider.GetOrDefault<CalibrationSetting>() ?? new CalibrationSetting();
+
+        calibrationSetting.SettingCalibrationRelationParams = [.. cachedSetting.SettingCalibrationRelationParams];
+        _isLoadSuccess = false;
+        LoadedCommand.Execute(null);
+    }
+
+    private static void UncheckAll(IEnumerable<SettingCalibrationRelationConfig> configs)
+    {
+        foreach (var config in configs)
+        {
+            config.Item.IsUsed = false;
+            UncheckAll(config.Children);
+        }
+    }
+
+    protected override void ClosingCore() => _isLoadSuccess = false;
 }

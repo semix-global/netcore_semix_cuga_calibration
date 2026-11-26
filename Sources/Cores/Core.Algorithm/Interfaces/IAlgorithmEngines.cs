@@ -6,11 +6,19 @@ using Core.Algorithm.Interfaces.ROOS;
 using Core.Algorithm.Interfaces.TemplateMatch;
 using Core.Algorithm.Interfaces.YPixelSize;
 using Net.Utilities.Calibration;
+using Net.Utilities.Models.Enums.Loggings;
 
 namespace Core.Algorithm.Interfaces;
 
 public interface IAlgorithmEngines
 {
+    /// <summary>
+    /// 初始化 AlgoCv 算法引擎
+    /// </summary>
+    /// <param name="algorithmLogDirectory">算法日志目录</param>
+    /// <param name="logLevel">算法日志等级</param>
+    void InitialAlgorithmEngine(string algorithmLogDirectory, LogLevelEnum logLevel);
+
     /// <summary>
     /// 切换算法库
     /// </summary>

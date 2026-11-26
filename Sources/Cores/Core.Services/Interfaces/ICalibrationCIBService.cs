@@ -173,26 +173,26 @@ public interface ICalibrationCIBService
     /// <param name="stageCoordinateSystemEnum">位置坐标系</param>
     /// <param name="centerPosition">中心位置</param>
     /// <param name="imageWidth">图片宽度</param>
-    /// <param name="customImageHeight"></param>
     /// <param name="cibInformations">CIB列表</param>
     /// <param name="isForward">是否是正向扫图还是反向扫图</param>
     /// <param name="isAutoFocus">是否自动聚焦</param>
     /// <param name="isKeepRawImageCIBProfileModeEnum">是否返回原图(跳过转换为线性图)</param>
     /// <param name="isCustomAFParam">是否自定义AF参数</param>
     /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="customImageHeight">自定义图像高度(起止 Y 像素), 为 null 时下发 PxRange{0, 0}, 底层按cuga配置处理</param>
     /// <returns>CIB对应的图片</returns>
     Task<SxExecuteRet<IReadOnlyList<DarkFieldImageDTO>>> GetPMTImagesAsync(
         ProductivityInformation productivityInformation,
         StageCoordinateSystemEnum stageCoordinateSystemEnum,
         Point centerPosition,
         int imageWidth,
-        (double startYPixel, double endYPixel)? customImageHeight,
         IReadOnlyList<CIBInformation> cibInformations,
         bool isForward,
         bool isAutoFocus,
         bool isKeepRawImageCIBProfileModeEnum,
         bool isCustomAFParam,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        (double startYPixel, double endYPixel)? customImageHeight = null);
 
     /// <summary>
     /// 读取所有CIB的图片: X 采[多位置]短图
@@ -206,6 +206,7 @@ public interface ICalibrationCIBService
     /// <param name="isKeepRawImageCIBProfileModeEnum">是否返回原图(跳过转换为线性图)</param>
     /// <param name="isCustomAFParam">是否自定义AF参数</param>
     /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="customImageHeight">自定义图像高度(起止 Y 像素), 为 null 时下发 PxRange{0, 0}, 底层按cuga配置处理</param>
     /// <returns>多个中心位置对应的图片</returns>
     Task<SxExecuteRet<IReadOnlyList<DarkFieldImageDTO>>> GetPMTImagesAsync(
         ProductivityInformation productivityInformation,
@@ -216,7 +217,8 @@ public interface ICalibrationCIBService
         bool isAutoFocus,
         bool isKeepRawImageCIBProfileModeEnum,
         bool isCustomAFParam,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        (double startYPixel, double endYPixel)? customImageHeight = null);
 
     /// <summary>
     /// 读取所有CIB的图片: X 采[单位置]长图
@@ -231,6 +233,7 @@ public interface ICalibrationCIBService
     /// <param name="isKeepRawImageCIBProfileModeEnum">是否返回原图(跳过转换为线性图)</param>
     /// <param name="isCustomAFParam">是否自定义AF参数</param>
     /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="customImageHeight">自定义图像高度(起止 Y 像素), 为 null 时下发 PxRange{0, 0}, 底层按cuga配置处理</param>
     /// <returns>CIB对应的图片</returns>
     Task<SxExecuteRet<IReadOnlyList<DarkFieldRawScanImageDTO>>> GetPMTImagesAsync(
         ProductivityInformation productivityInformation,
@@ -242,7 +245,8 @@ public interface ICalibrationCIBService
         bool isAutoFocus,
         bool isKeepRawImageCIBProfileModeEnum,
         bool isCustomAFParam,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        (double startYPixel, double endYPixel)? customImageHeight = null);
 
     /// <summary>
     /// 读取所有CIB的图片: X/Z 同步采[单位置]短图
@@ -257,6 +261,7 @@ public interface ICalibrationCIBService
     /// <param name="isForward">是否是正向扫图还是反向扫图</param>
     /// <param name="isKeepRawImageCIBProfileModeEnum">是否返回原图(跳过转换为线性图)</param>
     /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="customImageHeight">自定义图像高度(起止 Y 像素), 为 null 时下发 PxRange{0, 0}, 底层按cuga配置处理</param>
     /// <returns>CIB对应的图片</returns>
     Task<SxExecuteRet<IReadOnlyList<DarkFieldImageDTO>>> GetPMTImagesAsync(
         ProductivityInformation productivityInformation,
@@ -268,7 +273,8 @@ public interface ICalibrationCIBService
         IReadOnlyList<CIBInformation> cibInformations,
         bool isForward,
         bool isKeepRawImageCIBProfileModeEnum,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        (double startYPixel, double endYPixel)? customImageHeight = null);
 
     /// <summary>
     /// 自动聚焦

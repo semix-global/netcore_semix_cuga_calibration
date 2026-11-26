@@ -28,7 +28,7 @@ public sealed class AlgoCvTemplateMatchEngine(ILogger<AlgoCvTemplateMatchEngine>
         {
             engine = CreateAlgoEngine(algoCvParams);
 
-            using var algoImage = image.ToAlgoCVImage();
+            using var algoImage = ToAlgoCvProcessImage(image);
             var rect = param.Roi;
             using var cropped = algoImage.Crop((int)rect.X, (int)rect.Y, (int)rect.Width, (int)rect.Height);
 
@@ -109,7 +109,7 @@ public sealed class AlgoCvTemplateMatchEngine(ILogger<AlgoCvTemplateMatchEngine>
 
         try
         {
-            using var algoImage = image.ToAlgoCVImage();
+            using var algoImage = ToAlgoCvProcessImage(image);
             var match = algoCvModel.Engine.Match(algoImage);
             var rawMarkPoint = new Point(match.position_x, match.position_y);
             // AlgoCv 角度口径即中立口径（度、屏幕逆时针为正，同 cv::getRotationMatrix2D 约定）：Result.Angle 直接透出度（双引擎统一口径），位姿换算仅做度→弧度转换；scale 为相对模板原位的命中缩放
@@ -134,6 +134,26 @@ public sealed class AlgoCvTemplateMatchEngine(ILogger<AlgoCvTemplateMatchEngine>
             var errorImagePath = AlgorithmLogHelper.SaveErrorImage(image, guid, nameof(Match));
             AlgorithmLogHelper.LogAlgorithmError(logger, ex, nameof(Match), guid, errorImagePath);
             throw;
+        }
+    }
+
+    /// <summary>
+    /// 明场 BitmapImage 经桥接后若为 4 通道 BGRA，转为 3 通道 BGR 再交给 algocv API；灰图原样返回。
+    /// </summary>
+    private static Image ToAlgoCvProcessImage(BitmapImage image)
+    {
+        var algoImage = image.ToAlgoCVImage();
+
+        if (algoImage.Channels != 4)
+            return algoImage;
+
+        try
+        {
+            return ImageProc.BgraToBgr(algoImage);
+        }
+        finally
+        {
+            algoImage.Dispose();
         }
     }
 

@@ -13,7 +13,7 @@ using Net.Utilities.WPF.MVVM.Providers;
 using Net.Utilities.WPF.MVVM.ViewModels.Bases;
 using System.Collections.ObjectModel;
 
-namespace CugaCalibration.ViewModels.Common.Windows.File.Setting.Children;
+namespace CugaCalibration.ViewModels.Common.Windows.File.Setting;
 
 [IOCAppService(ServiceType = typeof(ManageDisableCalibrationWindowViewModel), IOCLifetimeEnum = IOCLifeTimeEnum.Transient)]
 public sealed partial class ManageDisableCalibrationWindowViewModel(

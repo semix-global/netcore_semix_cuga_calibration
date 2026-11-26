@@ -7,7 +7,7 @@ using Net.Utilities.Attributes;
 using Net.Utilities.Enums;
 using Net.Utilities.WPF.MVVM.ViewModels.Bases;
 
-namespace CugaCalibration.ViewModels.Common.Windows.File.Setting.Children;
+namespace CugaCalibration.ViewModels.Common.Windows.File.Setting;
 
 [IOCAppService(ServiceType = typeof(SelectDisableConfigViewModel), IOCLifetimeEnum = IOCLifeTimeEnum.Transient)]
 public sealed partial class SelectDisableConfigViewModel(

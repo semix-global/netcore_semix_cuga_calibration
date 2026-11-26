@@ -17,11 +17,6 @@ public sealed partial class CalibrationAlgorithmServiceMockImpl : ICalibrationAl
     private readonly string _hazeImagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"Assets\Data\fftCh3HazeTestImg.jpg");
     private readonly string _shinyImagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"Assets\Data\fftCh3ShinyTestImg.jpg");
 
-    public void InitialAlgorithmEngine()
-    {
-        _calibrationAlgorithmServiceImpl.InitialAlgorithmEngine();
-    }
-
     public double GetDarkFieldQuality(BitmapImage image, Guid guid)
     {
         return Random.Shared.Next(100, 1000);
