@@ -1,6 +1,8 @@
+using CommunityToolkit.Diagnostics;
 using Core.Models.Enums.Algorithm;
 using Core.Models.Models.Setting;
 using Cuga.Data.DataStruct.Basic;
+using Net.Utilities.Models.Enums.Loggings;
 using Net.Utilities.Models.Geometries;
 using Semix.WcfTransfer.DTO.Basic;
 
@@ -124,4 +126,22 @@ public static class EnumAlgorithmExtension
     };
 
     #endregion FocusMode
+
+    #region AlgorithmLogLevel
+
+    /// <summary>
+    /// 转为 AlgoCv InitAlgoCv 的 logLevel: 0.Trace 1.Debug 2.Info 3.Warn 4.Error 5.Fatal
+    /// </summary>
+    public static int ToAlgorithmLogLevel(this LogLevelEnum @this) => @this switch
+    {
+        LogLevelEnum.Trace => 0,
+        LogLevelEnum.Debug => 1,
+        LogLevelEnum.Info => 2,
+        LogLevelEnum.Warn => 3,
+        LogLevelEnum.Error => 4,
+        LogLevelEnum.Fatal => 5,
+        _ => ThrowHelper.ThrowArgumentOutOfRangeException<int>(nameof(@this))
+    };
+
+    #endregion AlgorithmLogLevel
 }

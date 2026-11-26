@@ -5,6 +5,7 @@ using Core.Models.Extensions;
 using Core.Models.Helper;
 using Core.Models.Models.Common.DarkField;
 using Core.Models.Models.Common.Pattern;
+using Core.Models.Models.Setting;
 using Core.Services.Interfaces;
 using Cuga.Data.DataStruct.Basic;
 using Cuga.Data.DataStruct.PMT;
@@ -25,6 +26,7 @@ namespace Core.Services.Implements.WCF;
 
 [IOCAppService(ServiceType = typeof(ICalibrationCIBService), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton, IOCEnvironmentEnum = IOCEnvironmentEnum.Production | IOCEnvironmentEnum.Staging)]
 public sealed class CalibrationCIBServiceImpl(
+    CalibrationSetting calibrationSetting,
     ICalibrationStageService calibrationStageService,
     ILogger<CalibrationCIBServiceImpl> logger) : BaseService<ICgCalibrationService>, ICalibrationCIBService
 {
@@ -241,13 +243,13 @@ public sealed class CalibrationCIBServiceImpl(
         StageCoordinateSystemEnum stageCoordinateSystemEnum,
         Point centerPosition,
         int imageWidth,
-        (double startYPixel, double endYPixel)? customImageHeight,
         IReadOnlyList<CIBInformation> cibInformations,
         bool isForward,
         bool isAutoFocus,
         bool isKeepRawImageCIBProfileModeEnum,
         bool isCustomAFParam,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        (double startYPixel, double endYPixel)? customImageHeight = null)
     {
         var getMachineDirectionRet = calibrationStageService.GetMachineDirection();
         if (getMachineDirectionRet.IsSuccess == false) return SxExecuteRetHelper.CreateError<IReadOnlyList<DarkFieldImageDTO>>(getMachineDirectionRet.Msg, []);
@@ -278,7 +280,7 @@ public sealed class CalibrationCIBServiceImpl(
                     StartPoint = Convert.ToInt32(customImageHeight?.startYPixel),
                     EndPoint = Convert.ToInt32(customImageHeight?.endYPixel + 1)
                 },
-                AfLedType = 1 /* High-0 Mid-1 Low-2 */
+                AfLedType = calibrationSetting.SettingCommonParam.AFCurrentLevelEnum.ToAFLedType()
             },
             stageCoordinateSystemEnum switch
             {
@@ -319,7 +321,8 @@ public sealed class CalibrationCIBServiceImpl(
         bool isAutoFocus,
         bool isKeepRawImageCIBProfileModeEnum,
         bool isCustomAFParam,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        (double startYPixel, double endYPixel)? customImageHeight = null)
     {
         var getMachineDirectionRet = calibrationStageService.GetMachineDirection();
         if (getMachineDirectionRet.IsSuccess == false) return SxExecuteRetHelper.CreateError<IReadOnlyList<DarkFieldImageDTO>>(getMachineDirectionRet.Msg, []);
@@ -355,7 +358,12 @@ public sealed class CalibrationCIBServiceImpl(
             IsCalibration = true, /*为true时不下发波形*/
             ImgArrayResoult = false, /*true时返回CgRawImgModel/C2MImgMode(byte[])，false时返回M2CImgSysCollectImgDTO(Url)*/
             FocusParamNoUsed = isCustomAFParam,
-            AfLedType = 1 /* High-0 Mid-1 Low-2 */
+            PxRange = new SxPxRange
+            {
+                StartPoint = Convert.ToInt32(customImageHeight?.startYPixel),
+                EndPoint = Convert.ToInt32(customImageHeight?.endYPixel + 1)
+            },
+            AfLedType = calibrationSetting.SettingCommonParam.AFCurrentLevelEnum.ToAFLedType()
         });
         if (getDFImgCalibrationRet.IsSuccess == false) return SxExecuteRetHelper.CreateError<IReadOnlyList<DarkFieldImageDTO>>(getDFImgCalibrationRet.Msg, []);
 
@@ -409,7 +417,8 @@ public sealed class CalibrationCIBServiceImpl(
         bool isAutoFocus,
         bool isKeepRawImageCIBProfileModeEnum,
         bool isCustomAFParam,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        (double startYPixel, double endYPixel)? customImageHeight = null)
     {
         var getMachineDirectionRet = calibrationStageService.GetMachineDirection();
         if (getMachineDirectionRet.IsSuccess == false) return SxExecuteRetHelper.CreateError<IReadOnlyList<DarkFieldRawScanImageDTO>>(getMachineDirectionRet.Msg, []);
@@ -435,7 +444,12 @@ public sealed class CalibrationCIBServiceImpl(
                 IsCalibration = true, /*为true时不下发波形*/
                 ImgArrayResoult = false, /*true时返回CgRawImgModel/C2MImgMode(byte[])，false时返回M2CImgSysCollectImgDTO(Url)*/
                 FocusParamNoUsed = isCustomAFParam,
-                AfLedType = 1 /* High-0 Mid-1 Low-2 */
+                PxRange = new SxPxRange
+                {
+                    StartPoint = Convert.ToInt32(customImageHeight?.startYPixel),
+                    EndPoint = Convert.ToInt32(customImageHeight?.endYPixel + 1)
+                },
+                AfLedType = calibrationSetting.SettingCommonParam.AFCurrentLevelEnum.ToAFLedType()
             },
             stageCoordinateSystemEnum switch
             {
@@ -457,7 +471,8 @@ public sealed class CalibrationCIBServiceImpl(
         IReadOnlyList<CIBInformation> cibInformations,
         bool isForward,
         bool isKeepRawImageCIBProfileModeEnum,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        (double startYPixel, double endYPixel)? customImageHeight = null)
     {
         Guard.IsLessThan(startECS, stopECS);
 
@@ -493,7 +508,12 @@ public sealed class CalibrationCIBServiceImpl(
                     End = Convert.ToInt32(stopECS),
                     Vel = Convert.ToInt32(speedECS)
                 },
-                AfLedType = 1 /* High-0 Mid-1 Low-2 */
+                PxRange = new SxPxRange
+                {
+                    StartPoint = Convert.ToInt32(customImageHeight?.startYPixel),
+                    EndPoint = Convert.ToInt32(customImageHeight?.endYPixel + 1)
+                },
+                AfLedType = calibrationSetting.SettingCommonParam.AFCurrentLevelEnum.ToAFLedType()
             },
             stageCoordinateSystemEnum switch
             {

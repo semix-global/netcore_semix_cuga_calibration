@@ -1,10 +1,7 @@
-using algocv_sharp;
 using Core.Algorithm.Helper;
-using Core.Models;
 using Core.Services.Interfaces;
 using HalconDotNet;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Net.Utilities.Algorithms.Halcon.Extensions;
 using Net.Utilities.Attributes;
 using Net.Utilities.Enums;
@@ -13,9 +10,6 @@ using Net.Utilities.Graphics.Primitives.Medias.Imaging;
 using Net.Utilities.Models.Geometries;
 using Net.Utilities.Nlog.Entities.HtmlElements;
 using Net.Utilities.Nlog.Extensions;
-using Net.Utilities.WPF.MVVM;
-using System.IO;
-using Constants = Net.Utilities.Models.Constants;
 using Rect = Net.Utilities.Models.Geometries.Rect;
 
 namespace Core.Services.Implements;
@@ -23,22 +17,7 @@ namespace Core.Services.Implements;
 [IOCAppService(ServiceType = typeof(ICalibrationAlgorithmService), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton, IOCEnvironmentEnum = IOCEnvironmentEnum.Production | IOCEnvironmentEnum.Staging)]
 public sealed partial class CalibrationAlgorithmServiceImpl(ILogger<CalibrationAlgorithmServiceImpl> logger) : ICalibrationAlgorithmService
 {
-    private bool _isAlgorithmEngineInitialized;
     private readonly HAlgorithm.Algorithm _algorithm = new();
-
-    public void InitialAlgorithmEngine()
-    {
-        if (_isAlgorithmEngineInitialized) return;
-
-        var options = HostApplication.GetRequiredService<IOptions<ApplicationSetting>>();
-        AlgoCv.InitAlgoCv(
-            Path.Combine(options.Value.AlgorithmLogDirectory, $"{Constants.DateTimeFormat}"),
-            options.Value.AlgorithmLogLevel,
-            logOffset: 0f,
-            logScale: 0f);
-        AlgoCv.CheckStructSize();
-        _isAlgorithmEngineInitialized = true;
-    }
 
     public double GetDarkFieldQuality(BitmapImage image, Guid guid)
     {

@@ -30,8 +30,9 @@ public sealed class AlgoCvPixelSizeEngine(ILogger<AlgoCvPixelSizeEngine> logger)
         try
         {
             using var algoImage = image.ToAlgoCVImage();
+            using var bgrImage = ImageProc.BgraToBgr(algoImage);
             using var engine = new BfPixelSizeEngine(algoCvParams.ToBfPixelSizeConfig(param.StandardMaskSquareSize));
-            using var result = engine.Process(algoImage);
+            using var result = engine.Process(bgrImage);
 
             // hvc 为拟合格基矢：tx/ty = x/y 向格距(像素/格)；col_vec = j 向单格位移 (drow, dcol)。
             // pixel size = 物理格尺寸 / 格距；angle = 格向量相对 x 轴倾角(度)。

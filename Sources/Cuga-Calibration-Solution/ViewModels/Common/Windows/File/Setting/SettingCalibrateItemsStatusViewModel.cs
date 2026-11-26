@@ -18,15 +18,14 @@ using Net.Utilities.WPF.Enums;
 using Net.Utilities.WPF.MVVM;
 using Net.Utilities.WPF.MVVM.Providers;
 using Net.Utilities.WPF.MVVM.Services;
-using Net.Utilities.WPF.MVVM.ViewModels.Bases;
 using System.Collections;
 using System.Collections.ObjectModel;
 using System.IO;
 
-namespace CugaCalibration.ViewModels.Common.Windows.File.Setting.Children;
+namespace CugaCalibration.ViewModels.Common.Windows.File.Setting;
 
 [IOCAppService(ServiceType = typeof(SettingCalibrateItemsStatusViewModel), IOCLifetimeEnum = IOCLifeTimeEnum.Transient)]
-public sealed partial class SettingCalibrateItemsStatusViewModel : ViewModelBase
+public sealed partial class SettingCalibrateItemsStatusViewModel : SettingViewModelBase
 {
     private readonly IMessenger _messenger;
     private readonly IDialogWindowProvider _dialogWindowProvider;
@@ -63,6 +62,7 @@ public sealed partial class SettingCalibrateItemsStatusViewModel : ViewModelBase
         ApplicationCookie applicationCookie,
         IWindowManagerService windowManagerService,
         IApplicationCookieService applicationCookieService)
+        : base(dialogWindowProvider, logger)
     {
         _messenger = messenger;
         _dialogWindowProvider = dialogWindowProvider;
@@ -255,7 +255,7 @@ public sealed partial class SettingCalibrateItemsStatusViewModel : ViewModelBase
         return BuildRecursive(menuNode, null).AsReadOnly();
     }
 
-    public Task<bool> SavingAsync()
+    protected override Task<bool> SaveCoreAsync()
     {
         return Task.Run(async () =>
         {
@@ -272,7 +272,7 @@ public sealed partial class SettingCalibrateItemsStatusViewModel : ViewModelBase
                 out var dialogResultEnum, DialogButtonsEnum.YesNo, DialogIconEnum.Question);
             if (showDialog == false || dialogResultEnum == DialogResultEnum.No)
             {
-                Closing();
+                ClosingCore();
                 return true;
             }
 
@@ -282,6 +282,7 @@ public sealed partial class SettingCalibrateItemsStatusViewModel : ViewModelBase
             if (_getResultFileService.TrySaveBackUp(_calibrationObj) == false)
             {
                 _logger.LogError("Save BackUp Result File Failed!");
+                _dialogWindowProvider.ShowDialog("Save Calibrations Enable Status Failed, Please Check Settings and try again!", DialogButtonsEnum.OK, DialogIconEnum.Warning);
                 return false;
             }
 
@@ -306,12 +307,9 @@ public sealed partial class SettingCalibrateItemsStatusViewModel : ViewModelBase
         });
     }
 
-    public bool Closing()
-    {
-        _calibrationObj = null;
+    protected override void RestoreCore() => LoadedCommand.Execute(null);
 
-        return true;
-    }
+    protected override void ClosingCore() => _calibrationObj = null;
 }
 
 public sealed partial class SettingDisableCalibrationParam : ObservableObject, ICalibrationTreeNode

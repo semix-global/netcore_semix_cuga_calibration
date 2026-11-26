@@ -216,13 +216,13 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
         StageCoordinateSystemEnum stageCoordinateSystemEnum,
         Point centerPosition,
         int imageWidth,
-        (double startYPixel, double endYPixel)? customImageHeight,
         IReadOnlyList<CIBInformation> cibInformations,
         bool isForward,
         bool isAutoFocus,
         bool isKeepRawImageCIBProfileModeEnum,
         bool isCustomAFParam,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        (double startYPixel, double endYPixel)? customImageHeight = null)
     {
         var results = new DarkFieldImageDTO[cibInformations.Count];
         var filePaths = SimulatorImageFilePaths ?? [];
@@ -266,7 +266,8 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
         bool isAutoFocus,
         bool isKeepRawImageCIBProfileModeEnum,
         bool isCustomAFParam,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        (double startYPixel, double endYPixel)? customImageHeight = null)
     {
         var results = new DarkFieldImageDTO[centerPositions.Count];
         var filePaths = SimulatorImageFilePaths ?? [];
@@ -309,7 +310,8 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
         bool isAutoFocus,
         bool isKeepRawImageCIBProfileModeEnum,
         bool isCustomAFParam,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        (double startYPixel, double endYPixel)? customImageHeight = null)
     {
         var results = new DarkFieldRawScanImageDTO[cibInformations.Count];
         var filePaths = SimulatorImageFilePaths ?? [];
@@ -354,7 +356,8 @@ public sealed class CalibrationCIBServiceMockImpl : ICalibrationCIBService
         IReadOnlyList<CIBInformation> cibInformations,
         bool isForward,
         bool isKeepRawImageCIBProfileModeEnum,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        (double startYPixel, double endYPixel)? customImageHeight = null)
     {
         var results = new DarkFieldImageDTO[cibInformations.Count];
         var filePaths = SimulatorImageFilePaths ?? [];
