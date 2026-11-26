@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Microscope.CalChip;
 using Core.Models.Models.Setting;
@@ -20,6 +20,7 @@ using Microsoft.Extensions.Hosting;
 using Net.Utilities.Calibration;
 using Net.Utilities.Helpers.Helpers.Files;
 using Net.Utilities.Helpers.Helpers.Structs;
+using Net.Utilities.Models.Geometries;
 using Net.Utilities.WPF.Enums;
 using Constants = Net.Utilities.Models.Constants;
 
@@ -82,7 +83,10 @@ public sealed partial class FourierSideChannelCommands(
 
             await AlignmentUserControlViewModel.AlignmentAsync(cancellationToken).ConfigureAwait(false);
 
-            stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(Cache.Item.CalChipSiteModelEnum)), Cache.Item.CalChipSiteModelEnum);
+            stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(
+                Cache.Item.FindBFMachinePosition != Point.Origin
+                    ? Cache.Item.FindBFMachinePosition
+                    : MicroscopeCalChip.GetBFMachinePosition(Cache.Item.CalChipSiteModelEnum)), Cache.Item.CalChipSiteModelEnum);
 
             Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
             {

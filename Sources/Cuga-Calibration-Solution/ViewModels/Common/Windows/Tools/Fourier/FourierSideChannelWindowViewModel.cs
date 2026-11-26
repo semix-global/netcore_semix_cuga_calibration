@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Core.Models;
 using Core.Models.Models.Common.Cookies;
@@ -26,6 +26,7 @@ namespace CugaCalibration.ViewModels.Common.Windows.Tools.Fourier;
 
 [IOCAppService(ServiceType = typeof(FourierSideChannelWindowViewModel), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton)]
 public sealed partial class FourierSideChannelWindowViewModel(
+    StageViewModel stageViewModel,
     FourierViewModel fourierViewModel,
     ICacheProvider cacheProvider,
     IApplicationCookieService applicationCookieCacheProvider,
@@ -35,7 +36,7 @@ public sealed partial class FourierSideChannelWindowViewModel(
     ILogger<FourierSideChannelWindowViewModel> logger,
     FourierSideChannelCommands fourierSideChannelCommands) : ViewModelBase
 {
-    public string Name { get; } = "StageMap";
+    public string Name { get; } = "FourierSideChannel";
 
     public ApplicationCookie ApplicationCookie { get; } = applicationCookie;
 
@@ -46,10 +47,8 @@ public sealed partial class FourierSideChannelWindowViewModel(
     public string[] Steps { get; } =
     [
         "Step 1 Alignment",
-        "Step 1 Get Home Fourier Image",
-        "Step 2 Get Home CIB Image",
-        "Step 3 Get Blocker Fourier Image",
-        "Step 4 Get Blocker CIB Image"
+        "Step 2 Get Home Image",
+        "Step 3 Get Blocker Image"
     ];
 
     public Guid HtmlLogUniqueId { get; private set; }
@@ -101,6 +100,12 @@ public sealed partial class FourierSideChannelWindowViewModel(
         }).ConfigureAwait(true);
     }
 
+    [RelayCommand]
+    private void RecordFindBFMachinePosition()
+    {
+        Cache.FourierSideChannelSpecularBlockerCache.Item.FindBFMachinePosition = stageViewModel.GetMachineStagePosition();
+    }
+
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task<bool> Step0Async(bool isSilent, CancellationToken cancellationToken) => await InvokeAsync(0, async () =>
     {
@@ -113,43 +118,37 @@ public sealed partial class FourierSideChannelWindowViewModel(
 
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task<bool> Step1Async(bool isSilent, CancellationToken cancellationToken) => await InvokeAsync(1, async () => await FourierSideChannelCommands.InvokeCalibrateAsync(
-        Cache.Item,
-        true,
-        false,
-        HtmlLogUniqueId,
-        cancellationToken).ConfigureAwait(false), isSilent, cancellationToken).ConfigureAwait(false);
+                                                                                                                                    Cache.Item,
+                                                                                                                                    true,
+                                                                                                                                    false,
+                                                                                                                                    HtmlLogUniqueId,
+                                                                                                                                    cancellationToken).ConfigureAwait(false)
+                                                                                                                                && await FourierSideChannelCommands.InvokeVerifyAsync(
+                                                                                                                                    [Cache.Item],
+                                                                                                                                    true,
+                                                                                                                                    false,
+                                                                                                                                    HtmlLogUniqueId,
+                                                                                                                                    cancellationToken).ConfigureAwait(false), isSilent, cancellationToken).ConfigureAwait(false);
 
     [RelayCommand(IncludeCancelCommand = true)]
-    private async Task<bool> Step2Async(bool isSilent, CancellationToken cancellationToken) => await InvokeAsync(2, async () => await FourierSideChannelCommands.InvokeVerifyAsync(
-        [Cache.Item],
-        true,
-        false,
-        HtmlLogUniqueId,
-        cancellationToken).ConfigureAwait(false), isSilent, cancellationToken).ConfigureAwait(false);
-
-    [RelayCommand(IncludeCancelCommand = true)]
-    private async Task<bool> Step3Async(bool isSilent, CancellationToken cancellationToken) => await InvokeAsync(3, async () => await FourierSideChannelCommands.InvokeCalibrateAsync(
-        Cache.FourierSideChannelSpecularBlocker.Channel1Item,
-        false,
-        true,
-        HtmlLogUniqueId,
-        cancellationToken).ConfigureAwait(false), isSilent, cancellationToken).ConfigureAwait(false);
-
-    [RelayCommand(IncludeCancelCommand = true)]
-    private async Task<bool> Step4Async(bool isSilent, CancellationToken cancellationToken) => await InvokeAsync(4, async () => await FourierSideChannelCommands.InvokeVerifyAsync(
-        [Cache.Item],
-        false,
-        true,
-        HtmlLogUniqueId,
-        cancellationToken).ConfigureAwait(false), isSilent, cancellationToken).ConfigureAwait(false);
+    private async Task<bool> Step2Async(bool isSilent, CancellationToken cancellationToken) => await InvokeAsync(2, async () => await FourierSideChannelCommands.InvokeCalibrateAsync(
+                                                                                                                                    Cache.Item,
+                                                                                                                                    false,
+                                                                                                                                    true,
+                                                                                                                                    HtmlLogUniqueId,
+                                                                                                                                    cancellationToken).ConfigureAwait(false)
+                                                                                                                                && await FourierSideChannelCommands.InvokeVerifyAsync(
+                                                                                                                                    [Cache.Item],
+                                                                                                                                    false,
+                                                                                                                                    true,
+                                                                                                                                    HtmlLogUniqueId,
+                                                                                                                                    cancellationToken).ConfigureAwait(false), isSilent, cancellationToken).ConfigureAwait(false);
 
     [RelayCommand]
     private void Close()
     {
         try
         {
-            Step4CancelCommand.Execute(null);
-            Step3CancelCommand.Execute(null);
             Step2CancelCommand.Execute(null);
             Step1CancelCommand.Execute(null);
             Step0CancelCommand.Execute(null);
