@@ -198,76 +198,90 @@
                                             <pattern:OpticsConfigurationUserControl DataContext="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.OpticsConfiguration}" />
                                         </Border>
                                     </Expander>
-                                    <hc:NumericUpDown hc:TitleElement.Title="Scan Length(um): "
-                                                      hc:TitleElement.TitlePlacement="Left"
-                                                      hc:TitleElement.TitleWidth="230"
-                                                      Minimum="0.001"
-                                                      Style="{StaticResource NumericUpDownExtend}"
-                                                      Value="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.ScanLength}" />
-                                    <ComboBox hc:TitleElement.Title="Cal Chip: "
-                                              hc:TitleElement.TitlePlacement="Left"
-                                              hc:TitleElement.TitleWidth="230"
-                                              ItemsSource="{Binding Source={extensions:EnumBindingSource EnumType={x:Type stage:CalChipSiteModelEnum}}}"
-                                              SelectedItem="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.CalChipSiteModelEnum}"
-                                              Style="{StaticResource ComboBoxExtend}">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                    <TextBox Text="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.FindBFMachinePosition, Converter={StaticResource PointToStringConverter}}"
-                                             hc:TitleElement.Title="Shiny Wafer BF Machine Position(um): "
-                                             hc:TitleElement.TitlePlacement="Left"
-                                             hc:TitleElement.TitleWidth="230"
-                                             Style="{StaticResource TextBoxExtend}" />
-                                    <Button Content="Record Machine Position"
-                                            Command="{Binding GetFindBFMachinePositionCommand}"
-                                            Style="{StaticResource ButtonDefault}" />
-                                    <ComboBox hc:TitleElement.Title="Verify Laser Light: "
-                                              hc:TitleElement.TitlePlacement="Left"
-                                              hc:TitleElement.TitleWidth="230"
-                                              Style="{StaticResource ComboBoxExtend}"
-                                              ItemsSource="{Binding ApplicationCookie.LaserLightInformations}">
-                                        <i:Interaction.Behaviors>
-                                            <itemsControlBehaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.FourierSideChannelSpecularBlockerCache.VerifyLaserLightInformation}" FallbackSelectItem="{x:Static pattern:LaserLightInformation.Default}" />
-                                        </i:Interaction.Behaviors>
-                                    </ComboBox>
-                                    <Expander Header="Verify CIB Configuration"
-                                              IsExpanded="False"
-                                              ExpandDirection="Down">
-                                        <Border Style="{StaticResource BorderRegion}">
-                                            <pattern:CIBConfigurationUserControl DataContext="{Binding Cache.FourierSideChannelSpecularBlockerCache.VerifyCIBConfiguration}" />
-                                        </Border>
-                                    </Expander>
-                                    <ComboBox hc:TitleElement.Title="CIB PMT Id: "
-                                              hc:TitleElement.TitlePlacement="Left"
-                                              hc:TitleElement.TitleWidth="230"
-                                              Style="{StaticResource ComboBoxExtend}"
-                                              ItemsSource="{Binding ApplicationCookie.CIBInformationPMTIds}">
-                                        <i:Interaction.Behaviors>
-                                            <itemsControlBehaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.FourierSideChannelSpecularBlockerCache.VerifyCIBPMTId}" FallbackSelectItem="-1" />
-                                        </i:Interaction.Behaviors>
-                                    </ComboBox>
-                                    <hc:NumericUpDown hc:TitleElement.Title="Image Width(px): "
-                                                      hc:TitleElement.TitlePlacement="Left"
-                                                      hc:TitleElement.TitleWidth="230"
-                                                      Minimum="1"
-                                                      Style="{StaticResource NumericUpDownExtend}"
-                                                      Value="{Binding Cache.FourierSideChannelSpecularBlockerCache.VerifyImageWidth}" />
-                                    <hc:NumericUpDown hc:TitleElement.Title="Extinction Ratio Threshold: "
-                                                      hc:TitleElement.TitlePlacement="Left"
-                                                      hc:TitleElement.TitleWidth="230"
-                                                      Minimum="0"
-                                                      Increment="0.001"
-                                                      Style="{StaticResource NumericUpDownExtend}"
-                                                      Value="{Binding Cache.FourierSideChannelSpecularBlockerCache.ExtinctionRatioThreshold}" />
                                     <Expander Header="{Binding Steps[0]}"
                                               IsExpanded="False"
                                               ExpandDirection="Down">
                                         <Border Style="{StaticResource BorderRegion}">
+                                            <tools:AlignmentUserControl DataContext="{Binding FourierSideChannelCommands.AlignmentUserControlViewModel}" />
+                                        </Border>
+                                    </Expander>
+                                    <Expander Header="{Binding Steps[1]}"
+                                              IsExpanded="False"
+                                              ExpandDirection="Down">
+                                        <Border Style="{StaticResource BorderRegion}">
                                             <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
-                                                <tools:AlignmentUserControl DataContext="{Binding FourierSideChannelCommands.AlignmentUserControlViewModel}" />
+                                                <hc:NumericUpDown hc:TitleElement.Title="Scan Length(um): "
+                                                                  hc:TitleElement.TitlePlacement="Left"
+                                                                  hc:TitleElement.TitleWidth="230"
+                                                                  Minimum="0.001"
+                                                                  Style="{StaticResource NumericUpDownExtend}"
+                                                                  Value="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.ScanLength}" />
+                                                <ComboBox hc:TitleElement.Title="Cal Chip: "
+                                                          hc:TitleElement.TitlePlacement="Left"
+                                                          hc:TitleElement.TitleWidth="230"
+                                                          ItemsSource="{Binding Source={extensions:EnumBindingSource EnumType={x:Type stage:CalChipSiteModelEnum}}}"
+                                                          SelectedItem="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.CalChipSiteModelEnum}"
+                                                          Style="{StaticResource ComboBoxExtend}">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                                <TextBox Text="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.FindBFMachinePosition, Converter={StaticResource PointToStringConverter}}"
+                                                         hc:TitleElement.Title="Shiny Wafer BF Machine Position(um): "
+                                                         hc:TitleElement.TitlePlacement="Left"
+                                                         hc:TitleElement.TitleWidth="230"
+                                                         Style="{StaticResource TextBoxExtend}" />
+                                                <Button Content="Record Machine Position"
+                                                        Command="{Binding GetFindBFMachinePositionCommand}"
+                                                        Style="{StaticResource ButtonDefault}" />
+                                            </hc:UniformSpacingPanel>
+                                        </Border>
+                                    </Expander>
+                                    <Expander Header="{Binding Steps[2]}"
+                                              IsExpanded="False"
+                                              ExpandDirection="Down">
+                                        <Border Style="{StaticResource BorderRegion}">
+                                            <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
+                                                <ComboBox hc:TitleElement.Title="Verify Laser Light: "
+                                                          hc:TitleElement.TitlePlacement="Left"
+                                                          hc:TitleElement.TitleWidth="230"
+                                                          Style="{StaticResource ComboBoxExtend}"
+                                                          ItemsSource="{Binding ApplicationCookie.LaserLightInformations}">
+                                                    <i:Interaction.Behaviors>
+                                                        <itemsControlBehaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.FourierSideChannelSpecularBlockerCache.VerifyLaserLightInformation}" FallbackSelectItem="{x:Static pattern:LaserLightInformation.Default}" />
+                                                    </i:Interaction.Behaviors>
+                                                </ComboBox>
+                                                <Expander Header="Verify CIB Configuration"
+                                                          IsExpanded="False"
+                                                          ExpandDirection="Down">
+                                                    <Border Style="{StaticResource BorderRegion}">
+                                                        <pattern:CIBConfigurationUserControl DataContext="{Binding Cache.FourierSideChannelSpecularBlockerCache.VerifyCIBConfiguration}" />
+                                                    </Border>
+                                                </Expander>
+                                                <ComboBox hc:TitleElement.Title="CIB PMT Id: "
+                                                          hc:TitleElement.TitlePlacement="Left"
+                                                          hc:TitleElement.TitleWidth="230"
+                                                          Style="{StaticResource ComboBoxExtend}"
+                                                          ItemsSource="{Binding ApplicationCookie.CIBInformationPMTIds}">
+                                                    <i:Interaction.Behaviors>
+                                                        <itemsControlBehaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.FourierSideChannelSpecularBlockerCache.VerifyCIBPMTId}" FallbackSelectItem="-1" />
+                                                    </i:Interaction.Behaviors>
+                                                </ComboBox>
+                                                <hc:NumericUpDown hc:TitleElement.Title="Image Width(px): "
+                                                                  hc:TitleElement.TitlePlacement="Left"
+                                                                  hc:TitleElement.TitleWidth="230"
+                                                                  Minimum="1"
+                                                                  Style="{StaticResource NumericUpDownExtend}"
+                                                                  Value="{Binding Cache.FourierSideChannelSpecularBlockerCache.VerifyImageWidth}" />
+                                                <hc:NumericUpDown hc:TitleElement.Title="Extinction Ratio Threshold: "
+                                                                  hc:TitleElement.TitlePlacement="Left"
+                                                                  hc:TitleElement.TitleWidth="230"
+                                                                  Minimum="0"
+                                                                  Increment="0.001"
+                                                                  Style="{StaticResource NumericUpDownExtend}"
+                                                                  Value="{Binding Cache.FourierSideChannelSpecularBlockerCache.ExtinctionRatioThreshold}" />
                                             </hc:UniformSpacingPanel>
                                         </Border>
                                     </Expander>
