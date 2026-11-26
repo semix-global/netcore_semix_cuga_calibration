@@ -140,7 +140,7 @@ public sealed partial class FourierSideChannelCommands(
         Guard.IsTrue(fourierPupilCameraAlignmentItem.ROI.ImageROI is { Width: > 0d, Height: > 0d });
         Guard.IsEqualTo(flexibleApertureItem.RodResults.Length, item.Rods.Length);
 
-        item.Reset();
+        if (isHome) item.Reset();
 
         var shinyBFPosition = stageViewModel.MachineToBrightFieldPosition(Cache.Item.FindBFMachinePosition);
         var startCurrentShinyBFPosition = cibViewModel.GetCIBInformationPosition(
@@ -156,7 +156,7 @@ public sealed partial class FourierSideChannelCommands(
 
         try
         {
-            var isSuccessHome = false;
+            var isSuccessHome = isHome == false;
             if (isHome)
             {
                 try
@@ -174,7 +174,7 @@ public sealed partial class FourierSideChannelCommands(
                 }
             }
 
-            var isSuccessBlocker = false;
+            var isSuccessBlocker = isBlocker == false;
             if (isBlocker)
             {
                 try
@@ -299,7 +299,7 @@ public sealed partial class FourierSideChannelCommands(
 
         try
         {
-            var isSuccessHome = false;
+            var isSuccessHome = isHome == false;
             if (isHome)
             {
                 try
@@ -324,7 +324,7 @@ public sealed partial class FourierSideChannelCommands(
                 }
             }
 
-            var isSuccessBlocker = false;
+            var isSuccessBlocker = isBlocker == false;
             if (isBlocker)
             {
                 try

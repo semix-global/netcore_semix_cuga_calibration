@@ -28,6 +28,7 @@ namespace CugaCalibration.ViewModels.Common.Windows.Tools.Fourier;
 public sealed partial class FourierSideChannelWindowViewModel(
     StageViewModel stageViewModel,
     FourierViewModel fourierViewModel,
+    CIBViewModel cibViewModel,
     ICacheProvider cacheProvider,
     IApplicationCookieService applicationCookieCacheProvider,
     IDialogWindowProvider dialogWindowProvider,
@@ -36,7 +37,7 @@ public sealed partial class FourierSideChannelWindowViewModel(
     ILogger<FourierSideChannelWindowViewModel> logger,
     FourierSideChannelCommands fourierSideChannelCommands) : ViewModelBase
 {
-    public string Name { get; } = "FourierSideChannel";
+    public string Name { get; } = "Fourier Side Channel";
 
     public ApplicationCookie ApplicationCookie { get; } = applicationCookie;
 
@@ -167,7 +168,11 @@ public sealed partial class FourierSideChannelWindowViewModel(
         FourierSideChannelFlexibleAperture.Dispose();
 
         Cache.FourierSideChannelSpecularBlocker.Dispose();
-        if (FourierSideChannelCommands.IsDevelopment) fourierViewModel.UseSimulatorImage(null);
+        if (FourierSideChannelCommands.IsDevelopment)
+        {
+            fourierViewModel.UseSimulatorImage(null);
+            cibViewModel.UseSimulatorImages(null);
+        }
 
         CloseView(null);
     }
