@@ -17,6 +17,7 @@ public sealed class CalibrationReviewServiceMockImpl : ICalibrationReviewService
 {
     private const int Width = 2448;
     private const int Height = 2048;
+    private static readonly BitmapImage BitmapImage = BitmapImage.Empty;
 
     public string? SimulatorImageFilePath { get; set; }
 
@@ -34,7 +35,9 @@ public sealed class CalibrationReviewServiceMockImpl : ICalibrationReviewService
 
         var bitmapImage = CreateImage();
 
-        return SxExecuteRetHelper.CreateSuccess(bitmapImage);
+        return ReferenceEquals(bitmapImage, BitmapImage)
+            ? SxExecuteRetHelper.CreateError("Simulator review image file not found.", BitmapImage)
+            : SxExecuteRetHelper.CreateSuccess(bitmapImage);
 
 #pragma warning restore IDISP001
 #pragma warning restore IDE0079
@@ -47,7 +50,9 @@ public sealed class CalibrationReviewServiceMockImpl : ICalibrationReviewService
 
         bitmapImage.Save(memorySteam, ImageTypeEnum.Bmp);
 
-        return SxExecuteRetHelper.CreateSuccess(memorySteam.ToArray());
+        return ReferenceEquals(bitmapImage, BitmapImage)
+            ? SxExecuteRetHelper.CreateError<byte[]>("Simulator review image file not found.", [])
+            : SxExecuteRetHelper.CreateSuccess(memorySteam.ToArray());
     }
 
     public SxExecuteRet<Size> GetBrightFieldImagePixelSize()
@@ -55,19 +60,30 @@ public sealed class CalibrationReviewServiceMockImpl : ICalibrationReviewService
         var filePath = SimulatorImageFilePath ?? string.Empty;
         if (File.Exists(filePath) == false) return SxExecuteRetHelper.CreateSuccess(new Size(Width, Height));
 
-        using var image = BitmapHelper.OpenImage(filePath);
+        using var bitmapImage = BitmapHelper.OpenImage(filePath);
 
-        return SxExecuteRetHelper.CreateSuccess(new Size(image.Width, image.Height));
+        return ReferenceEquals(bitmapImage, BitmapImage)
+            ? SxExecuteRetHelper.CreateError("Simulator review image file not found.", Size.Empty)
+            : SxExecuteRetHelper.CreateSuccess(new Size(bitmapImage.Width, bitmapImage.Height));
     }
 
     public SxExecuteRet<Size> GetDefaultPixelSize() => SxExecuteRetHelper.CreateSuccess(new Size(3.45, 3.45));
 
+#pragma warning disable IDE0079
+#pragma warning disable IDISP015
+
     private BitmapImage CreateImage()
     {
-        var filePath = SimulatorImageFilePath ?? string.Empty;
+        if (SimulatorImageFilePath is not null)
+        {
+            return File.Exists(SimulatorImageFilePath)
+                ? BitmapHelper.OpenImage(SimulatorImageFilePath)
+                : BitmapImage;
+        }
 
-        return File.Exists(filePath)
-            ? BitmapHelper.OpenImage(filePath)
-            : BitmapImage.Random(Width, Height, 10);
+        return BitmapImage.Random(Width, Height, 10);
     }
+
+#pragma warning restore IDISP015
+#pragma warning restore IDE0079
 }

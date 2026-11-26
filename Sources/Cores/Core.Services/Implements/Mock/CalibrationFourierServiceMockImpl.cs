@@ -34,9 +34,9 @@ public sealed class CalibrationFourierServiceMockImpl : ICalibrationFourierServi
 #pragma warning disable IDE0079
 #pragma warning disable IDISP004
 
-        return SxExecuteRetHelper.CreateSuccess(File.Exists(filePath)
-            ? BitmapHelper.OpenImage(filePath)
-            : BitmapImage.Random(Convert.ToInt32(scanLength), Convert.ToInt32(scanLength), 10));
+        return File.Exists(filePath)
+            ? SxExecuteRetHelper.CreateSuccess(BitmapHelper.OpenImage(filePath))
+            : SxExecuteRetHelper.CreateError("Simulator fourier image file not found.", BitmapImage.Empty);
 
 #pragma warning restore IDISP004
 #pragma warning restore IDE0079

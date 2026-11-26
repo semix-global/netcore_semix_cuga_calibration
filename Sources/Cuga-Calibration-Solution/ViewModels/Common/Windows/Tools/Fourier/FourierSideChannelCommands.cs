@@ -146,8 +146,6 @@ public sealed partial class FourierSideChannelCommands(
         Guard.IsTrue(fourierPupilCameraAlignmentItem.ROI.ImageROI is { Width: > 0d, Height: > 0d });
         Guard.IsEqualTo(flexibleApertureItem.RodResults.Length, item.Rods.Length);
 
-        if (isHome) item.Reset();
-
         var shinyBFPosition = stageViewModel.MachineToBrightFieldPosition(Cache.Item.FindBFMachinePosition);
         var startCurrentShinyBFPosition = cibViewModel.GetCIBInformationPosition(
             StageCoordinateSystemEnum.Dark,
@@ -167,6 +165,8 @@ public sealed partial class FourierSideChannelCommands(
             {
                 try
                 {
+                    item.Reset();
+
                     fourierViewModel.Home(item.ChannelId);
 
                     Grab(0);
@@ -192,6 +192,7 @@ public sealed partial class FourierSideChannelCommands(
                     fourierViewModel.SetRods(
                         item.ChannelId,
                         [.. item.Rods.OrderBy(t => t.Index).Select(t => t.MotorAbsoluteValue)]);
+
                     Grab(1);
 
                     item.Review();
@@ -260,7 +261,8 @@ public sealed partial class FourierSideChannelCommands(
         bool isHome,
         bool isBlocker,
         Guid htmlLogUniqueId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool isMoveRods = false)
     {
         Guard.IsTrue(isHome || isBlocker, $"At least one of {nameof(isHome)} or {nameof(isBlocker)} must be true.");
 
@@ -314,12 +316,16 @@ public sealed partial class FourierSideChannelCommands(
                 {
                     foreach (var item in items) item.ResetCIB();
 
-                    foreach (var item in items)
+                    if (isMoveRods == false)
                     {
-                        fourierViewModel.Home(item.ChannelId);
+                        foreach (var item in items)
+                        {
+                            fourierViewModel.Home(item.ChannelId);
+                        }
                     }
 
                     await GrabAsync(0);
+
                     isSuccessHome = true;
                 }
                 finally
@@ -337,11 +343,14 @@ public sealed partial class FourierSideChannelCommands(
             {
                 try
                 {
-                    foreach (var item in items)
+                    if (isMoveRods == false)
                     {
-                        fourierViewModel.SetRods(
-                            item.ChannelId,
-                            [.. item.Rods.OrderBy(t => t.Index).Select(t => t.MotorAbsoluteValue)]);
+                        foreach (var item in items)
+                        {
+                            fourierViewModel.SetRods(
+                                item.ChannelId,
+                                [.. item.Rods.OrderBy(t => t.Index).Select(t => t.MotorAbsoluteValue)]);
+                        }
                     }
 
                     await GrabAsync(1);

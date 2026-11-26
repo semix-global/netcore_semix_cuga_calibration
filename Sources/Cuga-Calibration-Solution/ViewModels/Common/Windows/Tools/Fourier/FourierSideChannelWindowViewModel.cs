@@ -133,34 +133,49 @@ public sealed partial class FourierSideChannelWindowViewModel(
     }, isSilent, cancellationToken).ConfigureAwait(false);
 
     [RelayCommand(IncludeCancelCommand = true)]
-    private async Task<bool> Step1Async(bool isSilent, CancellationToken cancellationToken) => await InvokeAsync(1, async () => await FourierSideChannelCommands.InvokeCalibrateAsync(
-                                                                                                                                    Cache.Item,
-                                                                                                                                    true,
-                                                                                                                                    false,
-                                                                                                                                    HtmlLogUniqueId,
-                                                                                                                                    cancellationToken).ConfigureAwait(false)
-                                                                                                                                && await FourierSideChannelCommands.InvokeVerifyAsync(
-                                                                                                                                    [Cache.Item],
-                                                                                                                                    true,
-                                                                                                                                    false,
-                                                                                                                                    HtmlLogUniqueId,
-                                                                                                                                    cancellationToken).ConfigureAwait(false), isSilent, cancellationToken).ConfigureAwait(false);
+    private async Task<bool> Step1Async(bool isSilent, CancellationToken cancellationToken) => await InvokeAsync(1, async () =>
+    {
+        logger.LogHtmlInformation("Get Home Fourier Image", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
+
+        var isSuccessCalibrate = await FourierSideChannelCommands.InvokeCalibrateAsync(
+            Cache.Item,
+            true,
+            false,
+            HtmlLogUniqueId,
+            cancellationToken).ConfigureAwait(false);
+
+        logger.LogHtmlInformation("Get Home CIB Image", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
+        var isSuccessVerify = await FourierSideChannelCommands.InvokeVerifyAsync(
+            [Cache.Item],
+            true,
+            false,
+            HtmlLogUniqueId,
+            cancellationToken,
+            isMoveRods: true).ConfigureAwait(false);
+
+        return isSuccessCalibrate && isSuccessVerify;
+    }, isSilent, cancellationToken).ConfigureAwait(false);
 
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task<bool> Step2Async(bool isSilent, CancellationToken cancellationToken) => await InvokeAsync(2, async () =>
     {
-        var isSuccess = await FourierSideChannelCommands.InvokeCalibrateAsync(
-                            Cache.Item,
-                            false,
-                            true,
-                            HtmlLogUniqueId,
-                            cancellationToken).ConfigureAwait(false)
-                        && await FourierSideChannelCommands.InvokeVerifyAsync(
-                            [Cache.Item],
-                            false,
-                            true,
-                            HtmlLogUniqueId,
-                            cancellationToken).ConfigureAwait(false);
+        logger.LogHtmlInformation("Get Blocker Fourier Image", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
+
+        var isSuccessCalibrate = await FourierSideChannelCommands.InvokeCalibrateAsync(
+            Cache.Item,
+            false,
+            true,
+            HtmlLogUniqueId,
+            cancellationToken).ConfigureAwait(false);
+
+        logger.LogHtmlInformation("Get Blocker CIB Image", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
+        var isSuccessVerify = await FourierSideChannelCommands.InvokeVerifyAsync(
+            [Cache.Item],
+            false,
+            true,
+            HtmlLogUniqueId,
+            cancellationToken,
+            isMoveRods: true).ConfigureAwait(false);
 
         var isOk = Math.Abs(Cache.Item.ExtinctionRatio) <= Cache.FourierSideChannelSpecularBlockerCache.ExtinctionRatioThreshold;
         var htmlQuote = new HtmlQuote(new
@@ -171,12 +186,12 @@ public sealed partial class FourierSideChannelWindowViewModel(
             Cache.Item.ExtinctionRatio
         });
 
-        if (isSuccess && isOk)
+        if (isSuccessCalibrate && isSuccessVerify && isOk)
             logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, htmlQuote, HtmlLogUniqueId.LoggingHtml());
         else
             logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header3, htmlQuote, HtmlLogUniqueId.LoggingHtml());
 
-        return isSuccess && isOk;
+        return isSuccessCalibrate && isSuccessVerify && isOk;
     }, isSilent, cancellationToken).ConfigureAwait(false);
 
     [RelayCommand]
