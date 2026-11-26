@@ -68,21 +68,21 @@
                                         <TextBox Text="{Binding Step0CIBImageAverageValue, Mode=OneWay, StringFormat='0.###'}"
                                                  hc:TitleElement.Title="Step0 CIB Average: "
                                                  hc:TitleElement.TitlePlacement="Left"
-                                                 hc:TitleElement.TitleWidth="190"
+                                                 hc:TitleElement.TitleWidth="230"
                                                  IsReadOnly="True"
                                                  Background="{StaticResource SecondaryRegionBrush}"
                                                  Style="{StaticResource TextBoxExtend}" />
                                         <TextBox Text="{Binding Step1CIBImageAverageValue, Mode=OneWay, StringFormat='0.###'}"
                                                  hc:TitleElement.Title="Step1 CIB Average: "
                                                  hc:TitleElement.TitlePlacement="Left"
-                                                 hc:TitleElement.TitleWidth="190"
+                                                 hc:TitleElement.TitleWidth="230"
                                                  IsReadOnly="True"
                                                  Background="{StaticResource SecondaryRegionBrush}"
                                                  Style="{StaticResource TextBoxExtend}" />
                                         <TextBox Text="{Binding ExtinctionRatio, Mode=OneWay, StringFormat='0.########'}"
                                                  hc:TitleElement.Title="Extinction Ratio: "
                                                  hc:TitleElement.TitlePlacement="Left"
-                                                 hc:TitleElement.TitleWidth="190"
+                                                 hc:TitleElement.TitleWidth="230"
                                                  IsReadOnly="True"
                                                  Background="{StaticResource SecondaryRegionBrush}"
                                                  Style="{StaticResource TextBoxExtend}" />
@@ -145,7 +145,7 @@
                                 <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
                                     <ComboBox hc:TitleElement.Title="Simulator Directory: "
                                               hc:TitleElement.TitlePlacement="Left"
-                                              hc:TitleElement.TitleWidth="190"
+                                              hc:TitleElement.TitleWidth="230"
                                               Style="{StaticResource ComboBoxExtend}"
                                               SelectedItem="{Binding FourierSideChannelCommands.SimulatorDirectoryInformation}"
                                               ItemsSource="{Binding ApplicationCookie.SimulatorDirectoryInformations}" />
@@ -157,7 +157,7 @@
                                 <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
                                     <ComboBox hc:TitleElement.Title="Channel Id: "
                                               hc:TitleElement.TitlePlacement="Left"
-                                              hc:TitleElement.TitleWidth="190"
+                                              hc:TitleElement.TitleWidth="230"
                                               SelectedValue="{Binding Cache.ChannelId}"
                                               SelectedValuePath="Content"
                                               Style="{StaticResource ComboBoxExtend}">
@@ -166,7 +166,7 @@
                                     </ComboBox>
                                     <ComboBox hc:TitleElement.Title="Productivity Information: "
                                               hc:TitleElement.TitlePlacement="Left"
-                                              hc:TitleElement.TitleWidth="190"
+                                              hc:TitleElement.TitleWidth="230"
                                               ItemsSource="{Binding ApplicationCookie.OIOpticsMagTypeProductivityInformations}"
                                               Style="{StaticResource ComboBoxExtend}">
                                         <i:Interaction.Behaviors>
@@ -175,7 +175,7 @@
                                     </ComboBox>
                                     <ComboBox hc:TitleElement.Title="Microscope Lens: "
                                               hc:TitleElement.TitlePlacement="Left"
-                                              hc:TitleElement.TitleWidth="190"
+                                              hc:TitleElement.TitleWidth="230"
                                               Style="{StaticResource ComboBoxExtend}"
                                               ItemsSource="{Binding ApplicationCookie.MicroscopeLensInformations}">
                                         <i:Interaction.Behaviors>
@@ -184,7 +184,7 @@
                                     </ComboBox>
                                     <ComboBox hc:TitleElement.Title="Laser Light Information: "
                                               hc:TitleElement.TitlePlacement="Left"
-                                              hc:TitleElement.TitleWidth="190"
+                                              hc:TitleElement.TitleWidth="230"
                                               Style="{StaticResource ComboBoxExtend}"
                                               ItemsSource="{Binding ApplicationCookie.LaserLightInformations}">
                                         <i:Interaction.Behaviors>
@@ -200,13 +200,13 @@
                                     </Expander>
                                     <hc:NumericUpDown hc:TitleElement.Title="Scan Length(um): "
                                                       hc:TitleElement.TitlePlacement="Left"
-                                                      hc:TitleElement.TitleWidth="190"
+                                                      hc:TitleElement.TitleWidth="230"
                                                       Minimum="0.001"
                                                       Style="{StaticResource NumericUpDownExtend}"
                                                       Value="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.ScanLength}" />
                                     <ComboBox hc:TitleElement.Title="Cal Chip: "
                                               hc:TitleElement.TitlePlacement="Left"
-                                              hc:TitleElement.TitleWidth="190"
+                                              hc:TitleElement.TitleWidth="230"
                                               ItemsSource="{Binding Source={extensions:EnumBindingSource EnumType={x:Type stage:CalChipSiteModelEnum}}}"
                                               SelectedItem="{Binding Cache.FourierSideChannelSpecularBlockerCache.Item.CalChipSiteModelEnum}"
                                               Style="{StaticResource ComboBoxExtend}">
@@ -222,11 +222,11 @@
                                              hc:TitleElement.TitleWidth="230"
                                              Style="{StaticResource TextBoxExtend}" />
                                     <Button Content="Record Machine Position"
-                                            Command="{Binding RecordFindBFMachinePositionCommand}"
+                                            Command="{Binding GetFindBFMachinePositionCommand}"
                                             Style="{StaticResource ButtonDefault}" />
                                     <ComboBox hc:TitleElement.Title="Verify Laser Light: "
                                               hc:TitleElement.TitlePlacement="Left"
-                                              hc:TitleElement.TitleWidth="190"
+                                              hc:TitleElement.TitleWidth="230"
                                               Style="{StaticResource ComboBoxExtend}"
                                               ItemsSource="{Binding ApplicationCookie.LaserLightInformations}">
                                         <i:Interaction.Behaviors>
@@ -242,7 +242,7 @@
                                     </Expander>
                                     <ComboBox hc:TitleElement.Title="CIB PMT Id: "
                                               hc:TitleElement.TitlePlacement="Left"
-                                              hc:TitleElement.TitleWidth="190"
+                                              hc:TitleElement.TitleWidth="230"
                                               Style="{StaticResource ComboBoxExtend}"
                                               ItemsSource="{Binding ApplicationCookie.CIBInformationPMTIds}">
                                         <i:Interaction.Behaviors>
@@ -251,13 +251,13 @@
                                     </ComboBox>
                                     <hc:NumericUpDown hc:TitleElement.Title="Image Width(px): "
                                                       hc:TitleElement.TitlePlacement="Left"
-                                                      hc:TitleElement.TitleWidth="190"
+                                                      hc:TitleElement.TitleWidth="230"
                                                       Minimum="1"
                                                       Style="{StaticResource NumericUpDownExtend}"
                                                       Value="{Binding Cache.FourierSideChannelSpecularBlockerCache.VerifyImageWidth}" />
                                     <hc:NumericUpDown hc:TitleElement.Title="Extinction Ratio Threshold: "
                                                       hc:TitleElement.TitlePlacement="Left"
-                                                      hc:TitleElement.TitleWidth="190"
+                                                      hc:TitleElement.TitleWidth="230"
                                                       Minimum="0"
                                                       Increment="0.001"
                                                       Style="{StaticResource NumericUpDownExtend}"
@@ -285,21 +285,21 @@
                                             <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
                                                 <TextBox Text="{Binding FourierSideChannelCommands.AlignmentUserControlViewModel.AlignmentResult.Degrees, Mode=OneWay, StringFormat='0.##########'}"
                                                          hc:TitleElement.Title="Alignment Degrees(°): "
-                                                         hc:TitleElement.TitleWidth="190"
+                                                         hc:TitleElement.TitleWidth="230"
                                                          hc:TitleElement.TitlePlacement="Left"
                                                          IsReadOnly="True"
                                                          Background="{StaticResource SecondaryRegionBrush}"
                                                          Style="{StaticResource TextBoxExtend}" />
                                                 <TextBox Text="{Binding FourierSideChannelCommands.AlignmentUserControlViewModel.AlignmentResult.MarkPoint1, Mode=OneWay, Converter={StaticResource PointToStringConverter}}"
                                                          hc:TitleElement.Title="Mark Point1(um): "
-                                                         hc:TitleElement.TitleWidth="190"
+                                                         hc:TitleElement.TitleWidth="230"
                                                          hc:TitleElement.TitlePlacement="Left"
                                                          IsReadOnly="True"
                                                          Background="{StaticResource SecondaryRegionBrush}"
                                                          Style="{StaticResource TextBoxExtend}" />
                                                 <TextBox Text="{Binding FourierSideChannelCommands.AlignmentUserControlViewModel.AlignmentResult.MarkPoint2, Mode=OneWay, Converter={StaticResource PointToStringConverter}}"
                                                          hc:TitleElement.Title="Mark Point2(um): "
-                                                         hc:TitleElement.TitleWidth="190"
+                                                         hc:TitleElement.TitleWidth="230"
                                                          hc:TitleElement.TitlePlacement="Left"
                                                          IsReadOnly="True"
                                                          Background="{StaticResource SecondaryRegionBrush}"

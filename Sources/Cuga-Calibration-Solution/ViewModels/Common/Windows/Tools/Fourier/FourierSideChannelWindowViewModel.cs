@@ -17,6 +17,7 @@ using Net.Utilities.WPF.MVVM.Providers;
 using Net.Utilities.WPF.MVVM.ViewModels.Bases;
 using System.Globalization;
 using System.IO;
+using CommunityToolkit.Diagnostics;
 using Core.Models.Models.Fourier.PupilCameraAlignment;
 using Core.Models.Models.Fourier.SideChannelFlexibleAperture;
 using Core.Models.Models.Fourier.SideChannelSpecularBlocker;
@@ -27,6 +28,7 @@ namespace CugaCalibration.ViewModels.Common.Windows.Tools.Fourier;
 [IOCAppService(ServiceType = typeof(FourierSideChannelWindowViewModel), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton)]
 public sealed partial class FourierSideChannelWindowViewModel(
     StageViewModel stageViewModel,
+    MicroscopeViewModel microscopeViewModel,
     FourierViewModel fourierViewModel,
     CIBViewModel cibViewModel,
     ICacheProvider cacheProvider,
@@ -102,9 +104,22 @@ public sealed partial class FourierSideChannelWindowViewModel(
     }
 
     [RelayCommand]
-    private void RecordFindBFMachinePosition()
+    private void GetFindBFMachinePosition()
     {
-        Cache.FourierSideChannelSpecularBlockerCache.Item.FindBFMachinePosition = stageViewModel.GetMachineStagePosition();
+        try
+        {
+            Guard.IsEqualTo(Cache.FourierSideChannelSpecularBlockerCache.Item.MicroscopeLensInformation, microscopeViewModel.GetCurrentMicroscopeLensInformation());
+
+            Cache.FourierSideChannelSpecularBlockerCache.Item.FindBFMachinePosition = stageViewModel.GetMachineStagePosition();
+        }
+        catch (Exception ex)
+        {
+            dialogWindowProvider.ShowDialog($"""
+                                             {Name}: Record FindBFMachinePosition Failed
+                                             {ex.Message}
+                                             """, DialogButtonsEnum.OK, DialogIconEnum.Warning);
+            logger.LogWarning(ex, "{Name}: Record FindBFMachinePosition Failed", Name);
+        }
     }
 
     [RelayCommand(IncludeCancelCommand = true)]

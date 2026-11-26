@@ -32,6 +32,8 @@ public sealed partial class FourierSideChannelCommands(
     AfViewModel afViewModel,
     MicroscopeViewModel microscopeViewModel,
     CIBViewModel cibViewModel,
+    OpticsViewModel opticsViewModel,
+    LaserViewModel laserViewModel,
     FourierViewModel fourierViewModel,
     IDialogWindowProvider dialogWindowProvider,
     CalibrationSetting calibrationSetting,
@@ -82,6 +84,10 @@ public sealed partial class FourierSideChannelCommands(
             else AlignmentUserControlViewModel.IsDarkFieldAlignment = false;
 
             await AlignmentUserControlViewModel.AlignmentAsync(cancellationToken).ConfigureAwait(false);
+
+            laserViewModel.ToggleOpticsMagType(Cache.ProductivityInformation);
+            opticsViewModel.SetOpticsConfiguration(Cache.Item.OpticsConfiguration);
+            await microscopeViewModel.SwitchMicroscopeLensInformationNotAutoFocusAsync(Cache.Item.MicroscopeLensInformation, isMoveToMicroscopeCenter: false, cancellationToken: cancellationToken);
 
             stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(
                 Cache.Item.FindBFMachinePosition != Point.Origin
