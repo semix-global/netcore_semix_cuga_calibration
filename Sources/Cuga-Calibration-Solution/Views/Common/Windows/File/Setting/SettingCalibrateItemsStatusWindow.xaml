@@ -1,16 +1,15 @@
-﻿<hc:Window x:Class="CugaCalibration.Views.Common.Windows.File.Setting.SettingWindow"
+<hc:Window x:Class="CugaCalibration.Views.Common.Windows.File.Setting.SettingCalibrateItemsStatusWindow"
            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-           xmlns:children="clr-namespace:CugaCalibration.Views.Common.Windows.File.Setting.Children"
            xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
            xmlns:hc="https://handyorg.github.io/handycontrol"
            xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
            xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
            xmlns:viewModels="clr-namespace:CugaCalibration.ViewModels.Common.Windows.File.Setting"
-           xmlns:attachedHelper="clr-namespace:Net.Utilities.WPF.HandyControl.AttachedHelper;assembly=Net.Utilities.WPF.HandyControl"
+           xmlns:cookiesUi="clr-namespace:Core.Models.Models.Common.Cookies.UI;assembly=Core.Models"
            Width="1500"
            Height="900"
-           d:DataContext="{d:DesignInstance Type=viewModels:SettingWindowViewModel}"
+           d:DataContext="{d:DesignInstance Type=viewModels:SettingCalibrateItemsStatusViewModel}"
            BorderBrush="{StaticResource PrimaryBrush}"
            BorderThickness="2"
            ResizeMode="NoResize"
@@ -19,15 +18,6 @@
            WindowStyle="None"
            mc:Ignorable="d">
     <Grid>
-        <attachedHelper:LoadingHelper.IsShow>
-            <Binding Path="IsTabControlEnabled" Converter="{StaticResource Boolean2BooleanReConverter}" />
-        </attachedHelper:LoadingHelper.IsShow>
-        <Grid.Resources>
-            <Style BasedOn="{StaticResource BorderRegion}" TargetType="Border">
-                <Setter Property="CornerRadius" Value="0" />
-                <Setter Property="BorderThickness" Value="0" />
-            </Style>
-        </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -42,7 +32,7 @@
                         <i:CallMethodAction MethodName="DragMove" TargetObject="{Binding RelativeSource={RelativeSource AncestorType=Window}}" />
                     </i:EventTrigger>
                 </i:Interaction.Triggers>
-                <TextBlock Text="Setting"
+                <TextBlock Text="Configure Calibration Status"
                            HorizontalAlignment="Center"
                            FontSize="13"
                            FontWeight="Bold"
@@ -75,31 +65,15 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TabControl IsEnabled="{Binding IsTabControlEnabled}">
+                <cookiesUi:CalibrationTreeView Margin="5"
+                                               CheckBoxStyle="{StaticResource CheckBoxBaseStyle}"
+                                               ItemsSource="{Binding CalibrationCategories}">
                     <i:Interaction.Triggers>
-                        <i:EventTrigger EventName="SelectionChanged">
-                            <i:InvokeCommandAction Command="{Binding HandleTabSelectionChangedCommand}" PassEventArgsToCommand="True" />
+                        <i:EventTrigger EventName="Loaded">
+                            <i:InvokeCommandAction Command="{Binding LoadedCommand}" />
                         </i:EventTrigger>
                     </i:Interaction.Triggers>
-                    <TabItem Header="Common">
-                        <children:SettingCommonUserControl DataContext="{Binding .}" />
-                    </TabItem>
-                    <TabItem Header="Template">
-                        <children:SettingTemplateMatchUserControl DataContext="{Binding .}" />
-                    </TabItem>
-                    <TabItem Header="Configure One-Click Disable">
-                        <children:SettingDisableCalibrateConfigUserControl DataContext="{Binding SettingDisableCalibrationConfigViewModel}" IsEnabled="{Binding DataContext.IsDisableConfigEnabled, RelativeSource={RelativeSource AncestorType=Window}}" />
-                    </TabItem>
-                    <TabItem Header="Configure Calibration Status">
-                        <children:SettingCalibrateItemsStatusUserControl DataContext="{Binding SettingCalibrateItemsStatusViewModel}" />
-                    </TabItem>
-                    <TabItem Header="Required Calibrations">
-                        <children:SettingRequiredCalibrationUserControl DataContext="{Binding SettingRequiredCalibrationViewModel}" />
-                    </TabItem>
-                    <TabItem Header="Relation Calibrations">
-                        <children:SettingRelationCalibrationUserControl DataContext="{Binding SettingRelationCalibrationViewModel}" />
-                    </TabItem>
-                </TabControl>
+                </cookiesUi:CalibrationTreeView>
                 <hc:SimplePanel Grid.Row="1" Margin="0,10">
                     <Button Content="Restore"
                             Command="{Binding RestoreCommand}"

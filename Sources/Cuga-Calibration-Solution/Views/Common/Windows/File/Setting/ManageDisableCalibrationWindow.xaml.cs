@@ -1,4 +1,4 @@
-namespace CugaCalibration.Views.Common.Windows.File.Setting.Children;
+namespace CugaCalibration.Views.Common.Windows.File.Setting;
 
 public partial class ManageDisableCalibrationWindow
 {

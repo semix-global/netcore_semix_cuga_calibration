@@ -42,6 +42,4 @@ public sealed record ApplicationSetting : BaseApplicationSetting, ICacheConfigur
     public string AlgorithmLogDirectory { get; init; } = string.Empty;
 
     #endregion
-
-    public int AlgorithmLogLevel { get; init; } = 2;
 }

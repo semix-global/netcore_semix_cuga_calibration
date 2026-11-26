@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Core.Models.Enums.HardwareType;
 using Core.Models.Models.Common.Pattern;
 using Net.Utilities.Calibration;
 using Net.Utilities.Mapper.Interfaces;
@@ -14,6 +15,12 @@ public sealed partial class SettingCommonParam : ObservableObject, IAdaptIn<Sett
     [ObservableProperty]
     public partial LogLevelEnum MinLogLevelEnum { get; set; } = LogLevelEnum.Info;
 
+    /// <summary>
+    /// AlgoCv 日志等级
+    /// </summary>
+    [ObservableProperty]
+    public partial LogLevelEnum AlgorithmLogLevelEnum { get; set; } = LogLevelEnum.Info;
+
     [ObservableProperty]
     public partial MicroscopeLensInformation LowMicroscopeLensInformation { get; set; } = MicroscopeLensInformation.Default;
 
@@ -28,6 +35,15 @@ public sealed partial class SettingCommonParam : ObservableObject, IAdaptIn<Sett
 
     [ObservableProperty]
     public partial double MeasurePowerMeasurementMinValue { get; set; } = 0.1d;
+
+    /// <summary>
+    /// 对准阈值(um)
+    /// </summary>
+    [ObservableProperty]
+    public partial double AlignmentThreshold { get; set; } = 1.466;
+
+    [ObservableProperty]
+    public partial AFCurrentLevelEnum AFCurrentLevelEnum { get; set; } = AFCurrentLevelEnum.Mid;
 
     /// <summary>
     /// 全局默认算法引擎类型（显示域算子未显式指定引擎时的兜底选择，新校准项的初始值来源）
@@ -46,11 +62,14 @@ public sealed partial class SettingCommonParam : ObservableObject, IAdaptIn<Sett
     public SettingCommonParam AdaptIn(SettingCommonParam obj)
     {
         MinLogLevelEnum = obj.MinLogLevelEnum;
+        AlgorithmLogLevelEnum = obj.AlgorithmLogLevelEnum;
         LowMicroscopeLensInformation = obj.LowMicroscopeLensInformation.Clone();
         HighMicroscopeLensInformation = obj.HighMicroscopeLensInformation.Clone();
         MainLaserLightInformation = obj.MainLaserLightInformation.Clone();
         MainCIBInformation = obj.MainCIBInformation.Clone();
         MeasurePowerMeasurementMinValue = obj.MeasurePowerMeasurementMinValue;
+        AlignmentThreshold = obj.AlignmentThreshold;
+        AFCurrentLevelEnum = obj.AFCurrentLevelEnum;
         AlgorithmEngineTypeEnum = obj.AlgorithmEngineTypeEnum;
 
         return this;

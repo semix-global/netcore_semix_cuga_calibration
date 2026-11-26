@@ -1,10 +1,10 @@
 using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Core.Algorithm.Interfaces;
 using Core.Models;
 using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Setting;
-using Core.Services.Interfaces;
 using Core.Utilities.WPF.Entities;
 using CugaCalibration.Core.Services.Interfaces;
 using CugaCalibration.ViewModels.Common;
@@ -42,7 +42,7 @@ public sealed partial class LoadingWindowViewModel(
     ILogger<LoadingWindowViewModel> logger,
     IDialogWindowProvider dialogWindowProvider,
     ISynchronizationContextProvider contextProvider,
-    ICalibrationAlgorithmService calibrationAlgorithmService,
+    IAlgorithmEngines algorithmEngines,
     CalibrationSetting calibrationSetting,
     ApplicationCookie applicationCookie,
     IOptions<ApplicationSetting> options,
@@ -100,7 +100,7 @@ public sealed partial class LoadingWindowViewModel(
                 await LoadCalibrationCacheAsync();
                 Message = "Loading Calibration Cache OK!!!";
 
-                InitialEngines();
+                algorithmEngines.InitialAlgorithmEngine(options.Value.AlgorithmLogDirectory, calibrationSetting.SettingCommonParam.AlgorithmLogLevelEnum);
 
                 contextProvider.Send(() => CloseView(true));
 
@@ -169,11 +169,6 @@ public sealed partial class LoadingWindowViewModel(
 
             if (calibrationRelationService.RefreshRelationConfigCookies(out var message) == false)
                 logger.LogError("Refresh Relation Config Cookies Failed: {Message}", message);
-        }
-
-        void InitialEngines()
-        {
-            calibrationAlgorithmService.InitialAlgorithmEngine();
         }
     }
 

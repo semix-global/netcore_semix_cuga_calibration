@@ -5,8 +5,6 @@ namespace Core.Services.Interfaces;
 
 public partial interface ICalibrationAlgorithmService
 {
-    void InitialAlgorithmEngine();
-
     #region 清晰度
 
     /// <summary>

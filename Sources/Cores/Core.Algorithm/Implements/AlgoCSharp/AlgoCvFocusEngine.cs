@@ -30,7 +30,8 @@ public sealed class AlgoCvFocusEngine(ILogger<AlgoCvFocusEngine> logger) : IFocu
         try
         {
             using var algoImage = image.ToAlgoCVImage();
-            var quality = FocusEngine.EvaluateFocus(algoImage, algoCvParams.Mode.ToAlgoCvFocusMode());
+            using var bgrImage = ImageProc.BgraToBgr(algoImage);
+            var quality = FocusEngine.EvaluateFocus(bgrImage, algoCvParams.Mode.ToAlgoCvFocusMode());
 
             return AlgorithmResultRet.CreateSuccess(quality);
         }
