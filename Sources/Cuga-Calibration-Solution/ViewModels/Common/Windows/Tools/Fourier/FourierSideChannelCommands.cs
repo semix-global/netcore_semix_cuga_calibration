@@ -146,16 +146,16 @@ public sealed partial class FourierSideChannelCommands(
         Guard.IsTrue(fourierPupilCameraAlignmentItem.ROI.ImageROI is { Width: > 0d, Height: > 0d });
         Guard.IsEqualTo(flexibleApertureItem.RodResults.Length, item.Rods.Length);
 
-        var shinyBFPosition = stageViewModel.MachineToBrightFieldPosition(Cache.Item.FindBFMachinePosition);
-        var startCurrentShinyBFPosition = cibViewModel.GetCIBInformationPosition(
+        var bfPosition = stageViewModel.MachineToBrightFieldPosition(Cache.Item.FindBFMachinePosition);
+        var startCurrentBFPosition = cibViewModel.GetCIBInformationPosition(
             StageCoordinateSystemEnum.Dark,
             Cache.ProductivityInformation,
             calibrationSetting.SettingCommonParam.MainCIBInformation,
-            shinyBFPosition,
+            bfPosition,
             Cache.Item.MicroscopeLensInformation);
 
         stageViewModel.SetAbsoluteStageTheta(0d);
-        stageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(startCurrentShinyBFPosition, Cache.Item.CalChipSiteModelEnum);
+        stageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(startCurrentBFPosition, Cache.Item.CalChipSiteModelEnum);
         afViewModel.ToggleDarkFieldEnable(true);
 
         try
@@ -211,7 +211,7 @@ public sealed partial class FourierSideChannelCommands(
         finally
         {
             stageViewModel.SetAbsoluteStageTheta(0d);
-            stageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentShinyBFPosition, Cache.Item.CalChipSiteModelEnum);
+            stageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentBFPosition, Cache.Item.CalChipSiteModelEnum);
         }
 
         void Grab(int stepIndex)
@@ -223,7 +223,7 @@ public sealed partial class FourierSideChannelCommands(
 
             using var bitmapImage = fourierViewModel.GetImage(
                 Cache.ProductivityInformation,
-                shinyBFPosition,
+                bfPosition,
                 Cache.Item.ScanLength,
                 item.ChannelId,
                 (false, Cache.Item.LaserLightInformation),
@@ -292,17 +292,17 @@ public sealed partial class FourierSideChannelCommands(
         }), htmlLogUniqueId.LoggingHtml());
 
         await microscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken);
-        var shinyBFPosition = stageViewModel.MachineToBrightFieldPosition(Cache.Item.FindBFMachinePosition);
-        var startCurrentShinyBFPosition = cibViewModel.GetCIBInformationPosition(
+        var bfPosition = stageViewModel.MachineToBrightFieldPosition(Cache.Item.FindBFMachinePosition);
+        var startCurrentBFPosition = cibViewModel.GetCIBInformationPosition(
             StageCoordinateSystemEnum.Dark,
             Cache.ProductivityInformation,
             applicationCookie.CIBInformations.Single(t =>
                 t.PMTId == Cache.VerifyCIBPMTId && t.ChannelId == calibrationSetting.SettingCommonParam.MainCIBInformation.ChannelId),
-            shinyBFPosition,
+            bfPosition,
             Cache.Item.MicroscopeLensInformation);
 
         stageViewModel.SetAbsoluteStageTheta(0d);
-        stageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(startCurrentShinyBFPosition, Cache.Item.CalChipSiteModelEnum);
+        stageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(startCurrentBFPosition, Cache.Item.CalChipSiteModelEnum);
         afViewModel.ToggleDarkFieldEnable(true);
 
         Logger.LogHtmlInformation("Action", HtmlHeaderLevelEnum.Header4, htmlLogUniqueId.LoggingHtml());
@@ -391,7 +391,7 @@ public sealed partial class FourierSideChannelCommands(
                 var darkFieldImages = await cibViewModel.GetPMTImagesAsync(
                     Cache.ProductivityInformation,
                     StageCoordinateSystemEnum.Dark,
-                    shinyBFPosition,
+                    bfPosition,
                     Cache.VerifyImageWidth,
                     cibInformations,
                     (false, Cache.Item.CalChipSiteModelEnum),
@@ -452,7 +452,7 @@ public sealed partial class FourierSideChannelCommands(
         finally
         {
             stageViewModel.SetAbsoluteStageTheta(0d);
-            stageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentShinyBFPosition, Cache.Item.CalChipSiteModelEnum);
+            stageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentBFPosition, Cache.Item.CalChipSiteModelEnum);
         }
     }
 
