@@ -68,18 +68,6 @@ public sealed partial class V0FourierCenterChannelWindowViewModel(
     [ObservableProperty]
     public partial MicroscopeCalChipDTO MicroscopeCalChip { get; set; } = new();
 
-    [ObservableProperty]
-    public partial KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>[] YRodItems { get; set; } = [];
-
-    [ObservableProperty]
-    public partial V0FourierCenterChannelFlexibleApertureDTOItem? SelectedYRodItem { get; set; } = null;
-
-    [ObservableProperty]
-    public partial KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>[] XPushItems { get; set; } = [];
-
-    [ObservableProperty]
-    public partial V0FourierCenterChannelFlexibleApertureDTOItem? SelectedXPushItem { get; set; } = null;
-
     [RelayCommand]
     private async Task LoadedAsync()
     {
@@ -96,25 +84,14 @@ public sealed partial class V0FourierCenterChannelWindowViewModel(
             V0FourierCenterChannelCommands.Logger = logger;
             V0FourierCenterChannelCommands.ImageFileDirectory = ImageFileDirectory;
             V0FourierCenterChannelCommands.FourierPupilCameraAlignment = FourierPupilCameraAlignment;
+            V0FourierCenterChannelCommands.V0FourierCenterChannelFlexibleAperture = V0FourierCenterChannelFlexibleAperture;
             V0FourierCenterChannelCommands.MicroscopeCalChip = MicroscopeCalChip;
             V0FourierCenterChannelCommands.Cache = Cache.V0FourierCenterChannelSpecularBlockerCache;
 
-            YRodItems =
-            [
-                new KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>("None", null),
-                .. V0FourierCenterChannelFlexibleAperture.YRodItems.Select(t => new KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>(
-                    $"{t.AngleMotorAbsoluteValue:0.###}° {t.Step0ROI.ImageROI.Height:0.###}px", t))
-            ];
-            SelectedYRodItem = null;
-            XPushItems =
-            [
-                new KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>("None", null),
-                new KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>($"{V0FourierCenterChannelFlexibleAperture.XPushItem.Step0ROI.ImageROI.Width:0.###}px", V0FourierCenterChannelFlexibleAperture.XPushItem)
-            ];
-            SelectedXPushItem = null;
+            V0FourierCenterChannelCommands.Initialize();
 
-            Cache.Item.Review();
-            Cache.Item.ReviewCIB();
+            Cache.V0FourierCenterChannelSpecularBlocker.Channel3Item.Review();
+            Cache.V0FourierCenterChannelSpecularBlocker.Channel3Item.ReviewCIB();
         }).ConfigureAwait(true);
     }
 
@@ -125,7 +102,6 @@ public sealed partial class V0FourierCenterChannelWindowViewModel(
         {
             Guard.IsEqualTo(Cache.V0FourierCenterChannelSpecularBlockerCache.Item.MicroscopeLensInformation, microscopeViewModel.GetCurrentMicroscopeLensInformation());
 
-            stageViewModel.SetAbsoluteStageTheta(0d);
             Cache.V0FourierCenterChannelSpecularBlockerCache.Item.FindBFMachinePosition = stageViewModel.GetMachineStagePosition();
         }
         catch (Exception ex)
@@ -155,8 +131,6 @@ public sealed partial class V0FourierCenterChannelWindowViewModel(
 
         var isSuccessCalibrate = await V0FourierCenterChannelCommands.InvokeCalibrateAsync(
             Cache.Item,
-            SelectedXPushItem,
-            SelectedYRodItem,
             true,
             false,
             HtmlLogUniqueId,
@@ -164,7 +138,7 @@ public sealed partial class V0FourierCenterChannelWindowViewModel(
 
         logger.LogHtmlInformation("Get Home CIB Image", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
         var isSuccessVerify = await V0FourierCenterChannelCommands.InvokeVerifyAsync(
-            Cache.Item,
+            [Cache.Item],
             true,
             false,
             HtmlLogUniqueId,
@@ -181,8 +155,6 @@ public sealed partial class V0FourierCenterChannelWindowViewModel(
 
         var isSuccessCalibrate = await V0FourierCenterChannelCommands.InvokeCalibrateAsync(
             Cache.Item,
-            SelectedXPushItem,
-            SelectedYRodItem,
             false,
             true,
             HtmlLogUniqueId,
@@ -190,7 +162,7 @@ public sealed partial class V0FourierCenterChannelWindowViewModel(
 
         logger.LogHtmlInformation("Get Blocker CIB Image", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
         var isSuccessVerify = await V0FourierCenterChannelCommands.InvokeVerifyAsync(
-            Cache.Item,
+            [Cache.Item],
             false,
             true,
             HtmlLogUniqueId,

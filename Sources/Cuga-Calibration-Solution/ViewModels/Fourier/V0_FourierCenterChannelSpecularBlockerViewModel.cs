@@ -51,18 +51,6 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel(V0Fou
     [ObservableProperty]
     public partial IReadOnlyList<ProductivityInformationStatus> CalibratingStatuses { get; set; } = [];
 
-    [ObservableProperty]
-    public partial KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>[] YRodItems { get; set; } = [];
-
-    [ObservableProperty]
-    public partial V0FourierCenterChannelFlexibleApertureDTOItem? SelectedYRodItem { get; set; } = null;
-
-    [ObservableProperty]
-    public partial KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>[] XPushItems { get; set; } = [];
-
-    [ObservableProperty]
-    public partial V0FourierCenterChannelFlexibleApertureDTOItem? SelectedXPushItem { get; set; } = null;
-
     #endregion Calibrate
 
     [ObservableProperty]
@@ -105,17 +93,6 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel(V0Fou
         FourierPupilCameraAlignment = ApplicationCookieService.GetCalibration<FourierPupilCameraAlignmentDTO>(cancellationToken);
         FourierCenterChannelFlexibleAperture = ApplicationCookieService.GetCalibration<V0FourierCenterChannelFlexibleApertureDTO>(cancellationToken);
         MicroscopeCalChip = ApplicationCookieService.GetCalibration<MicroscopeCalChipDTO>(cancellationToken);
-        YRodItems =
-        [
-            new KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>("None", null),
-            .. FourierCenterChannelFlexibleAperture.YRodItems.Select(t => new KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>(
-                $"{t.AngleMotorAbsoluteValue:0.###}° {t.Step0ROI.ImageROI.Height:0.###}px", t))
-        ];
-        XPushItems =
-        [
-            new KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>("None", null),
-            new KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>($"{FourierCenterChannelFlexibleAperture.XPushItem.Step0ROI.ImageROI.Width:0.###}px", FourierCenterChannelFlexibleAperture.XPushItem)
-        ];
 
         Cache = ApplicationCookieService.GetCache<V0FourierCenterChannelSpecularBlockerCache>(cancellationToken);
         Calibrations = ApplicationCookieService.GetCalibrations<V0FourierCenterChannelSpecularBlockerDTO>(cancellationToken);
@@ -123,8 +100,11 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel(V0Fou
         V0FourierCenterChannelCommands.Logger = Logger;
         V0FourierCenterChannelCommands.ImageFileDirectory = ImageFileDirectory;
         V0FourierCenterChannelCommands.FourierPupilCameraAlignment = FourierPupilCameraAlignment;
+        V0FourierCenterChannelCommands.V0FourierCenterChannelFlexibleAperture = FourierCenterChannelFlexibleAperture;
         V0FourierCenterChannelCommands.MicroscopeCalChip = MicroscopeCalChip;
         V0FourierCenterChannelCommands.Cache = Cache;
+
+        V0FourierCenterChannelCommands.Initialize();
 
         UpdateEntryStatus(Unsafe.As<CalibrationDTOBase[]>(Calibrations), cancellationToken);
 
@@ -329,13 +309,8 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel(V0Fou
     [RelayCommand(IncludeCancelCommand = true)]
     private Task<bool> Step3Async(CancellationToken cancellationToken) => InvokeCalibrateAsync(async () =>
     {
-        if (IsDevelopment) V0FourierCenterChannelCommands.SimulatorDirectoryInformation = SimulatorDirectoryInformation;
-        V0FourierCenterChannelCommands.ImageFileDirectory = ImageFileDirectory;
-
         var isSuccess = await V0FourierCenterChannelCommands.InvokeCalibrateAsync(
             CalibratingItem.Channel3Item,
-            SelectedXPushItem,
-            SelectedYRodItem,
             true,
             true,
             HtmlLogUniqueId,
@@ -377,11 +352,8 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel(V0Fou
                 selectedReviewItem.IsVerified = false;
                 if (selectedReviewItem.IsCalibrated)
                 {
-                    if (IsDevelopment) V0FourierCenterChannelCommands.SimulatorDirectoryInformation = SimulatorDirectoryInformation;
-                    V0FourierCenterChannelCommands.ImageFileDirectory = ImageFileDirectory;
-
                     var isSuccess = await V0FourierCenterChannelCommands.InvokeVerifyAsync(
-                        selectedReviewItem.Channel3Item,
+                        [selectedReviewItem.Channel3Item],
                         true,
                         true,
                         HtmlLogUniqueId,
