@@ -1,14 +1,14 @@
-﻿<UserControl x:Class="CugaCalibration.Views.AOD.Uniformity.Children.Step6View"
+<UserControl x:Class="CugaCalibration.Views.AOD.Uniformity.Children.Step6View"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:viewModels="clr-namespace:CugaCalibration.ViewModels.AOD"
              xmlns:hc="https://handyorg.github.io/handycontrol"
-             xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
-             xmlns:behaviors="clr-namespace:Net.Utilities.WPF.Behaviors.ItemsControlBehaviors;assembly=Net.Utilities.WPF.Behaviors"
-             xmlns:collections="clr-namespace:System.Collections;assembly=mscorlib"
-             xmlns:v2="clr-namespace:Net.Utilities.ScottPlot.WPF.V2;assembly=Net.Utilities.ScottPlot.WPF.V2"
+             xmlns:models="clr-namespace:Net.Utilities.Models;assembly=Net.Utilities.Models"
+             xmlns:status="clr-namespace:Core.Models.Models.Common.Status;assembly=Core.Models"
+             xmlns:behaviors="clr-namespace:Core.Models.Models.Common.Status.Behaviors;assembly=Core.Models"
              d:DataContext="{d:DesignInstance Type=viewModels:AODUniformityViewModel}"
              d:DesignWidth="1920"
              d:DesignHeight="1080"
@@ -32,111 +32,10 @@
                 <hc:Shield Subject="Productivity: "
                            Status="{Binding Cache.ProductivityInformation}"
                            Color="{StaticResource SuccessBrush}" />
-                <hc:Shield Subject="Laser Light: "
-                           Status="{Binding Cache.LaserLightInformation}"
-                           Color="{StaticResource SuccessBrush}" />
-                <hc:Shield Subject="Microscope: "
-                           Status="{Binding Cache.Item.MicroscopeLensInformation}"
-                           Color="{StaticResource SuccessBrush}" />
-                <hc:Shield Subject="Haze BF Machine Position(um): "
-                           Status="{Binding Cache.Item.HazeFindBFMachinePosition, Converter={StaticResource PointToStringConverter}}"
-                           Color="{StaticResource SuccessBrush}" />
             </hc:UniformSpacingPanel>
             <Border Grid.Row="2" Style="{StaticResource BorderRegion}">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
-                        <StackPanel>
-                            <TextBlock Text="Param"
-                                       HorizontalAlignment="Center"
-                                       FontSize="13"
-                                       FontWeight="Bold"
-                                       Style="{StaticResource TextBlockDefaultInfo}" />
-                        </StackPanel>
-                        <hc:NumericUpDown hc:TitleElement.Title="Image Skip Cout: "
-                                          hc:TitleElement.TitlePlacement="Left"
-                                          hc:TitleElement.TitleWidth="200"
-                                          Minimum="0"
-                                          Style="{StaticResource NumericUpDownExtend}"
-                                          Value="{Binding Cache.Item.ImageHorizontalProjectsSkipCout}" />
-                        <hc:NumericUpDown hc:TitleElement.Title="Image Skip Last Cout: "
-                                          hc:TitleElement.TitlePlacement="Left"
-                                          hc:TitleElement.TitleWidth="200"
-                                          Minimum="0"
-                                          Style="{StaticResource NumericUpDownExtend}"
-                                          Value="{Binding Cache.Item.ImageHorizontalProjectsSkipLastCout}" />
-                        <hc:NumericUpDown hc:TitleElement.Title="Window Limit Rate: "
-                                          hc:TitleElement.TitlePlacement="Left"
-                                          hc:TitleElement.TitleWidth="200"
-                                          Minimum="0"
-                                          Style="{StaticResource NumericUpDownExtend}"
-                                          Value="{Binding Cache.Item.WindowLimitRate}" />
-                        <hc:NumericUpDown hc:TitleElement.Title="Window Interval(Coefficient): "
-                                          hc:TitleElement.TitlePlacement="Left"
-                                          hc:TitleElement.TitleWidth="200"
-                                          Minimum="0"
-                                          Style="{StaticResource NumericUpDownExtend}"
-                                          Value="{Binding Cache.Item.WindowInterval}" />
-                        <hc:NumericUpDown hc:TitleElement.Title="Wait Time(s): "
-                                          hc:TitleElement.TitlePlacement="Left"
-                                          hc:TitleElement.TitleWidth="200"
-                                          Minimum="0"
-                                          Style="{StaticResource NumericUpDownExtend}"
-                                          Value="{Binding Cache.Item.WaitTime}" />
-                        <hc:NumericUpDown hc:TitleElement.Title="Calibrating Times: "
-                                          hc:TitleElement.TitlePlacement="Left"
-                                          hc:TitleElement.TitleWidth="200"
-                                          Minimum="1"
-                                          Style="{StaticResource NumericUpDownExtend}"
-                                          Value="{Binding Cache.CalibratingRetryTimes}" />
-                        <hc:NumericUpDown hc:TitleElement.Title="Calibrating Rate Threshold: "
-                                          hc:TitleElement.TitleWidth="200"
-                                          hc:TitleElement.TitlePlacement="Left"
-                                          Minimum="0"
-                                          Maximum="1"
-                                          Style="{StaticResource NumericUpDownExtend}"
-                                          Value="{Binding Cache.CalibrateThreshold}" />
-                        <TextBox Text="{Binding Cache.CalibrateThresholdMin, Mode=OneWay, StringFormat='0.###'}"
-                                 hc:TitleElement.Title="Calibrating Rate Threshold Min: "
-                                 hc:TitleElement.TitleWidth="200"
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
-                        <TextBox Text="{Binding Cache.CalibrateThresholdMax, Mode=OneWay, StringFormat='0.###'}"
-                                 hc:TitleElement.Title="Calibrating Rate Threshold Max: "
-                                 hc:TitleElement.TitleWidth="200"
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
-                        <StackPanel>
-                            <TextBlock Text="Result"
-                                       HorizontalAlignment="Center"
-                                       FontSize="13"
-                                       FontWeight="Bold"
-                                       Style="{StaticResource TextBlockDefaultSuccess}" />
-                        </StackPanel>
-                        <TextBox Text="{Binding CalibratingItem.IsReverse, Mode=OneWay}"
-                                 hc:TitleElement.Title="Is Reverse: "
-                                 hc:TitleElement.TitleWidth="200"
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
-                        <TextBox Text="{Binding CalibratingItem.Item.WindowLimitMin, Mode=OneWay, StringFormat='0.###'}"
-                                 hc:TitleElement.Title="Window Limit Min(Coefficient): "
-                                 hc:TitleElement.TitleWidth="200"
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
-                        <TextBox Text="{Binding CalibratingItem.Item.WindowLimitMax, Mode=OneWay, StringFormat='0.###'}"
-                                 hc:TitleElement.Title="Window Limit Max(Coefficient): "
-                                 hc:TitleElement.TitleWidth="200"
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
+                    <hc:UniformSpacingPanel Orientation="Vertical" Spacing="3">
                         <hc:UniformSpacingPanel HorizontalAlignment="Left"
                                                 VerticalAlignment="Top"
                                                 Spacing="10">
@@ -154,49 +53,53 @@
             </Border>
         </Grid>
         <GridSplitter Grid.Column="1" Width="5" />
-        <GroupBox Grid.Column="2" Header="History">
-            <TabControl>
-                <TabItem Header="Plots">
-                    <Border Margin="5" Style="{StaticResource BorderRegion}">
-                        <v2:PlotControl DataSource="{Binding CalibratingItem.PlotDataSource}" />
-                    </Border>
-                </TabItem>
-                <TabItem Header="Plots by Channel">
-                    <TabControl Margin="5" ItemsSource="{Binding CalibratingItem.PlotDataSources}">
-                        <i:Interaction.Behaviors>
-                            <behaviors:SelectorAutoSelectFirstBehavior />
-                        </i:Interaction.Behaviors>
-                        <TabControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type collections:IDictionaryEnumerator}">
-                                <TextBlock Text="{Binding Key, StringFormat='Channel Id: {0}'}"
-                                           Padding="5,2"
-                                           Style="{StaticResource TextBlockDefaultBold}" />
-                            </DataTemplate>
-                        </TabControl.ItemTemplate>
-                        <TabControl.ContentTemplate>
-                            <DataTemplate DataType="{x:Type collections:IDictionaryEnumerator}">
-                                <Border Margin="5" Style="{StaticResource BorderRegion}">
-                                    <v2:PlotControl DataSource="{Binding Value, Mode=OneWay}" />
-                                </Border>
-                            </DataTemplate>
-                        </TabControl.ContentTemplate>
-                    </TabControl>
-                </TabItem>
-                <TabItem Header="Status">
-                    <DataGrid Margin="5"
-                              hc:DataGridAttach.ShowRowNumber="True"
-                              Style="{StaticResource DataGrid.Small}"
-                              HeadersVisibility="All"
-                              RowHeaderWidth="60"
-                              AutoGenerateColumns="False"
-                              IsReadOnly="True"
-                              ItemsSource="{Binding CalibratingItem.Item.VerifyMappingStatuses}">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Value" Binding="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </TabItem>
-            </TabControl>
-        </GroupBox>
+        <ListBox Grid.Column="2"
+                 HorizontalAlignment="Center"
+                 VerticalAlignment="Center"
+                 BorderThickness="0"
+                 SelectionMode="Extended">
+            <ListBox.ItemContainerStyle>
+                <Style BasedOn="{StaticResource ListBoxItemStyle.Center}" TargetType="ListBoxItem">
+                    <Setter Property="IsEnabled">
+                        <Setter.Value>
+                            <MultiBinding Converter="{StaticResource MultiLaserLightInformationStatusIsEnableConvert}">
+                                <Binding />
+                                <Binding Path="DataContext.CalibratingItem.Levels" RelativeSource="{RelativeSource AncestorType=ListBox}" />
+                            </MultiBinding>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemsSource>
+                <MultiBinding Converter="{StaticResource MultiLaserLightInformationStatusConvert}">
+                    <Binding Path="ApplicationCookie.LaserLightInformations" />
+                    <Binding Path="Calibrations" />
+                    <Binding Path="Cache.ProductivityInformation" />
+                </MultiBinding>
+            </ListBox.ItemsSource>
+            <i:Interaction.Behaviors>
+                <behaviors:ListBoxSelectedItemsLaserLightInformationBehavior BindableSelectedItems="{Binding Cache.LaserLightInformations}" />
+            </i:Interaction.Behaviors>
+            <ListBox.ItemTemplate>
+                <DataTemplate DataType="{x:Type status:LaserLightInformationStatus}">
+                    <TextBlock Text="{Binding SelectedItem}"
+                               Margin="100,5"
+                               FontSize="16">
+                        <TextBlock.Style>
+                            <Style BasedOn="{StaticResource TextBlockSubTitleBold}" TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCalibrated}" Value="{x:Static models:Constants.False}">
+                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsEnabled, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="False">
+                                        <Setter Property="Foreground" Value="#888888" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
     </Grid>
 </UserControl>

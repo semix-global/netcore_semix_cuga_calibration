@@ -28,4 +28,10 @@
         <InternalsVisibleTo Include="Core.Services" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Compile Update="Models\AOD\Uniformity\AODUniformityDTO.*.cs">
+        <DependentUpon>AODUniformityDTO.cs</DependentUpon>
+      </Compile>
+    </ItemGroup>
+
 </Project>

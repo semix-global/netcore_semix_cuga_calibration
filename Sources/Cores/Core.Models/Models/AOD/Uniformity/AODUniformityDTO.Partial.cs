@@ -1,3 +1,4 @@
+using Net.Utilities.Models.Geometries;
 using System.ComponentModel;
 
 namespace Core.Models.Models.AOD.Uniformity;
@@ -73,48 +74,66 @@ public partial class AODUniformityDTO
         void ItemOnPropertyChanged(object? sender, PropertyChangedEventArgs e) => RefreshMappingPlot();
     }
 
-    partial void OnInitializeWindowItemChanged(AODUniformityDTOItem oldValue, AODUniformityDTOItem newValue)
+    // ReSharper disable UnusedParameterInPartialMethod
+
+    partial void OnSaturationScanItemsChanged(IReadOnlyList<AODUniformitySaturationScanItem> oldValue, IReadOnlyList<AODUniformitySaturationScanItem> newValue) => RefreshSaturationPlot();
+
+    partial void OnSaturationTriggerPointChanged(Point? oldValue, Point? newValue) => RefreshSaturationPlot();
+
+    partial void OnLevelsChanged(IReadOnlyList<AODUniformityLevelItem> oldValue, IReadOnlyList<AODUniformityLevelItem> newValue)
     {
-        oldValue.PropertyChanged -= ItemOnPropertyChanged;
+        foreach (var level in oldValue) level.PropertyChanged -= LevelOnPropertyChanged;
 
-        newValue.PropertyChanged -= ItemOnPropertyChanged;
-        newValue.PropertyChanged += ItemOnPropertyChanged;
-
-        RefreshInitializeWindowPlot();
-
-        return;
-
-        void ItemOnPropertyChanged(object? sender, PropertyChangedEventArgs e) => RefreshInitializeWindowPlot();
-    }
-
-    partial void OnItemChanged(AODUniformityDTOItem oldValue, AODUniformityDTOItem newValue)
-    {
-        oldValue.PropertyChanged -= ItemOnPropertyChanged;
-
-        newValue.PropertyChanged -= ItemOnPropertyChanged;
-        newValue.PropertyChanged += ItemOnPropertyChanged;
-
-        RefreshPlot();
-
-        return;
-
-        void ItemOnPropertyChanged(object? sender, PropertyChangedEventArgs e) => RefreshPlot();
-    }
-
-    partial void OnItemsChanged(IReadOnlyList<AODUniformityDTOItem> oldValue, IReadOnlyList<AODUniformityDTOItem> newValue)
-    {
-        foreach (var item in oldValue) item.PropertyChanged -= ItemOnPropertyChanged;
-
-        foreach (var item in newValue)
+        foreach (var level in newValue)
         {
-            item.PropertyChanged -= ItemOnPropertyChanged;
-            item.PropertyChanged += ItemOnPropertyChanged;
+            level.PropertyChanged -= LevelOnPropertyChanged;
+            level.PropertyChanged += LevelOnPropertyChanged;
+            RefreshLevelGroupMeansPlot(level);
         }
 
-        RefreshPlots();
+        return;
+
+        void LevelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (sender is not AODUniformityLevelItem level) return;
+
+            RefreshLevelGroupMeansPlot(level);
+        }
+    }
+
+    partial void OnVerifyItemChanged(AODUniformityVerifyItem oldValue, AODUniformityVerifyItem newValue) => RefreshVerifyPlot();
+
+    // ReSharper restore UnusedParameterInPartialMethod
+
+    partial void OnItemChanged(AODUniformityItem oldValue, AODUniformityItem newValue)
+    {
+        oldValue.PropertyChanged -= ItemOnPropertyChanged;
+
+        newValue.PropertyChanged -= ItemOnPropertyChanged;
+        newValue.PropertyChanged += ItemOnPropertyChanged;
+
+        RefreshCoarsePlot();
+        RefreshRefinePlot();
 
         return;
 
-        void ItemOnPropertyChanged(object? sender, PropertyChangedEventArgs e) => RefreshPlots();
+        void ItemOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            switch (e.PropertyName)
+            {
+                case nameof(AODUniformityItem.CoarseRounds):
+                    RefreshCoarsePlot();
+                    break;
+
+                case nameof(AODUniformityItem.RefineRounds):
+                    RefreshRefinePlot();
+                    break;
+
+                case nameof(AODUniformityItem.TargetPMTValue):
+                    RefreshCoarsePlot();
+                    RefreshRefinePlot();
+                    break;
+            }
+        }
     }
 }

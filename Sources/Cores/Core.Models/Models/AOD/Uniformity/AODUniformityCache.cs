@@ -1,65 +1,17 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Core.Models.Models.Common.Pattern;
 using Net.Utilities.Models.Geometries;
-using Net.Utilities.Models.Serializations;
-using System.Collections.Concurrent;
 
 namespace Core.Models.Models.AOD.Uniformity;
 
 public sealed partial class AODUniformityCache : CalibrationCacheBase<AODUniformityCache>
 {
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Item))]
     public partial ProductivityInformation ProductivityInformation { get; set; } = ProductivityInformation.Default;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Item))]
-    public partial LaserLightInformation LaserLightInformation { get; set; } = LaserLightInformation.Default;
+    public partial IReadOnlyList<LaserLightInformation> LaserLightInformations { get; set; } = [];
 
-    [ObservableProperty]
-    public partial int CalibratingRetryTimes { get; set; } = 20;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CalibrateThresholdMin), nameof(CalibrateThresholdMax))]
-    public partial double CalibrateThreshold { get; set; } = 0.05;
-
-    [Newtonsoft.Json.JsonIgnore]
-    public double CalibrateThresholdMin => 1 - CalibrateThreshold;
-
-    [Newtonsoft.Json.JsonIgnore]
-    public double CalibrateThresholdMax => 1 + CalibrateThreshold;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ReviewThresholdMin), nameof(ReviewThresholdMax))]
-    public partial double ReviewThreshold { get; set; } = 0.05;
-
-    [Newtonsoft.Json.JsonIgnore]
-    public double ReviewThresholdMin => 1 - ReviewThreshold;
-
-    [Newtonsoft.Json.JsonIgnore]
-    public double ReviewThresholdMax => 1 + ReviewThreshold;
-
-    [Newtonsoft.Json.JsonConverter(typeof(DictionaryConverter<(ProductivityInformation ProductivityInformation, LaserLightInformation LaserLightInformation), AODUniformityCacheItem>))]
-    public ConcurrentDictionary<(ProductivityInformation ProductivityInformation, LaserLightInformation LaserLightInformation), AODUniformityCacheItem> Items { get; init; } = [];
-
-    [Newtonsoft.Json.JsonIgnore]
-    public AODUniformityCacheItem Item => Items.GetOrAdd((ProductivityInformation, LaserLightInformation), _ => new AODUniformityCacheItem());
-
-    public override AODUniformityCache Clone() => new()
-    {
-        ProductivityInformation = ProductivityInformation.Clone(),
-        LaserLightInformation = LaserLightInformation.Clone(),
-        CalibratingRetryTimes = CalibratingRetryTimes,
-        CalibrateThreshold = CalibrateThreshold,
-        ReviewThreshold = ReviewThreshold,
-        Items = new ConcurrentDictionary<(ProductivityInformation ProductivityInformation, LaserLightInformation LaserLightInformation), AODUniformityCacheItem>(Items.Select(x => new KeyValuePair<(ProductivityInformation ProductivityInformation, LaserLightInformation LaserLightInformation), AODUniformityCacheItem>((x.Key.ProductivityInformation.Clone(), x.Key.LaserLightInformation.Clone()), x.Value.Clone()))),
-        Id = Id,
-        Expiration = Expiration
-    };
-}
-
-public sealed partial class AODUniformityCacheItem : CalibrationCacheBase<AODUniformityCacheItem>
-{
     [ObservableProperty]
     public partial MicroscopeLensInformation MicroscopeLensInformation { get; set; } = MicroscopeLensInformation.Default;
 
@@ -79,49 +31,79 @@ public sealed partial class AODUniformityCacheItem : CalibrationCacheBase<AODUni
     public partial int ImageWidth { get; set; } = 1000;
 
     [ObservableProperty]
+    public partial int ImageHorizontalProjectsSegmentCount { get; set; } = 200;
+
+    [ObservableProperty]
+    public partial int ImageHorizontalProjectsSkipCount { get; set; }
+
+    [ObservableProperty]
+    public partial int ImageHorizontalProjectsSkipLastCount { get; set; }
+
+    [ObservableProperty]
+    public partial int CoarseCalibratingRetryTimes { get; set; } = 20;
+
+    [ObservableProperty]
+    public partial int RefineNoImprovementRetryTimes { get; set; } = 5;
+
+    [ObservableProperty]
+    public partial double TargetThreshold { get; set; } = 10d;
+
+    [ObservableProperty]
+    public partial double VerifyFlatnessThreshold { get; set; } = 20d;
+
+    [ObservableProperty]
     public partial int PrescanAODWaveformProfileSegmentCount { get; set; } = 20;
 
     [ObservableProperty]
-    public partial int ImageHorizontalProjectsSegmentCount { get; set; } = 100;
+    public partial double SaturationScanStart { get; set; } = 0.8;
 
     [ObservableProperty]
-    public partial int InitializeWindowLinearSpacedCount { get; set; } = 11;
+    public partial double SaturationScanStep { get; set; } = 0.01;
 
     [ObservableProperty]
-    public partial double InitializeWindowLinearSpacedRate { get; set; } = 0.5;
+    public partial double SaturationScanUpper { get; set; } = 0.9;
 
     [ObservableProperty]
-    public partial int ImageHorizontalProjectsSkipCout { get; set; }
+    public partial double AttenuationDelta { get; set; } = 0.05;
 
     [ObservableProperty]
-    public partial int ImageHorizontalProjectsSkipLastCout { get; set; }
+    public partial double MinimumLevelCoefficient { get; set; }
 
     [ObservableProperty]
-    public partial double WindowLimitRate { get; set; } = 0.2;
+    public partial double WaitTime { get; set; } = 3d;
 
     [ObservableProperty]
-    public partial double WindowInterval { get; set; } = 0.01;
+    public partial double InitialStepCoefficient { get; set; } = 1d;
 
     [ObservableProperty]
-    public partial double WaitTime { get; set; } = 5;
+    public partial double OvershootStepShrinkCoefficient { get; set; } = 0.5;
 
-    public override AODUniformityCacheItem Clone() => new()
+    public override AODUniformityCache Clone() => new()
     {
+        ProductivityInformation = ProductivityInformation.Clone(),
+        LaserLightInformations = [.. LaserLightInformations.Select(t => t.Clone())],
         MicroscopeLensInformation = MicroscopeLensInformation.Clone(),
         CIBInformation = CIBInformation.Clone(),
         OpticsConfiguration = OpticsConfiguration.Clone(),
         CIBConfiguration = CIBConfiguration.Clone(),
         HazeFindBFMachinePosition = HazeFindBFMachinePosition,
         ImageWidth = ImageWidth,
-        PrescanAODWaveformProfileSegmentCount = PrescanAODWaveformProfileSegmentCount,
+        TargetThreshold = TargetThreshold,
+        VerifyFlatnessThreshold = VerifyFlatnessThreshold,
         ImageHorizontalProjectsSegmentCount = ImageHorizontalProjectsSegmentCount,
-        InitializeWindowLinearSpacedCount = InitializeWindowLinearSpacedCount,
-        InitializeWindowLinearSpacedRate = InitializeWindowLinearSpacedRate,
-        ImageHorizontalProjectsSkipCout = ImageHorizontalProjectsSkipCout,
-        ImageHorizontalProjectsSkipLastCout = ImageHorizontalProjectsSkipLastCout,
-        WindowLimitRate = WindowLimitRate,
-        WindowInterval = WindowInterval,
+        ImageHorizontalProjectsSkipCount = ImageHorizontalProjectsSkipCount,
+        ImageHorizontalProjectsSkipLastCount = ImageHorizontalProjectsSkipLastCount,
+        CoarseCalibratingRetryTimes = CoarseCalibratingRetryTimes,
+        RefineNoImprovementRetryTimes = RefineNoImprovementRetryTimes,
+        PrescanAODWaveformProfileSegmentCount = PrescanAODWaveformProfileSegmentCount,
+        SaturationScanStart = SaturationScanStart,
+        SaturationScanStep = SaturationScanStep,
+        SaturationScanUpper = SaturationScanUpper,
+        AttenuationDelta = AttenuationDelta,
+        MinimumLevelCoefficient = MinimumLevelCoefficient,
         WaitTime = WaitTime,
+        InitialStepCoefficient = InitialStepCoefficient,
+        OvershootStepShrinkCoefficient = OvershootStepShrinkCoefficient,
         Id = Id,
         Expiration = Expiration
     };

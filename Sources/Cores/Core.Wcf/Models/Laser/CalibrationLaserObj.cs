@@ -87,7 +87,7 @@ public sealed class CalibrationLaserObj
     /// <summary>
     /// AOD Uniformity 校准对象列表
     /// </summary>
-    public CalibrationLaserAODUniformityItem[] CalibrationLaserAODUniformityItems { get; set; } = [];
+    public CalibrationLaserAODUniformityItemV1[] CalibrationLaserAODUniformityItemV1s { get; set; } = [];
 
     /// <summary>
     /// Optics Relay 校准对象列表
@@ -794,7 +794,7 @@ public sealed class CalibrationLaserCIBIlluminationProfileItem : CalibrationBase
 /// AOD Uniformitiy 校准
 /// </summary>
 [Serializable]
-public sealed class CalibrationLaserAODUniformityItem : CalibrationBase
+public sealed class CalibrationLaserAODUniformityItemV1 : CalibrationBase
 {
     /// <summary>
     /// 入射方式
@@ -811,26 +811,37 @@ public sealed class CalibrationLaserAODUniformityItem : CalibrationBase
     public string CgMagType => CgMagTypeEnum.ToString();
 
     /// <summary>
-    /// 波形功率系数(1表示100%, 0表示0%)
+    /// 校准结果, **需要下发AOD硬件**
     /// </summary>
-    public double Coefficient { get; set; }
+    public IReadOnlyList<Item> Items { get; set; }
 
     /// <summary>
-    /// Uniformity 偏振功率校准结果, **需要下发AOD硬件**
+    /// 每个挡位的校准结果
     /// </summary>
-    public IReadOnlyList<KeyValuePair<CgPolarizationTypeEnum, double>> OpticsPolarizationModeEnumMeasurePowers { get; set; }
+    public sealed class Item
+    {
+        /// <summary>
+        /// 波形功率系数(1表示100%, 0表示0%)
+        /// </summary>
+        public double Coefficient { get; set; }
 
-    /// <summary>
-    /// Uniformitiy 校准结果使用的偏振
-    /// </summary>
-    public CgPolarizationTypeEnum OpticsPolarizationModeEnum { get; set; }
+        /// <summary>
+        /// Uniformity 偏振功率校准结果, **需要下发AOD硬件**
+        /// </summary>
+        public IReadOnlyList<KeyValuePair<CgPolarizationTypeEnum, double>> OpticsPolarizationModeEnumMeasurePowers { get; set; }
 
-    public string OpticsPolarizationMode => OpticsPolarizationModeEnum.ToString();
+        /// <summary>
+        /// Uniformitiy 校准结果使用的偏振
+        /// </summary>
+        public CgPolarizationTypeEnum OpticsPolarizationModeEnum { get; set; }
 
-    /// <summary>
-    /// Uniformity 校准结果, **需要下发AOD硬件**
-    /// </summary>
-    public IReadOnlyList<double> Uniformities { get; set; }
+        public string OpticsPolarizationMode => OpticsPolarizationModeEnum.ToString();
+
+        /// <summary>
+        /// Uniformity 校准结果, **需要下发AOD硬件**
+        /// </summary>
+        public IReadOnlyList<double> Uniformities { get; set; }
+    }
 }
 
 /// <summary>

@@ -58,7 +58,7 @@
                  ItemsSource="{Binding CalibratingStatuses}"
                  SelectionMode="Single">
             <i:Interaction.Behaviors>
-                <behaviors:ListBoxSelectedItemProductivityInformationAndLaserLightInformationStatusBehavior BindableSelectedItem="{Binding Cache.ProductivityInformation}" />
+                <behaviors:ListBoxSelectedItemProductivityInformationStatusBehavior BindableSelectedItem="{Binding Cache.ProductivityInformation}" />
             </i:Interaction.Behaviors>
             <ListBox.ItemTemplate>
                 <DataTemplate DataType="{x:Type status:ProductivityInformationStatus}">

@@ -10,11 +10,11 @@ using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Common.Status;
 using Core.Models.Models.Laser.OpticalPowerMeter;
 using Core.Models.Models.Microscope.CalChip;
-using Humanizer;
 using MathNet.Numerics;
 using MathNet.Numerics.Interpolation;
 using MathNet.Numerics.LinearAlgebra;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Net.Utilities.Algorithms.Extensions;
 using Net.Utilities.Attributes;
 using Net.Utilities.Calibration;
@@ -25,9 +25,11 @@ using Net.Utilities.Models.Geometries;
 using Net.Utilities.Nlog.Entities.HtmlElements;
 using Net.Utilities.Nlog.Extensions;
 using Net.Utilities.ScottPlot.Extensions;
+using Net.Utilities.ScottPlot.Interfaces;
 using Net.Utilities.SourceGenerators.Calibration.Attributes;
 using Net.Utilities.WPF.Enums;
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -40,18 +42,19 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
 {
     #region 属性
 
-    public override string CalibrateDirectoryName => $"{Cache.ProductivityInformation}-{Cache.LaserLightInformation}";
+    public override string CalibrateDirectoryName => $"{Cache.ProductivityInformation}";
 
-    public override string CalibrateFileName => $"{Cache.ProductivityInformation}-{Cache.LaserLightInformation}";
+    public override string CalibrateFileName => $"{Cache.ProductivityInformation}";
 
     public override IReadOnlyList<CalibrationItemStep> CalibrationSteps { get; } =
     [
         new() { StepName = "Select Productivity Information" },
-        new() { StepName = "Select Laser Light Information" },
         new() { StepName = "Image Param" },
         new() { StepName = "Find Haze Position" },
         new() { StepName = "Forward & Reverse & Mapping" },
-        new() { StepName = "Initialize Window" },
+        new() { StepName = "Saturation" },
+        new() { StepName = "Dual Table" },
+        new() { StepName = "Select Laser Light Information" },
         new() { StepName = "Uniformity" }
     ];
 
@@ -63,7 +66,7 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
     public partial AODUniformityDTO CalibratingItem { get; set; } = new();
 
     [ObservableProperty]
-    public partial IReadOnlyList<ProductivityInformationAndLaserLightInformationStatus> CalibratingStatuses { get; set; } = [];
+    public partial IReadOnlyList<ProductivityInformationStatus> CalibratingStatuses { get; set; } = [];
 
     #endregion Calibrate
 
@@ -147,22 +150,25 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
                 return true;
 
             case 3:
+                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
+                StageViewModel.SetAbsoluteStageTheta(0d);
+                StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(
+                    Cache.HazeFindBFMachinePosition == Point.Origin
+                        ? MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum.HazeModel)
+                        : Cache.HazeFindBFMachinePosition), CalChipSiteModelEnum.HazeModel);
+
                 return true;
 
             case 4:
-                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
-                StageViewModel.SetAbsoluteStageTheta(0d);
-                StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(
-                    Cache.Item.HazeFindBFMachinePosition == Point.Origin
-                        ? MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum.HazeModel)
-                        : Cache.Item.HazeFindBFMachinePosition), CalChipSiteModelEnum.HazeModel);
-
                 return true;
 
             case 5:
                 return true;
 
             case 6:
+                return true;
+
+            case 7:
                 return true;
 
             default:
@@ -178,17 +184,17 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
                 return true;
 
             case 1:
-                CalibratingItem = new AODUniformityDTO(ApplicationCookie.CIBInformationChannelIds);
+                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
+                StageViewModel.SetAbsoluteStageTheta(0d);
+                StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(
+                    Cache.HazeFindBFMachinePosition == Point.Origin
+                        ? MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum.HazeModel)
+                        : Cache.HazeFindBFMachinePosition), CalChipSiteModelEnum.HazeModel);
 
                 return true;
 
             case 2:
-                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
-                StageViewModel.SetAbsoluteStageTheta(0d);
-                StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(
-                    Cache.Item.HazeFindBFMachinePosition == Point.Origin
-                        ? MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum.HazeModel)
-                        : Cache.Item.HazeFindBFMachinePosition), CalChipSiteModelEnum.HazeModel);
+                CalibratingItem = new AODUniformityDTO();
 
                 return true;
 
@@ -202,6 +208,9 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
                 return true;
 
             case 6:
+                return true;
+
+            case 7:
                 DialogWindowProvider.ShowDialog($"{Name} {CalibrateDirectoryName} Ok!");
 
                 return true;
@@ -211,9 +220,72 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
         }
     }
 
+    protected override async Task<bool> CancelingAsync()
+    {
+        await base.CancelingAsync().ConfigureAwait(false);
+
+        if (IsDevelopment) CIBViewModel.UseSimulatorImages(null);
+
+        return true;
+    }
+
     #endregion 控制校准业务
 
     #region 校准
+
+    [RelayCommand]
+    private async Task ImportPrecompensationTemplateAsync()
+    {
+        try
+        {
+            await Task.Run(() =>
+            {
+                if (DialogWindowProvider.TryShowSelectFilePathDialog(".csv", out var importPath) == false) return;
+
+                var template = File.ReadAllLines(importPath)
+                    .Where(t => string.IsNullOrWhiteSpace(t) == false)
+                    .Select(t => double.Parse(t.Trim(), CultureInfo.CurrentCulture))
+                    .ToArray();
+
+                Guard.IsEqualTo(template.Length, Cache.ImageHorizontalProjectsSegmentCount);
+
+                CalibratingItem.PrecompensationTemplateSnapshot = template;
+
+                DialogWindowProvider.ShowDialog("Import precompensation template success!");
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Import precompensation template failed!");
+            DialogWindowProvider.ShowDialog("Import precompensation template failed!", dialogButtonsEnum: DialogButtonsEnum.OK, dialogIconEnum: DialogIconEnum.Warning);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportPrecompensationTemplateAsync()
+    {
+        try
+        {
+            await Task.Run(() =>
+            {
+                if (CalibratingItem.PrecompensationTemplateSnapshot.Count == 0)
+                    CalibratingItem.PrecompensationTemplateSnapshot = Generate.Repeat(Cache.ImageHorizontalProjectsSegmentCount, 1d);
+
+                var template = CalibratingItem.PrecompensationTemplateSnapshot;
+
+                if (DialogWindowProvider.TryShowSaveFilePathDialog(".csv", out var exportPath) != true) return;
+
+                File.WriteAllLines(exportPath, template.Select(t => t.ToString(CultureInfo.CurrentCulture)));
+
+                DialogWindowProvider.ShowDialog("Export precompensation template success!");
+            });
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Export precompensation template failed!");
+            DialogWindowProvider.ShowDialog("Export precompensation template failed!", dialogButtonsEnum: DialogButtonsEnum.OK, dialogIconEnum: DialogIconEnum.Warning);
+        }
+    }
 
     [RelayCommand(IncludeCancelCommand = true)]
     private Task Step0Async(CancellationToken cancellationToken)
@@ -237,10 +309,14 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
             Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
             {
                 Cache.ProductivityInformation,
-                Cache.LaserLightInformation
+                Cache.MicroscopeLensInformation,
+                Cache.CIBInformation,
+                OpticsConfiguration = new HtmlQuote(Cache.OpticsConfiguration.ToHtmlAnonymous()),
+                CIBConfiguration = new HtmlQuote(Cache.CIBConfiguration.ToHtmlAnonymous())
             }), HtmlLogUniqueId.LoggingHtml());
 
-            return ApplicationCookie.LaserLightInformations.Contains(Cache.LaserLightInformation);
+            return ApplicationCookie.MicroscopeLensInformations.Contains(Cache.MicroscopeLensInformation)
+                   && ApplicationCookie.CIBInformations.Contains(Cache.CIBInformation);
         });
     }
 
@@ -249,40 +325,19 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
     {
         return InvokeCalibrateAsync(() =>
         {
-            Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
-            {
-                Cache.ProductivityInformation,
-                Cache.LaserLightInformation,
-                Cache.Item.MicroscopeLensInformation,
-                Cache.Item.CIBInformation,
-                OpticsConfiguration = new HtmlQuote(Cache.Item.OpticsConfiguration.ToHtmlAnonymous()),
-                CIBConfiguration = new HtmlQuote(Cache.Item.CIBConfiguration.ToHtmlAnonymous())
-            }), HtmlLogUniqueId.LoggingHtml());
-
-            return ApplicationCookie.MicroscopeLensInformations.Contains(Cache.Item.MicroscopeLensInformation)
-                   && ApplicationCookie.CIBInformations.Contains(Cache.Item.CIBInformation);
-        });
-    }
-
-    [RelayCommand(IncludeCancelCommand = true)]
-    private Task Step3Async(CancellationToken cancellationToken)
-    {
-        return InvokeCalibrateAsync(() =>
-        {
-            Guard.IsEqualTo(Cache.Item.MicroscopeLensInformation, MicroscopeViewModel.GetCurrentMicroscopeLensInformation());
+            Guard.IsEqualTo(Cache.MicroscopeLensInformation, MicroscopeViewModel.GetCurrentMicroscopeLensInformation());
 
             StageViewModel.SetAbsoluteStageTheta(0d);
-            Cache.Item.HazeFindBFMachinePosition = StageViewModel.GetMachineStagePosition();
+            Cache.HazeFindBFMachinePosition = StageViewModel.GetMachineStagePosition();
 
             Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
             {
                 Cache.ProductivityInformation,
-                Cache.LaserLightInformation,
-                Cache.Item.MicroscopeLensInformation,
-                Cache.Item.CIBInformation,
-                OpticsConfiguration = new HtmlQuote(Cache.Item.OpticsConfiguration.ToHtmlAnonymous()),
-                CIBConfiguration = new HtmlQuote(Cache.Item.CIBConfiguration.ToHtmlAnonymous()),
-                Cache.Item.HazeFindBFMachinePosition
+                Cache.MicroscopeLensInformation,
+                Cache.CIBInformation,
+                OpticsConfiguration = new HtmlQuote(Cache.OpticsConfiguration.ToHtmlAnonymous()),
+                CIBConfiguration = new HtmlQuote(Cache.CIBConfiguration.ToHtmlAnonymous()),
+                Cache.HazeFindBFMachinePosition
             }), HtmlLogUniqueId.LoggingHtml());
 
             return true;
@@ -290,38 +345,38 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
     }
 
     [RelayCommand(IncludeCancelCommand = true)]
-    private Task Step4Async(CancellationToken cancellationToken)
+    private Task Step3Async(CancellationToken cancellationToken)
     {
         return InvokeCalibrateAsync(async () =>
         {
-            Guard.IsGreaterThanOrEqualTo(Cache.Item.PrescanAODWaveformProfileSegmentCount, 4);
-            Guard.IsLessThanOrEqualTo(Cache.Item.ImageHorizontalProjectsSegmentCount, Cache.ProductivityInformation.YPixels);
-            Guard.IsGreaterThan(Cache.Item.ImageHorizontalProjectsSegmentCount, 0);
+            var coefficient = ApplicationCookie.LaserLightInformations.First(t => t.Level.Equals(52)).Coefficient;
+            Guard.IsGreaterThanOrEqualTo(Cache.PrescanAODWaveformProfileSegmentCount, 4);
+            Guard.IsLessThanOrEqualTo(Cache.ImageHorizontalProjectsSegmentCount, Cache.ProductivityInformation.YPixels);
+            Guard.IsGreaterThan(Cache.ImageHorizontalProjectsSegmentCount, 0);
 
-            var currentOpticsPolarizationModeEnum = OpticsViewModel.GetPolarizationMode();
-            var currentCollectorPolarizationModeEnum = OpticsViewModel.GetCollectorPolarizationMode();
-
+            var (hazeBFPosition, currentOpticsPolarizationModeEnum, currentCollectorPolarizationModeEnum) = BeginDarkFieldCapture();
             var detectImageDirectory = ImageFileDirectory;
 
             var prescanAODWaveformProfiles = ConfigureViewModel.GetPrescanAODWaveProfiles(Cache.ProductivityInformation);
             var prescanAODWaveformCount = prescanAODWaveformProfiles[0].Shorts.Count;
 
-            var startPrescanAODWaveformSegmentIndex = (Cache.Item.PrescanAODWaveformProfileSegmentCount - 1) / 2;
+            var startPrescanAODWaveformSegmentIndex = (Cache.PrescanAODWaveformProfileSegmentCount - 1) / 2;
             var stopPrescanAODWaveformSegmentIndex = startPrescanAODWaveformSegmentIndex + 1;
-            var prescanAODWaveformSegmentIndexes = Generate.LinearRangeInt32(0, Cache.Item.PrescanAODWaveformProfileSegmentCount - 1);
+            var prescanAODWaveformSegmentIndexes = Generate.LinearRangeInt32(0, Cache.PrescanAODWaveformProfileSegmentCount - 1);
 
             Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
             {
                 Cache.ProductivityInformation,
-                Cache.LaserLightInformation,
-                Cache.Item.MicroscopeLensInformation,
-                Cache.Item.CIBInformation,
-                OpticsConfiguration = new HtmlQuote(Cache.Item.OpticsConfiguration.ToHtmlAnonymous()),
-                CIBConfiguration = new HtmlQuote(Cache.Item.CIBConfiguration.ToHtmlAnonymous()),
-                Cache.Item.HazeFindBFMachinePosition,
-                Cache.Item.ImageWidth,
-                Cache.Item.PrescanAODWaveformProfileSegmentCount,
-                Cache.Item.ImageHorizontalProjectsSegmentCount,
+                Cache.MicroscopeLensInformation,
+                Cache.CIBInformation,
+                OpticsConfiguration = new HtmlQuote(Cache.OpticsConfiguration.ToHtmlAnonymous()),
+                CIBConfiguration = new HtmlQuote(Cache.CIBConfiguration.ToHtmlAnonymous()),
+                Cache.HazeFindBFMachinePosition,
+                Cache.ImageWidth,
+                Cache.ImageHorizontalProjectsSegmentCount,
+                Cache.PrescanAODWaveformProfileSegmentCount,
+                Cache.ImageHorizontalProjectsSkipCount,
+                Cache.ImageHorizontalProjectsSkipLastCount,
                 PrescanAODWaveformProfiles = new HtmlTable([.. prescanAODWaveformProfiles.Select(t => t.ToHtmlAnonymous())]),
                 currentOpticsPolarizationModeEnum,
                 currentCollectorPolarizationModeEnum,
@@ -333,26 +388,19 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
             }), HtmlLogUniqueId.LoggingHtml());
 
             CalibratingItem.ProductivityInformation = Cache.ProductivityInformation;
-            CalibratingItem.LaserLightInformation = Cache.LaserLightInformation;
             CalibratingItem.StartWindowItem = new AODUniformityDTO.WindowItem();
             CalibratingItem.StopWindowItem = new AODUniformityDTO.WindowItem();
             CalibratingItem.MappingWindowItem = new AODUniformityDTO.WindowItem();
             CalibratingItem.Mappings = [];
             CalibratingItem.ImageHorizontalProjectMappings = [];
             CalibratingItem.PrescanAODWaveformProfileMappings = [];
-
-            OpticsViewModel.SetPolarizationMode(OpticsPolarizationModeEnum.P);
-            OpticsViewModel.SetCollectorPolarizationMode(OpticsCollectorPolarizationModeEnum.N);
-
-            var hazeBFPosition = StageViewModel.MachineToBrightFieldPosition(Cache.Item.HazeFindBFMachinePosition);
-            StageViewModel.SetAbsoluteStageTheta(0d);
-            StageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(hazeBFPosition, CalChipSiteModelEnum.HazeModel);
+            CalibratingItem.PrescanAODWaveformCount = prescanAODWaveformCount;
 
             try
             {
                 Logger.LogHtmlInformation("Images", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
 
-                var (startWindow, startRegion) = GetWindow(startPrescanAODWaveformSegmentIndex);
+                var (startWindow, startRegion) = CreateSegmentWindow(startPrescanAODWaveformSegmentIndex);
                 CalibratingItem.StartWindowItem.Window = startWindow;
                 await CatchImageAsync(
                     $"{startPrescanAODWaveformSegmentIndex}",
@@ -360,10 +408,11 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
                     detectImageDirectory,
                     CalibratingItem.StartWindowItem,
                     cancellationToken,
-                    false);
-                CalibratingItem.StartWindowItem.CalculateHorizontalProjectMinPixel(Cache.Item.PrescanAODWaveformProfileSegmentCount);
+                    isNeedReverse: false,
+                    simulatorImagePath: "ForwardAndReverse-9.raw");
+                CalibratingItem.StartWindowItem.CalculateHorizontalProjectMinPixel(Cache.PrescanAODWaveformProfileSegmentCount);
 
-                var (stopWindow, stopRegion) = GetWindow(stopPrescanAODWaveformSegmentIndex);
+                var (stopWindow, stopRegion) = CreateSegmentWindow(stopPrescanAODWaveformSegmentIndex);
                 CalibratingItem.StopWindowItem.Window = stopWindow;
                 await CatchImageAsync(
                     $"{stopPrescanAODWaveformSegmentIndex}",
@@ -371,8 +420,9 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
                     detectImageDirectory,
                     CalibratingItem.StopWindowItem,
                     cancellationToken,
-                    false);
-                CalibratingItem.StopWindowItem.CalculateHorizontalProjectMinPixel(Cache.Item.PrescanAODWaveformProfileSegmentCount);
+                    isNeedReverse: false,
+                    simulatorImagePath: "ForwardAndReverse-10.raw");
+                CalibratingItem.StopWindowItem.CalculateHorizontalProjectMinPixel(Cache.PrescanAODWaveformProfileSegmentCount);
 
                 var linearSplinePrescan = LinearSpline.InterpolateSorted(
                     [
@@ -387,18 +437,17 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
                 var prescanToImageIndexMappings = Generate.LinearRangeInt32(0, prescanAODWaveformCount - 1)
                     .Select(t => new Point(t, linearSplinePrescan.Interpolate(t)))
                     .ToArray();
-                var startPrescanAODWaveformIndex = (int)prescanToImageIndexMappings.First(t => 0 <= t.Y && t.Y <= CalibratingItem.StartWindowItem.ImageHorizontalProjects.Count - 1).X;
-                if (startPrescanAODWaveformIndex < 0) startPrescanAODWaveformIndex = 0;
-                var stopPrescanAODWaveformIndex = (int)prescanToImageIndexMappings.Last(t => 0 <= t.Y && t.Y <= CalibratingItem.StopWindowItem.ImageHorizontalProjects.Count - 1).X;
-                if (stopPrescanAODWaveformIndex > prescanAODWaveformCount - 1) stopPrescanAODWaveformIndex = prescanAODWaveformCount - 1;
+                var startPrescanAODWaveformIndex = Math.Max(0, (int)prescanToImageIndexMappings.First(t => 0 <= t.Y && t.Y <= CalibratingItem.StartWindowItem.ImageHorizontalProjects.Count - 1).X);
+                var stopPrescanAODWaveformIndex = Math.Min(prescanAODWaveformCount - 1, (int)prescanToImageIndexMappings.Last(t => 0 <= t.Y && t.Y <= CalibratingItem.StopWindowItem.ImageHorizontalProjects.Count - 1).X);
 
-                var (mappingWindow, mappingRegions) = GetWindows();
+                var (mappingWindow, mappingRegions) = CreateMappingWindow();
                 CalibratingItem.MappingWindowItem.Window = mappingWindow;
                 await CatchImageAsync("All",
                     hazeBFPosition,
                     detectImageDirectory,
                     CalibratingItem.MappingWindowItem,
-                    cancellationToken);
+                    cancellationToken,
+                    simulatorImagePath: "ForwardAndReverse-All.raw");
 
                 CalibratingItem.MappingWindowItem.CalculateHorizontalProjectMinPixels(mappingRegions, prescanToImageIndexMappings);
 
@@ -431,29 +480,13 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
                     });
                 }
 
-                if (HostEnvironment.IsDevelopment())
-                {
-                    var mappingChuck = Generate.LinearRangeInt32(1, prescanAODWaveformCount - 1).ChunkSplitEvenly(CalibratingItem.MappingWindowItem.ImageHorizontalProjects.Count).ToArray();
-
-                    mappingList =
-                    [
-                        .. Generate.LinearRangeInt32(0, CalibratingItem.MappingWindowItem.ImageHorizontalProjects.Count - 1)
-                            .Select(t => new AODUniformityDTO.Mapping
-                            {
-                                IsNotLinearSpline = Random.Shared.NextDouble() > 0.5,
-                                ImageHorizontalProjectIndex = t,
-                                LinearSplineMappingIndex = mappingChuck[t][0]
-                            })
-                    ];
-                }
-
-                var leftMappingMinIndexes = Generate.LinearRangeInt32(0, mappingList[0].MappingIndex - 1);
+                var pendingMappingIndices = Generate.LinearRangeInt32(0, mappingList[0].MappingIndex - 1);
                 for (var i = 0; i < mappingList.Count; i++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
                     if (i == mappingList.Count - 1)
-                        mappingList[i].MappingIndices = [.. leftMappingMinIndexes, .. Generate.LinearRangeInt32(mappingList[^1].MappingIndex, mappingWindow.Length - 1)];
+                        mappingList[i].MappingIndices = [.. pendingMappingIndices, .. Generate.LinearRangeInt32(mappingList[^1].MappingIndex, mappingWindow.Length - 1)];
                     else
                     {
                         var mappingIndexes = Generate.LinearRangeInt32(mappingList[i].MappingIndex, mappingList[i + 1].MappingIndex);
@@ -461,9 +494,9 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
 
                         var chunks = mappingIndexes.ChunkSplitEvenly(2).ToArray();
 
-                        mappingList[i].MappingIndices = [.. leftMappingMinIndexes, mappingList[i].MappingIndex, .. chunks[0]];
+                        mappingList[i].MappingIndices = [.. pendingMappingIndices, mappingList[i].MappingIndex, .. chunks[0]];
 
-                        leftMappingMinIndexes = chunks.ElementAtOrDefault(1) ?? [];
+                        pendingMappingIndices = chunks.Length > 1 ? chunks[1] : [];
                     }
                 }
 
@@ -485,17 +518,19 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
                     }
                 }
 
+                Guard.IsLessThan(Cache.ImageHorizontalProjectsSkipCount + Cache.ImageHorizontalProjectsSkipLastCount, CalibratingItem.MappingWindowItem.ImageHorizontalProjects.Count);
                 CalibratingItem.ImageHorizontalProjectMappings =
                 [
-                    .. Generate.LinearRangeInt32(0, CalibratingItem.MappingWindowItem.ImageHorizontalProjects.Count - 1)
-                        .ChunkSplitEvenly(Cache.Item.ImageHorizontalProjectsSegmentCount)
+                    .. Generate.LinearRangeInt32(0,
+                            CalibratingItem.MappingWindowItem.ImageHorizontalProjects.Count - 1 - Cache.ImageHorizontalProjectsSkipCount - Cache.ImageHorizontalProjectsSkipLastCount)
+                        .ChunkSplitEvenly(Cache.ImageHorizontalProjectsSegmentCount)
                 ];
                 CalibratingItem.PrescanAODWaveformProfileMappings =
                 [
                     .. CalibratingItem.ImageHorizontalProjectMappings
                         .Select(t => t
                             .SelectMany(tt => CalibratingItem.Mappings
-                                .Single(ttt => ttt.ImageHorizontalProjectIndex == tt).MappingIndices).ToArray())
+                                .Single(ttt => ttt.ImageHorizontalProjectIndex == tt + Cache.ImageHorizontalProjectsSkipCount).MappingIndices).ToArray())
                 ];
 
                 Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
@@ -506,32 +541,32 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
 
                 return true;
 
-                (double[] Window, (int VStartIndex, int VMiddleIndex, int VStopIndex) Region) GetWindow(int segmentIndex)
+                (double[] Window, (int VStartIndex, int VMiddleIndex, int VStopIndex) Region) CreateSegmentWindow(int segmentIndex)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
-                    var (window, region) = Generate.LinearVShapeWindowBySegments(
-                        Cache.LaserLightInformation.Coefficient,
-                        Cache.LaserLightInformation.Coefficient / 1000d,
-                        Cache.Item.PrescanAODWaveformProfileSegmentCount,
+                    var (segmentWindow, region) = Generate.LinearVShapeWindowBySegments(
+                        coefficient,
+                        coefficient / 1000d,
+                        Cache.PrescanAODWaveformProfileSegmentCount,
                         segmentIndex,
                         prescanAODWaveformCount);
 
-                    return (window, region);
+                    return (segmentWindow, region);
                 }
 
-                (double[] Window, (int VStartIndex, int VMiddleIndex, int VStopIndex)[] Regions) GetWindows()
+                (double[] Window, (int VStartIndex, int VMiddleIndex, int VStopIndex)[] Regions) CreateMappingWindow()
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
-                    var window = Generate.Repeat(prescanAODWaveformCount, Cache.LaserLightInformation.Coefficient);
+                    var window = Generate.Repeat(prescanAODWaveformCount, coefficient);
 
                     var prescanAODWaveformIndexes = Generate.LinearRangeInt32(0, prescanAODWaveformCount - 1).AsSpan()[startPrescanAODWaveformIndex..(stopPrescanAODWaveformIndex + 1)].ToArray();
 
                     var (windowTemp, regionTemps) = Generate.LinearVShapeWindowBySegments(
-                        Cache.LaserLightInformation.Coefficient,
-                        Cache.LaserLightInformation.Coefficient / 1000d,
-                        Cache.Item.PrescanAODWaveformProfileSegmentCount,
+                        coefficient,
+                        coefficient / 1000d,
+                        Cache.PrescanAODWaveformProfileSegmentCount,
                         prescanAODWaveformSegmentIndexes,
                         prescanAODWaveformIndexes.Length);
 
@@ -549,12 +584,99 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
             }
             finally
             {
-                CIBViewModel.SetAGC(ApplicationCookie.CIBInformations, true);
-                CIBViewModel.SetCIBProfileModeEnum(ApplicationCookie.CIBInformations, CIBProfileModeEnum.PMTLog);
-                StageViewModel.SetAbsoluteStageTheta(0d);
-                StageViewModel.SetBrightFieldAbsoluteStageXy(hazeBFPosition, CalChipSiteModelEnum.HazeModel);
-                OpticsViewModel.SetPolarizationMode(currentOpticsPolarizationModeEnum);
-                OpticsViewModel.SetCollectorPolarizationMode(currentCollectorPolarizationModeEnum);
+                EndDarkFieldCapture(hazeBFPosition, currentOpticsPolarizationModeEnum, currentCollectorPolarizationModeEnum);
+            }
+        });
+    }
+
+    [RelayCommand(IncludeCancelCommand = true)]
+    private Task Step4Async(CancellationToken cancellationToken)
+    {
+        return InvokeCalibrateAsync(async () =>
+        {
+            Guard.IsGreaterThan(Cache.SaturationScanUpper, Cache.SaturationScanStart);
+
+            if (CalibratingItem.PrecompensationTemplateSnapshot.Count == 0)
+                CalibratingItem.PrecompensationTemplateSnapshot = Generate.Repeat(Cache.ImageHorizontalProjectsSegmentCount, 1d);
+
+            Guard.IsLessThan(ToLog10(Cache.SaturationScanUpper) + ToLog10(CalibratingItem.PrecompensationTemplateSnapshot.Max()), 0);
+            var coefficients = Generate.LinearRangeContainsEdge(Cache.SaturationScanStart, Cache.SaturationScanStep, Cache.SaturationScanUpper);
+            var detectImageDirectory = ImageFileDirectory;
+
+            Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
+            {
+                Cache.SaturationScanStart,
+                Cache.SaturationScanStep,
+                Cache.SaturationScanUpper,
+                coefficients,
+                Template = new HtmlExpand(string.Empty, new HtmlTable([.. CalibratingItem.PrecompensationTemplateSnapshot.Index().Select(t => new { t.Index, Coefficient = t.Item })]))
+            }), HtmlLogUniqueId.LoggingHtml());
+
+            CalibratingItem.SaturationTriggerPoint = null;
+            CalibratingItem.RemappedLaserLightInformations = [];
+            CalibratingItem.SaturationScanItems = [];
+
+            var (hazeBFPosition, currentOpticsPolarizationModeEnum, currentCollectorPolarizationModeEnum) = BeginDarkFieldCapture();
+
+            try
+            {
+                Logger.LogHtmlInformation("Level", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
+
+                double[]? previousGroupMeans = null;
+                AODUniformityItem.Round? saturatedRound = null;
+
+                foreach (var coefficient in coefficients)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    var capturedRound = new AODUniformityItem.Round
+                    {
+                        Window = CalibratingItem.CreateIssuedWindow(Generate.Repeat(CalibratingItem.PrescanAODWaveformCount, ToLog10(coefficient))),
+                        Coefficient = coefficient
+                    };
+
+                    await CatchImageAsync($"{coefficient:0.###}", hazeBFPosition, detectImageDirectory, capturedRound, cancellationToken, isTrimEdges: true, simulatorImagePath: $"Saturation-{coefficient:0.###}.raw");
+
+                    var groupMeans = CalibratingItem.GetGroupMeans(capturedRound.SmoothImageHorizontalProjects);
+                    CalibratingItem.SaturationScanItems = [.. CalibratingItem.SaturationScanItems, new(coefficient, [.. capturedRound.ImageHorizontalProjects], [.. capturedRound.SmoothImageHorizontalProjects], [.. groupMeans], capturedRound.RawImageFilePath)];
+
+                    if (previousGroupMeans != null && groupMeans.Index().Any(t => t.Item <= previousGroupMeans[t.Index]))
+                    {
+                        var (triggerIndex, triggerValue) = groupMeans.Index().First(t => t.Item <= previousGroupMeans[t.Index]);
+                        CalibratingItem.SaturationTriggerPoint = new Point(triggerIndex, triggerValue);
+                        break;
+                    }
+
+                    saturatedRound = capturedRound;
+                    previousGroupMeans = groupMeans;
+                }
+
+                var saturationCoefficient = saturatedRound?.Coefficient ?? ApplicationCookie.LaserLightInformations.OrderBy(t => t.Level).Last().Coefficient;
+
+                var orderedLaserLightInformations = ApplicationCookie.LaserLightInformations.OrderBy(t => t.Level).ToArray();
+                var remapCoefficientMin = orderedLaserLightInformations.First().Coefficient;
+                var remapCoefficientMax = orderedLaserLightInformations.Last().Coefficient;
+                var sourceCoefficientSpan = remapCoefficientMax - remapCoefficientMin;
+                var targetCoefficientSpan = saturationCoefficient - remapCoefficientMin;
+                CalibratingItem.SaturationCoefficient = saturationCoefficient;
+                CalibratingItem.RemappedLaserLightInformations =
+                [
+                    .. orderedLaserLightInformations
+                        .Select(t => new RemappedLaserLightInformation(t.Level, remapCoefficientMin + (t.Coefficient - remapCoefficientMin) / sourceCoefficientSpan * targetCoefficientSpan))
+                ];
+
+                Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
+                {
+                    saturationCoefficient,
+                    RemappedLaserLightInformations = new HtmlTable([.. CalibratingItem.RemappedLaserLightInformations.Select(t => new { t.Level, t.Coefficient })]),
+                    Plot = new HtmlContainer(CalibratingItem.SaturationPlotDataSource.GetAllHtmlPlot2DLinesCharts())
+                }), HtmlLogUniqueId.LoggingHtml());
+
+                return true;
+            }
+            finally
+            {
+                EndDarkFieldCapture(hazeBFPosition, currentOpticsPolarizationModeEnum, currentCollectorPolarizationModeEnum);
             }
         });
     }
@@ -564,108 +686,95 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
     {
         return InvokeCalibrateAsync(async () =>
         {
-            var currentOpticsPolarizationModeEnum = OpticsViewModel.GetPolarizationMode();
-            var currentCollectorPolarizationModeEnum = OpticsViewModel.GetCollectorPolarizationMode();
+            var calibratingLaserLightInformations = CalibratingItem.RemappedLaserLightInformations
+                .Where(t => t.Coefficient >= Cache.MinimumLevelCoefficient)
+                .ToArray();
 
+            Guard.IsNotEmpty(calibratingLaserLightInformations);
             var detectImageDirectory = ImageFileDirectory;
 
-            var prescanAODWaveformProfiles = ConfigureViewModel.GetPrescanAODWaveProfiles(Cache.ProductivityInformation);
-
-            Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
+            Logger.LogHtmlInformation("Table", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
             {
-                Cache.ProductivityInformation,
-                Cache.LaserLightInformation,
-                Cache.Item.MicroscopeLensInformation,
-                Cache.Item.CIBInformation,
-                OpticsConfiguration = new HtmlQuote(Cache.Item.OpticsConfiguration.ToHtmlAnonymous()),
-                CIBConfiguration = new HtmlQuote(Cache.Item.CIBConfiguration.ToHtmlAnonymous()),
-                Cache.Item.HazeFindBFMachinePosition,
-                Cache.Item.ImageWidth,
-                Cache.Item.PrescanAODWaveformProfileSegmentCount,
-                Cache.Item.ImageHorizontalProjectsSegmentCount,
-                Cache.Item.InitializeWindowLinearSpacedCount,
-                Cache.Item.InitializeWindowLinearSpacedRate,
-                PrescanAODWaveformProfiles = new HtmlTable([.. prescanAODWaveformProfiles.Select(t => t.ToHtmlAnonymous())]),
-                currentOpticsPolarizationModeEnum,
-                currentCollectorPolarizationModeEnum,
-                detectImageDirectory
+                Cache.AttenuationDelta,
+                Cache.MinimumLevelCoefficient
             }), HtmlLogUniqueId.LoggingHtml());
 
-            CalibratingItem.InitializeWindowItem = new AODUniformityDTOItem
-            {
-                OpticsPolarizationModeEnum = OpticsPolarizationModeEnum.P,
-                CIBInformation = Cache.Item.CIBInformation
-            };
+            CalibratingItem.Levels = [];
 
-            OpticsViewModel.SetPolarizationMode(OpticsPolarizationModeEnum.P);
-            OpticsViewModel.SetCollectorPolarizationMode(OpticsCollectorPolarizationModeEnum.N);
-
-            var hazeBFPosition = StageViewModel.MachineToBrightFieldPosition(Cache.Item.HazeFindBFMachinePosition);
-            StageViewModel.SetAbsoluteStageTheta(0d);
-            StageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(hazeBFPosition, CalChipSiteModelEnum.HazeModel);
+            var (hazeBFPosition, currentOpticsPolarizationModeEnum, currentCollectorPolarizationModeEnum) = BeginDarkFieldCapture();
 
             try
             {
-                Logger.LogHtmlInformation("Images", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
-
-                foreach (var coefficient in Generate.LinearSpaced(
-                             Cache.Item.InitializeWindowLinearSpacedCount,
-                             Cache.LaserLightInformation.Coefficient * Cache.Item.InitializeWindowLinearSpacedRate,
-                             Cache.LaserLightInformation.Coefficient))
+                CalibratingItem.Levels = [.. calibratingLaserLightInformations.Select(t => new AODUniformityLevelItem { Level = t.Level })];
+                var groupCount = CalibratingItem.ImageHorizontalProjectMappings.Count;
+                foreach (var (index, light) in calibratingLaserLightInformations.Index())
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
+                    var item = CalibratingItem.Levels[index];
 
-                    var itemItemData = new AODUniformityDTOItem.Item
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var coefficientB = ToLog10(light.Coefficient);
+                    var coefficientA = ToLog10(light.Coefficient) - Cache.AttenuationDelta;
+                    item.CoefficientB = light.Coefficient;
+                    item.CoefficientA = FromLog10(coefficientA);
+                    var roundB = await CaptureAsync("B", light.Level, coefficientB);
+                    item.SegmentMeansB = CalibratingItem.GetGroupMeans(roundB.SmoothImageHorizontalProjects);
+                    item.ImageHorizontalProjectsB = [.. roundB.ImageHorizontalProjects];
+                    item.SmoothImageHorizontalProjectsB = [.. roundB.SmoothImageHorizontalProjects];
+                    item.BrightnessMinB = item.SegmentMeansB.Min();
+                    item.RawImageFilePathB = roundB.RawImageFilePath;
+
+                    var roundA = await CaptureAsync("A", light.Level, coefficientA);
+                    item.SegmentMeansA = CalibratingItem.GetGroupMeans(roundA.SmoothImageHorizontalProjects);
+                    item.ImageHorizontalProjectsA = [.. roundA.ImageHorizontalProjects];
+                    item.SmoothImageHorizontalProjectsA = [.. roundA.SmoothImageHorizontalProjects];
+                    item.BrightnessMinA = item.SegmentMeansA.Min();
+                    item.RawImageFilePathA = roundA.RawImageFilePath;
+
+                    var responseCoefficients = new double[groupCount];
+                    for (var i = 0; i < groupCount; i++)
                     {
-                        Window = Generate.Repeat(prescanAODWaveformProfiles[0].Shorts.Count, coefficient)
+                        var brightnessDrop = item.SegmentMeansB[i] - item.SegmentMeansA[i];
+                        var responseCoefficient = brightnessDrop == 0 ? 0 : Cache.AttenuationDelta / brightnessDrop;
+
+                        if (responseCoefficient <= 0d) item.IsResponseAbnormal = true;
+                        responseCoefficients[i] = responseCoefficient;
+                    }
+
+                    item.ResponseCoefficients = responseCoefficients;
+                }
+
+                var abnormalLevels = CalibratingItem.Levels.Where(t => t.IsResponseAbnormal).ToArray();
+                var isOk = abnormalLevels.Length == 0;
+
+                var bullet = new HtmlBullet(new
+                {
+                    Cache.AttenuationDelta,
+                    AbnormalLevels = string.Join(", ", abnormalLevels.Select(t => $"{t.Level}")),
+                    GroupMeans = new HtmlContainer([.. CalibratingItem.Levels.SelectMany(t => t.GroupMeansPlotDataSource.GetAllHtmlPlot2DLinesCharts())])
+                });
+
+                if (isOk) Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, bullet, HtmlLogUniqueId.LoggingHtml());
+                else Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header3, bullet, HtmlLogUniqueId.LoggingHtml());
+
+                return isOk;
+
+                async Task<AODUniformityItem.Round> CaptureAsync(string tableName, double level, double coefficient)
+                {
+                    var capturedRound = new AODUniformityItem.Round
+                    {
+                        Window = CalibratingItem.CreateIssuedWindow(Generate.Repeat(CalibratingItem.PrescanAODWaveformCount, coefficient)),
+                        Coefficient = coefficient
                     };
 
-                    await CatchImageAsync(
-                        $"{coefficient:0.###}",
-                        hazeBFPosition,
-                        detectImageDirectory,
-                        itemItemData,
-                        cancellationToken);
+                    var simulatorImagePath = $"DualTable-{tableName}{level}.raw";
+                    await CatchImageAsync($"{tableName} {level}", hazeBFPosition, detectImageDirectory, capturedRound, cancellationToken, isTrimEdges: true, simulatorImagePath: simulatorImagePath);
 
-                    CalibratingItem.InitializeWindowItem.Items = [.. CalibratingItem.InitializeWindowItem.Items, itemItemData];
+                    return capturedRound;
                 }
-
-                var window = Generate.Repeat(prescanAODWaveformProfiles[0].Shorts.Count, Cache.LaserLightInformation.Coefficient);
-
-                var itemItems = CalibratingItem.InitializeWindowItem.Items.OrderByDescending(t => t.Window[0]).ToArray();
-                if (itemItems.Length > 0)
-                {
-                    foreach (var (index, imageHorizontalProjectIndexes) in CalibratingItem.ImageHorizontalProjectMappings.Index())
-                    {
-                        cancellationToken.ThrowIfCancellationRequested();
-
-                        var maximumIndex = Vector<double>.Build.Dense([
-                            .. itemItems.Select(t => Vector<double>.Build.Dense([.. t.ImageHorizontalProjects]).SubVectorIndexes(imageHorizontalProjectIndexes).Average())
-                        ]).MaximumIndex();
-
-                        Vector<double>.Build.Dense(window).SetSubVectorIndexes(
-                            CalibratingItem.PrescanAODWaveformProfileMappings[index],
-                            itemItems[maximumIndex].Window[0]);
-                    }
-                }
-
-                CalibratingItem.InitializeWindowItem.Window = window;
-
-                Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
-                {
-                    Plot = new HtmlContainer(CalibratingItem.InitializeWindowPlotDataSource.GetAllHtmlPlot2DLinesCharts())
-                }), HtmlLogUniqueId.LoggingHtml());
-
-                return true;
             }
             finally
             {
-                CIBViewModel.SetAGC(ApplicationCookie.CIBInformations, true);
-                CIBViewModel.SetCIBProfileModeEnum(ApplicationCookie.CIBInformations, CIBProfileModeEnum.PMTLog);
-                StageViewModel.SetAbsoluteStageTheta(0d);
-                StageViewModel.SetBrightFieldAbsoluteStageXy(hazeBFPosition, CalChipSiteModelEnum.HazeModel);
-                OpticsViewModel.SetPolarizationMode(currentOpticsPolarizationModeEnum);
-                OpticsViewModel.SetCollectorPolarizationMode(currentCollectorPolarizationModeEnum);
+                EndDarkFieldCapture(hazeBFPosition, currentOpticsPolarizationModeEnum, currentCollectorPolarizationModeEnum);
             }
         });
     }
@@ -673,323 +782,122 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
     [RelayCommand(IncludeCancelCommand = true)]
     private Task Step6Async(CancellationToken cancellationToken)
     {
+        return InvokeCalibrateAsync(() =>
+        {
+            Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
+            {
+                Cache.ProductivityInformation,
+                Cache.LaserLightInformations
+            }), HtmlLogUniqueId.LoggingHtml());
+
+            var selectedLaserLightInformations = Cache.LaserLightInformations;
+            Guard.IsNotEmpty(selectedLaserLightInformations);
+
+            CalibratingItem.Items = [.. selectedLaserLightInformations.Select(t => new AODUniformityItem { LaserLightInformation = t })];
+            CalibratingItem.Item = CalibratingItem.Items[0];
+
+            return Cache.LaserLightInformations.All(t => ApplicationCookie.LaserLightInformations.Contains(t));
+        });
+    }
+
+    [RelayCommand(IncludeCancelCommand = true)]
+    private Task Step7Async(CancellationToken cancellationToken)
+    {
         return InvokeCalibrateAsync(async () =>
         {
-            var currentOpticsPolarizationModeEnum = OpticsViewModel.GetPolarizationMode();
-            var currentCollectorPolarizationModeEnum = OpticsViewModel.GetCollectorPolarizationMode();
-
-            var detectImageDirectory = ImageFileDirectory;
-
-            var cibInformations = ApplicationCookie.CIBInformations;
-            var windowLimitMin = Math.Max(0, Cache.LaserLightInformation.Coefficient - Cache.LaserLightInformation.Coefficient * Cache.Item.WindowLimitRate);
-            var windowLimitMax = Math.Min(1d, Cache.LaserLightInformation.Coefficient + Cache.LaserLightInformation.Coefficient * Cache.Item.WindowLimitRate);
+            Guard.IsGreaterThan(CalibratingItem.ImageHorizontalProjectMappings.Count, 0);
 
             Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
             {
-                Cache.ProductivityInformation,
-                Cache.LaserLightInformation,
-                Cache.Item.MicroscopeLensInformation,
-                Cache.Item.CIBInformation,
-                OpticsConfiguration = new HtmlQuote(Cache.Item.OpticsConfiguration.ToHtmlAnonymous()),
-                CIBConfiguration = new HtmlQuote(Cache.Item.CIBConfiguration.ToHtmlAnonymous()),
-                Cache.Item.HazeFindBFMachinePosition,
-                Cache.Item.ImageWidth,
-                Cache.Item.PrescanAODWaveformProfileSegmentCount,
-                Cache.Item.ImageHorizontalProjectsSegmentCount,
-                Cache.Item.InitializeWindowLinearSpacedCount,
-                Cache.Item.InitializeWindowLinearSpacedRate,
-                Cache.Item.ImageHorizontalProjectsSkipCout,
-                Cache.Item.ImageHorizontalProjectsSkipLastCout,
-                Cache.Item.WindowLimitRate,
-                Cache.Item.WindowInterval,
-                CIBInformations = new HtmlExpand(string.Empty, new HtmlTable([.. cibInformations.Select(t => t.ToHtmlAnonymous())])),
-                currentOpticsPolarizationModeEnum,
-                currentCollectorPolarizationModeEnum,
-                windowLimitMin,
-                windowLimitMax,
-                detectImageDirectory
+                Cache.TargetThreshold,
+                Cache.WaitTime,
+                Cache.InitialStepCoefficient,
+                Cache.OvershootStepShrinkCoefficient,
+                Cache.CoarseCalibratingRetryTimes,
+                Cache.RefineNoImprovementRetryTimes
             }), HtmlLogUniqueId.LoggingHtml());
 
-            CalibratingItem.TargetPMTValues = [];
-            CalibratingItem.Item = new AODUniformityDTOItem
-            {
-                OpticsPolarizationModeEnum = OpticsPolarizationModeEnum.P,
-                CIBInformation = Cache.Item.CIBInformation,
-                WindowLimitMin = windowLimitMin,
-                WindowLimitMax = windowLimitMax,
-                Window = CalibratingItem.InitializeWindowItem.Window,
-                Items = []
-            };
-            CalibratingItem.Items =
-            [
-                .. cibInformations
-                    .Where(t => t != CalibratingItem.Item.CIBInformation)
-                    .Select(t => new AODUniformityDTOItem
-                    {
-                        OpticsPolarizationModeEnum = OpticsPolarizationModeEnum.P,
-                        CIBInformation = t,
-                        WindowLimitMin = windowLimitMin,
-                        WindowLimitMax = windowLimitMax
-                    }),
-                CalibratingItem.Item
-            ];
-            CalibratingItem.OpticsPolarizationModeEnumMeasurePowers = [];
+            CalibratingItem.IsCalibrated = false;
 
-            OpticsViewModel.SetPolarizationMode(OpticsPolarizationModeEnum.P);
-            OpticsViewModel.SetCollectorPolarizationMode(OpticsCollectorPolarizationModeEnum.N);
-
-            var hazeBFPosition = StageViewModel.MachineToBrightFieldPosition(Cache.Item.HazeFindBFMachinePosition);
-            StageViewModel.SetAbsoluteStageTheta(0d);
-            StageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(hazeBFPosition, CalChipSiteModelEnum.HazeModel);
+            var (hazeBFPosition, currentOpticsPolarizationModeEnum, currentCollectorPolarizationModeEnum) = BeginDarkFieldCapture();
 
             try
             {
-                Logger.LogHtmlInformation("Uniformity", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
+                Logger.LogHtmlInformation("Level", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
 
-                var windowIntervals = Generate.Repeat(CalibratingItem.ImageHorizontalProjectMappings.Count, Cache.Item.WindowInterval);
-                var mappingStatuses = Generate.Repeat(CalibratingItem.ImageHorizontalProjectMappings.Count, AODUniformityDTOItem.Status.None);
-
-                var times = 0;
-                while (true)
+                var result = true;
+                foreach (var item in CalibratingItem.Items)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
-                    Logger.LogHtmlInformation($"{times + 1}", HtmlHeaderLevelEnum.Header4, HtmlLogUniqueId.LoggingHtml());
+                    CalibratingItem.Item = item;
+                    CalibratingItem.Item.OpticsPolarizationModeEnumMeasurePowers = [];
 
-                    var prescanAODWaveformProfiles = ConfigureViewModel.GetPrescanAODWaveProfiles(Cache.ProductivityInformation);
-                    foreach (var prescanAODWaveformProfile in prescanAODWaveformProfiles) prescanAODWaveformProfile.ApplyCoefficientWindowList(CalibratingItem.Item.Window);
-                    LaserViewModel.SetPrescanAODWaveProfiles(Cache.ProductivityInformation.OpticsIlluminationModeEnum, prescanAODWaveformProfiles);
-
-                    var cibPMTImages = await CIBViewModel.GetPMTImagesAsync(
-                        Cache.ProductivityInformation,
-                        StageCoordinateSystemEnum.Dark,
-                        hazeBFPosition,
-                        Cache.Item.ImageWidth,
-                        cibInformations,
-                        (true, null),
-                        (false, Cache.Item.OpticsConfiguration),
-                        (false, Cache.Item.CIBConfiguration),
-                        (true, null),
-                        false,
-                        cancellationToken);
-
-                    Logger.LogHtmlInformation("Images", HtmlHeaderLevelEnum.Header5, new HtmlBullet(new
+                    var savedRound = await CalibrateItemAsync(item, hazeBFPosition, cancellationToken);
+                    if (savedRound.IsOk == false)
                     {
-                        PrescanAODWaveformProfiles = new HtmlTable([.. prescanAODWaveformProfiles.Select(t => t.ToHtmlAnonymous())])
-                    }), HtmlLogUniqueId.LoggingHtml());
-
-                    foreach (var (index, darkFieldImage) in cibPMTImages.Index())
-                    {
-                        cancellationToken.ThrowIfCancellationRequested();
-
-                        using var _ = darkFieldImage;
-                        var itemItem = CalibratingItem.Items.Single(t => t.CIBInformation == cibInformations[index]);
-
-                        var imageFilePath = Path.Combine(detectImageDirectory, itemItem.CIBInformation.ToString(), $"{DateTimeHelper.DateTime2String(DateTime.Now, Constants.LongFileDateTimeFormat)}.jpg");
-                        darkFieldImage.Image.SaveImage(imageFilePath);
-
-                        var itemItemData = new AODUniformityDTOItem.Item
+                        result = false;
+                        Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header5, new HtmlBullet(new
                         {
-                            Window = [.. CalibratingItem.Item.Window],
-                            PrescanAODWaveformProfiles = prescanAODWaveformProfiles,
-                            ImageHorizontalProjects = darkFieldImage.Image.GetHorizontalProjects(),
-                            RawImageFilePath = darkFieldImage.RawImageFilePath,
-                            ImageFilePath = imageFilePath
-                        };
-
-                        if (CalibratingItem.IsReverse) itemItemData.ImageHorizontalProjects = [.. itemItemData.ImageHorizontalProjects.Reverse()];
-
-                        itemItem.Items = [.. itemItem.Items, itemItemData];
-
-                        Logger.LogHtmlInformation(itemItem.CIBInformation.ToString(), HtmlHeaderLevelEnum.Header6, new HtmlBullet(new
-                        {
-                            itemItemData.ImageFilePath,
-                            itemItemData.RawImageFilePath
+                            item.Level,
+                            Result = "Failed",
+                            savedRound.Flatness,
+                            savedRound.MaxError,
+                            item.IsCoarseConverged
                         }), HtmlLogUniqueId.LoggingHtml());
+
+                        continue;
                     }
 
-                    CalibratingItem.TargetPMTValues = [];
-                    foreach (var itemItem in CalibratingItem.Items)
-                    {
-                        cancellationToken.ThrowIfCancellationRequested();
-
-                        var imageHorizontalProjectsVector = Vector<double>.Build.Dense([.. itemItem.Items[times].ImageHorizontalProjects.Skip(Cache.Item.ImageHorizontalProjectsSkipCout).SkipLast(Cache.Item.ImageHorizontalProjectsSkipLastCout)]);
-                        var targetPMTValue = CalibratingItem.TargetPMTValues.GetOrAdd(itemItem.CIBInformation, _ => imageHorizontalProjectsVector.Average());
-
-                        itemItem.Items[times].MaxRate = imageHorizontalProjectsVector.AbsoluteMaximum() / targetPMTValue;
-                        itemItem.Items[times].MinRate = imageHorizontalProjectsVector.AbsoluteMinimum() / targetPMTValue;
-
-                        itemItem.Items[times].IsOk = Cache.CalibrateThresholdMin <= itemItem.Items[times].MinRate
-                                                     && itemItem.Items[times].MaxRate <= Cache.CalibrateThresholdMax;
-                    }
-
-                    var notSkipImageHorizontalProjectIndexes = Generate.LinearRangeInt32(0, CalibratingItem.Item.Items[times].ImageHorizontalProjects.Count - 1)
-                        .Skip(Cache.Item.ImageHorizontalProjectsSkipCout)
-                        .SkipLast(Cache.Item.ImageHorizontalProjectsSkipLastCout)
+                    var powerMeters = LaserOpticalPowerMeters
+                        .Where(t => t.ProductivityInformation.OpticsIlluminationModeEnum == Cache.ProductivityInformation.OpticsIlluminationModeEnum
+                                    && t.ProductivityInformation.OpticsMagType == Cache.ProductivityInformation.OpticsMagType
+                                    && t.IsOk)
                         .ToArray();
-
-                    var window = CalibratingItem.Item.Window.ToArray();
-                    foreach (var (index, imageHorizontalProjectIndexes) in CalibratingItem.ImageHorizontalProjectMappings
-                                 .Index()
-                                 .Where(t => t.Item.All(tt => notSkipImageHorizontalProjectIndexes.Contains(tt))))
+                    if (powerMeters.Length < 1)
                     {
-                        var vector = Vector<double>.Build.Dense(window);
-                        var value = imageHorizontalProjectIndexes.Select(t => CalibratingItem.Item.Items[times].ImageHorizontalProjects[t]).Average();
-
-                        var targetPMTValue = CalibratingItem.TargetPMTValues.Get(CalibratingItem.Item.CIBInformation);
-                        if (value > targetPMTValue * (Cache.CalibrateThresholdMax - Cache.CalibrateThreshold * 0.5))
+                        result = false;
+                        Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header5, new HtmlBullet(new
                         {
-                            if (mappingStatuses[index] == AODUniformityDTOItem.Status.LessThan) windowIntervals[index] *= 0.5d;
-
-                            vector.SetSubVectorIndexes(
-                                CalibratingItem.PrescanAODWaveformProfileMappings[index],
-                                vector.SubVectorIndexes(CalibratingItem.PrescanAODWaveformProfileMappings[index]) - windowIntervals[index]);
-
-                            if (vector.SubVectorIndexes(CalibratingItem.PrescanAODWaveformProfileMappings[index]).Any(t => t <= CalibratingItem.Item.WindowLimitMin))
-                            {
-                                vector.SetSubVectorIndexes(CalibratingItem.PrescanAODWaveformProfileMappings[index], CalibratingItem.Item.WindowLimitMin);
-
-                                mappingStatuses[index] = AODUniformityDTOItem.Status.OkWindowLimitMin;
-                            }
-                            else
-                            {
-                                mappingStatuses[index] = AODUniformityDTOItem.Status.GreaterThan;
-                            }
-                        }
-                        else if (value < targetPMTValue * (Cache.CalibrateThresholdMin + Cache.CalibrateThreshold * 0.5))
-                        {
-                            if (mappingStatuses[index] == AODUniformityDTOItem.Status.GreaterThan) windowIntervals[index] *= 0.5d;
-
-                            vector.SetSubVectorIndexes(
-                                CalibratingItem.PrescanAODWaveformProfileMappings[index],
-                                vector.SubVectorIndexes(CalibratingItem.PrescanAODWaveformProfileMappings[index]) + windowIntervals[index]);
-
-                            if (vector.Any(t => t >= CalibratingItem.Item.WindowLimitMax))
-                            {
-                                vector.SetSubVectorIndexes(CalibratingItem.PrescanAODWaveformProfileMappings[index], CalibratingItem.Item.WindowLimitMax);
-
-                                mappingStatuses[index] = AODUniformityDTOItem.Status.OkWindowLimitMax;
-                            }
-                            else
-                            {
-                                mappingStatuses[index] = AODUniformityDTOItem.Status.LessThan;
-                            }
-                        }
-                        else
-                        {
-                            mappingStatuses[index] = AODUniformityDTOItem.Status.Ok;
-                        }
-                    }
-
-                    CalibratingItem.Item.Window = window;
-                    CalibratingItem.Item.Items[times].MappingStatuses = [.. mappingStatuses];
-                    CalibratingItem.Item.VerifyMappingStatuses = [.. mappingStatuses];
-
-                    var htmlBullet = new HtmlBullet(new
-                    {
-                        times,
-                        CalibratingItem.Item.CIBInformation,
-                        CalibratingItem.Item.Items[times].MinRate,
-                        CalibratingItem.Item.Items[times].MaxRate,
-                        mappingStatuses = new HtmlExpand(string.Empty, new HtmlTable([.. CalibratingItem.Item.Items[times].MappingStatuses.Index().Select(t => new { t.Index, t.Item })])),
-                        Plot = new HtmlContainer(CalibratingItem.PlotDataSource.GetAllHtmlPlot2DLinesCharts()),
-                        Plots = new HtmlContainer([.. CalibratingItem.PlotDataSources.Select(t => new HtmlExpand(t.Key.ToString(), new HtmlContainer(t.Value.GetAllHtmlPlot2DLinesCharts())))]),
-                        windowIntervals = new HtmlExpand(string.Empty, new HtmlTable([.. windowIntervals.Index().Select(t => new { t.Index, t.Item })]))
-                    });
-
-                    if (CalibratingItem.Item.VerifyMappingStatuses.All(t => t is AODUniformityDTOItem.Status.Ok or AODUniformityDTOItem.Status.None or AODUniformityDTOItem.Status.OkWindowLimitMin or AODUniformityDTOItem.Status.OkWindowLimitMax))
-                    {
-                        var itemItemData = CalibratingItem.Item.Items
-                            .Select(t => (Judge: new Point(t.MinRate - Cache.CalibrateThresholdMin, t.MaxRate - Cache.CalibrateThresholdMax).ToOriginLength, Result: t))
-                            .OrderBy(t => t.Judge)
-                            .First().Result;
-                        var isOkSelect = Cache.CalibrateThresholdMin <= itemItemData.MinRate
-                                         && itemItemData.MaxRate <= Cache.CalibrateThresholdMax;
-
-                        if (isOkSelect == false)
-                        {
-                            DialogWindowProvider.TryShowDialog($"""
-                                                                {nameof(itemItemData.MinRate).Humanize(LetterCasing.Title)}: {itemItemData.MinRate:0.###}
-                                                                {nameof(itemItemData.MaxRate).Humanize(LetterCasing.Title)}: {itemItemData.MaxRate:0.###}
-                                                                Whether to enable the value?
-                                                                """, out var dialogButtonsEnum, DialogButtonsEnum.OKCancel, DialogIconEnum.Warning);
-                            if (dialogButtonsEnum != DialogResultEnum.OK) return false;
-                        }
-
-                        CalibratingItem.Item.Window = [.. itemItemData.Window];
-                        CalibratingItem.Item.VerifyMinRate = itemItemData.MinRate;
-                        CalibratingItem.Item.VerifyMaxRate = itemItemData.MaxRate;
-                        CalibratingItem.Item.VerifyImageHorizontalProjects = [.. itemItemData.ImageHorizontalProjects];
-                        CalibratingItem.Item.VerifyMappingStatuses = [.. itemItemData.MappingStatuses];
-                        CalibratingItem.IsCalibrated = true;
-
-                        StageViewModel.SetMachineAbsoluteStageXyByNotAutoFocus(LaserOpticalPowerMeters.Single(t => t.ProductivityInformation.OpticsIlluminationModeEnum == Cache.ProductivityInformation.OpticsIlluminationModeEnum
-                                                                                                                   && t.ProductivityInformation.OpticsMagType == Cache.ProductivityInformation.OpticsMagType
-                                                                                                                   && t.IsOk).MaxMeasurePowerPosition);
-                        LaserViewModel.SetPrescanAODWaveProfiles(Cache.ProductivityInformation.OpticsIlluminationModeEnum, itemItemData.PrescanAODWaveformProfiles);
-
-                        var pPower = await GetPowerAsync(OpticsPolarizationModeEnum.P);
-                        var sPower = await GetPowerAsync(OpticsPolarizationModeEnum.S);
-                        var cPower = await GetPowerAsync(OpticsPolarizationModeEnum.C);
-                        CalibratingItem.OpticsPolarizationModeEnumMeasurePowers = new ConcurrentDictionary<OpticsPolarizationModeEnum, double>
-                        {
-                            [OpticsPolarizationModeEnum.P] = pPower,
-                            [OpticsPolarizationModeEnum.S] = sPower,
-                            [OpticsPolarizationModeEnum.C] = cPower
-                        };
-
-                        LogDetails(true);
-                        Logger.LogHtmlInformation("Plots", HtmlHeaderLevelEnum.Header5, htmlBullet, HtmlLogUniqueId.LoggingHtml());
-                        Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header4, new HtmlBullet(new
-                        {
-                            CalibratingItem.Item.CIBInformation,
-                            pPower,
-                            sPower,
-                            cPower,
-                            Window = new HtmlPlot2DLinesChart([(string.Empty, CalibratingItem.Item.Window.ToPoints())], string.Empty),
-                            PrescanAODWaveformProfiles = new HtmlTable([.. itemItemData.PrescanAODWaveformProfiles.Select(t => t.ToHtmlAnonymous())]),
-                            CalibratingItem.Item.VerifyMinRate,
-                            CalibratingItem.Item.VerifyMaxRate,
-                            ImageHorizontalProjects = new HtmlPlot2DLinesChart([(string.Empty, CalibratingItem.Item.VerifyImageHorizontalProjects.ToPoints())], string.Empty),
-                            mappingStatuses = new HtmlExpand(string.Empty, new HtmlTable([.. CalibratingItem.Item.VerifyMappingStatuses.Index().Select(t => new { t.Index, t.Item })])),
-                            itemItemData.RawImageFilePath,
-                            Image = new HtmlImage(itemItemData.ImageFilePath)
+                            item.Level,
+                            PowerMeterCount = powerMeters.Length
                         }), HtmlLogUniqueId.LoggingHtml());
 
-                        break;
+                        continue;
                     }
 
-                    if (++times > Cache.CalibratingRetryTimes - 1)
+                    StageViewModel.SetMachineAbsoluteStageXyByNotAutoFocus(powerMeters[0].MaxMeasurePowerPosition);
+
+                    var pPower = await GetPowerAsync(OpticsPolarizationModeEnum.P);
+                    var sPower = await GetPowerAsync(OpticsPolarizationModeEnum.S);
+                    var cPower = await GetPowerAsync(OpticsPolarizationModeEnum.C);
+                    CalibratingItem.Item.OpticsPolarizationModeEnumMeasurePowers = new ConcurrentDictionary<OpticsPolarizationModeEnum, double>
                     {
-                        LogDetails(false);
-                        Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header4, htmlBullet, HtmlLogUniqueId.LoggingHtml());
+                        [OpticsPolarizationModeEnum.P] = pPower,
+                        [OpticsPolarizationModeEnum.S] = sPower,
+                        [OpticsPolarizationModeEnum.C] = cPower
+                    };
 
-                        break;
-                    }
-
-                    Logger.LogHtmlInformation("Plots", HtmlHeaderLevelEnum.Header5, htmlBullet, HtmlLogUniqueId.LoggingHtml());
+                    Logger.LogHtmlInformation("Power", HtmlHeaderLevelEnum.Header5, new HtmlBullet(new
+                    {
+                        pPower,
+                        sPower,
+                        cPower
+                    }), HtmlLogUniqueId.LoggingHtml());
                 }
+
+                var levelBullet = new HtmlBullet(new
+                {
+                    Levels = new HtmlTable([.. CalibratingItem.Items.Select(t => new { t.Level, t.TargetPMTValue, t.Flatness, t.IsCoarseConverged })])
+                });
+                if (result) Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, levelBullet, HtmlLogUniqueId.LoggingHtml());
+                else Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header3, levelBullet, HtmlLogUniqueId.LoggingHtml());
+
+                CalibratingItem.IsCalibrated = result;
 
                 Guard.IsTrue(Save([CalibratingItem], cancellationToken));
 
-                return CalibratingItem.IsCalibrated;
-
-                void LogDetails(bool isSuccess)
-                {
-                    Logger.LogHtmlInformation("Details", HtmlHeaderLevelEnum.Header4, HtmlLogUniqueId.LoggingHtml());
-                    foreach (var itemItem in CalibratingItem.Items)
-                    {
-                        var itemItemData = itemItem.Items[^1];
-                        var htmlBullet = new HtmlBullet(new
-                        {
-                            itemItemData.RawImageFilePath,
-                            Image = new HtmlImage(itemItemData.ImageFilePath)
-                        });
-
-                        if (isSuccess) Logger.LogHtmlInformation(itemItem.CIBInformation.ToString(), HtmlHeaderLevelEnum.Header5, htmlBullet, HtmlLogUniqueId.LoggingHtml());
-                        else Logger.LogHtmlError(itemItem.CIBInformation.ToString(), HtmlHeaderLevelEnum.Header5, htmlBullet, HtmlLogUniqueId.LoggingHtml());
-                    }
-                }
+                return result;
 
                 async Task<double> GetPowerAsync(OpticsPolarizationModeEnum opticsPolarizationModeEnum)
                 {
@@ -1002,7 +910,7 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
                         OpticsViewModel.SetPolarizationMode(opticsPolarizationModeEnum);
                         OpticsViewModel.SetCollectorPolarizationMode(OpticsCollectorPolarizationModeEnum.N);
 
-                        await Task.Delay(TimeSpan.FromSeconds(Cache.Item.WaitTime), cancellationToken).ConfigureAwait(false);
+                        await Task.Delay(TimeSpan.FromSeconds(Cache.WaitTime), cancellationToken).ConfigureAwait(false);
 
                         return LaserViewModel.GetOpticalMeasurePower();
                     }
@@ -1014,14 +922,223 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
             }
             finally
             {
-                CIBViewModel.SetAGC(cibInformations, true);
-                CIBViewModel.SetCIBProfileModeEnum(cibInformations, CIBProfileModeEnum.PMTLog);
-                StageViewModel.SetAbsoluteStageTheta(0d);
-                StageViewModel.SetBrightFieldAbsoluteStageXy(hazeBFPosition, CalChipSiteModelEnum.HazeModel);
-                OpticsViewModel.SetPolarizationMode(currentOpticsPolarizationModeEnum);
-                OpticsViewModel.SetCollectorPolarizationMode(currentCollectorPolarizationModeEnum);
+                EndDarkFieldCapture(hazeBFPosition, currentOpticsPolarizationModeEnum, currentCollectorPolarizationModeEnum);
             }
         });
+    }
+
+    private async Task<AODUniformityItem.Round> CalibrateItemAsync(AODUniformityItem item, Point hazeBFPosition, CancellationToken cancellationToken)
+    {
+        var detectImageDirectory = ImageFileDirectory;
+        var currentLevel = CalibratingItem.Levels.Single(t => t.Level.Equals(item.Level));
+        var levelInformation = CalibratingItem.RemappedLaserLightInformations.Single(t => t.Level.Equals(item.Level));
+        var flatCoefficient = levelInformation.Coefficient;
+
+        Logger.LogHtmlInformation($"{item.Level},{flatCoefficient:0.###}", HtmlHeaderLevelEnum.Header4, HtmlLogUniqueId.LoggingHtml());
+
+        item.IsCoarseConverged = false;
+        item.TargetPMTValue = 0d;
+        item.Flatness = 0d;
+        item.OpticsPolarizationModeEnum = OpticsPolarizationModeEnum.P;
+        item.CoarseRounds = [];
+        item.RefineRounds = [];
+        item.Window = [];
+
+        Logger.LogHtmlInformation("CoarseCalibrating", HtmlHeaderLevelEnum.Header5, HtmlLogUniqueId.LoggingHtml());
+
+        var window = Generate.Repeat(CalibratingItem.PrescanAODWaveformCount, ToLog10(flatCoefficient)); //Log下辐值
+        var initialRound = new AODUniformityItem.Round { Window = [.. CalibratingItem.CreateIssuedWindow(window)] };
+
+        var simulatorImageIndex = 1;
+        var simulatorImagePath = $"Uniformity-{levelInformation.Level}-{simulatorImageIndex}.raw";
+        await CatchImageAsync($"{simulatorImageIndex}", hazeBFPosition, detectImageDirectory, initialRound, cancellationToken, isNeedReverse: true, isTrimEdges: true, simulatorImagePath: simulatorImagePath, htmlHeaderLevelEnum: HtmlHeaderLevelEnum.Header6);
+        initialRound.GroupMeans = CalibratingItem.GetGroupMeans(initialRound.SmoothImageHorizontalProjects);
+        item.CoarseRounds = [.. item.CoarseRounds, initialRound];
+
+        var responseCoefficients = currentLevel.ResponseCoefficients;
+        var groupCount = CalibratingItem.ImageHorizontalProjectMappings.Count;
+        var controlledGroupIndexes = Generate.LinearRangeInt32(0, groupCount - 1).ToArray();
+
+        var targetBrightness = currentLevel.BrightnessMinB;
+        var stepCoefficients = Generate.Repeat(groupCount, Cache.InitialStepCoefficient);
+        item.TargetPMTValue = targetBrightness;
+
+        AODUniformityItem.Round? savedRound = null;
+        double[]? previousGroupBrightness = null;
+
+        #region 粗调
+
+        while (item.IsCoarseConverged == false)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var (roundIndex, _, groupMeans, isConverged) = EvaluateConvergence();
+            if (isConverged)
+            {
+                SaveRound(item.CoarseRounds[^1]);
+                break;
+            }
+
+            if (roundIndex + 1 >= Cache.CoarseCalibratingRetryTimes) break;
+
+            var capturedRound = await AdjustStepSizeAsync(groupMeans);
+            item.CoarseRounds = [.. item.CoarseRounds, capturedRound];
+        }
+
+        LogRound("CoarseCalibrating Result", item.IsCoarseConverged, item.CoarsePlotDataSource, item.CoarseRounds);
+
+        #endregion
+
+        if (item.IsCoarseConverged == false)
+        {
+            var bestRound = item.CoarseRounds.MinBy(t => t.Flatness);
+            Guard.IsNotNull(bestRound);
+            bestRound.IsOk = false;
+            bestRound.IsBest = true;
+            item.Flatness = bestRound.Flatness;
+            item.Window = [.. bestRound.Window];
+
+            return bestRound;
+        }
+
+        #region 精修
+
+        Guard.IsNotNull(savedRound);
+        Logger.LogHtmlInformation("RefineCalibrating", HtmlHeaderLevelEnum.Header5, HtmlLogUniqueId.LoggingHtml());
+
+        var retryTimes = 0;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var (_, flatness, groupMeans, _) = EvaluateConvergence();
+
+            var isFinalCheck = retryTimes >= Cache.RefineNoImprovementRetryTimes;
+
+            if (flatness < savedRound.Flatness)
+            {
+                SaveRound(item.RefineRounds[^1]);
+                retryTimes = 0;
+            }
+
+            if (isFinalCheck) break;
+
+            var capturedRound = await AdjustStepSizeAsync(groupMeans);
+            retryTimes++;
+            capturedRound.RetryTimes = retryTimes;
+            item.RefineRounds = [.. item.RefineRounds, capturedRound];
+        }
+
+        LogRound("RefineCalibrating Result", item.IsCoarseConverged, item.RefinePlotDataSource, item.RefineRounds);
+
+        #endregion
+
+        item.Window = [.. savedRound.Window];
+
+        var refineIndex = item.RefineRounds.Index().Where(t => ReferenceEquals(t.Item, savedRound)).Select(t => t.Index + 1).FirstOrDefault();
+        Logger.LogHtmlInformation("Result", HtmlHeaderLevelEnum.Header5, new HtmlBullet(new
+        {
+            RefineIndex = refineIndex,
+            Level = $"{item.Level}",
+            TargetBrightness = item.TargetPMTValue,
+            item.Flatness,
+            Window = new HtmlPlot2DLinesChart([(string.Empty, item.Window.ToPoints())], string.Empty),
+            PrescanAODWaveformProfiles = new HtmlTable([.. savedRound.PrescanAODWaveformProfiles.Select(t => t.ToHtmlAnonymous())]),
+            savedRound.RawImageFilePath,
+            Image = new HtmlImage(savedRound.ImageFilePath)
+        }), HtmlLogUniqueId.LoggingHtml());
+
+        return savedRound;
+
+        void SaveRound(AODUniformityItem.Round round)
+        {
+            if (savedRound is not null) savedRound.IsBest = false;
+            round.IsBest = true;
+
+            savedRound = round;
+            item.Flatness = round.Flatness;
+            item.IsCoarseConverged = true;
+
+            item.Window = [.. round.Window];
+        }
+
+        (int RoundIndex, double Flatness, double[] GroupMeans, bool IsConverged) EvaluateConvergence()
+        {
+            var roundIndex = item.CoarseRounds.Count + item.RefineRounds.Count - 1;
+            var primaryData = item.RefineRounds.Count > 0 ? item.RefineRounds[^1] : item.CoarseRounds[^1];
+
+            var groupMeans = CalibratingItem.GetGroupMeans(primaryData.SmoothImageHorizontalProjects);
+
+            var maximumGroupMean = groupMeans.Max();
+            var minimumGroupMean = groupMeans.Min();
+            var flatness = maximumGroupMean - minimumGroupMean;
+            var maxError = controlledGroupIndexes.Max(index => Math.Abs(groupMeans[index] - targetBrightness));
+            var isConverged = maxError < Cache.TargetThreshold;
+
+            primaryData.IsOk = isConverged;
+            primaryData.Flatness = flatness;
+            primaryData.MaxError = maxError;
+            primaryData.MaximumGroupMean = maximumGroupMean;
+            primaryData.MinimumGroupMean = minimumGroupMean;
+
+            return (roundIndex, flatness, groupMeans, isConverged);
+        }
+
+        void LogRound(string title, bool isConverged, IPlotDataSource plotDataSource, IReadOnlyList<AODUniformityItem.Round> rounds)
+        {
+            var bullet = new HtmlBullet(new
+            {
+                IsConverged = isConverged,
+                TargetBrightness = targetBrightness,
+                Plot = new HtmlContainer(plotDataSource.GetAllHtmlPlot2DLinesCharts()),
+                Rounds = new HtmlTable([
+                    .. rounds.Select((t, i) => new
+                    {
+                        Index = i + 1,
+                        t.Flatness,
+                        t.MaxError,
+                        t.MaximumGroupMean,
+                        t.MinimumGroupMean
+                    })
+                ])
+            });
+            Logger.LogHtmlInformation(title, HtmlHeaderLevelEnum.Header5, bullet, HtmlLogUniqueId.LoggingHtml());
+        }
+
+        async Task<AODUniformityItem.Round> AdjustStepSizeAsync(double[] groupMeans)
+        {
+            if (previousGroupBrightness != null)
+            {
+                foreach (var groupIndex in controlledGroupIndexes)
+                {
+                    // 过冲检测: 相邻两轮相比, 某组亮度跨过目标 (两轮偏差异号) 且偏差绝对值扩大时, 缩小该组步长系数: λ_j <- α * λ_j (0 < α < 1); 步长系数只缩小, 不回升.
+                    var previousError = previousGroupBrightness[groupIndex] - targetBrightness;
+                    var currentError = groupMeans[groupIndex] - targetBrightness;
+                    var isCrossTarget = previousError * currentError < 0d;
+                    var isAbsoluteErrorLarger = Math.Abs(currentError) > Math.Abs(previousError);
+                    if (isCrossTarget && isAbsoluteErrorLarger) stepCoefficients[groupIndex] *= Cache.OvershootStepShrinkCoefficient;
+                }
+            }
+
+            previousGroupBrightness = groupMeans;
+            foreach (var groupIndex in controlledGroupIndexes)
+            {
+                var sampleIndexes = CalibratingItem.PrescanAODWaveformProfileMappings[groupIndex];
+                var groupCoefficient = window[sampleIndexes[0]];
+                // 候选值 w_j = w_j + (T - f_j) * λ_j * G_j, 其中 f_j 为本轮该组亮度, λ_j 为该组步长系数.
+                var candidate = groupCoefficient + (targetBrightness - groupMeans[groupIndex]) * stepCoefficients[groupIndex] * responseCoefficients[groupIndex];
+
+                foreach (var index in sampleIndexes) window[index] = candidate;
+            }
+
+            var capturedRound = new AODUniformityItem.Round { Window = [.. CalibratingItem.CreateIssuedWindow(window)] };
+            simulatorImageIndex++;
+            simulatorImagePath = $"Uniformity-{levelInformation.Level}-{simulatorImageIndex}.raw";
+            await CatchImageAsync($"{simulatorImageIndex}", hazeBFPosition, detectImageDirectory, capturedRound, cancellationToken, isNeedReverse: true, isTrimEdges: true, simulatorImagePath: simulatorImagePath, htmlHeaderLevelEnum: HtmlHeaderLevelEnum.Header6);
+            capturedRound.GroupMeans = CalibratingItem.GetGroupMeans(capturedRound.SmoothImageHorizontalProjects);
+
+            return capturedRound;
+        }
     }
 
     [RelayCommand(IncludeCancelCommand = true)]
@@ -1029,25 +1146,21 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
     {
         if (SelectedReviewItems.Count == 0)
         {
-            DialogWindowProvider.ShowDialog("Please select a review item!", DialogButtonsEnum.OK, DialogIconEnum.Warning);
+            DialogWindowProvider.ShowDialog("Please select a review item!", dialogButtonsEnum: DialogButtonsEnum.OK, dialogIconEnum: DialogIconEnum.Warning);
+
             return;
         }
 
-        await InvokeVerifyAsync(() =>
+        await InvokeVerifyAsync(async () =>
         {
             var errorMessageStringBuilder = new StringBuilder();
+            var detectImageDirectory = ImageFileDirectory;
 
             foreach (var selectedReviewItem in SelectedReviewItems.OrderBy(t => t.ProductivityInformation))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var title = selectedReviewItem.ProductivityInformation.ToString();
-
-                /*if (selectedReviewItem.IsCalibrated == false)
-                {
-                    errorMessageStringBuilder.AppendLine($"{title}: Error");
-                    continue;
-                }*/
 
                 Cache.ProductivityInformation = selectedReviewItem.ProductivityInformation;
 
@@ -1058,20 +1171,87 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
                     Cache.ProductivityInformation
                 }), HtmlLogUniqueId.LoggingHtml());
 
-                if (selectedReviewItem.IsCalibrated) selectedReviewItem.IsVerified = true;
+                selectedReviewItem.VerifyItems = [];
 
-                var htmlBullet = new HtmlBullet(new
-                {
-                    selectedReviewItem.ProductivityInformation,
-                    Plot = new HtmlContainer([.. selectedReviewItem.PlotDataSources.Select(t => new HtmlExpand(t.Key.ToString(), new HtmlContainer(t.Value.GetAllHtmlPlot2DLinesCharts())))])
-                });
+                var calibratedItems = selectedReviewItem.Items.Where(t => t.IsCoarseConverged).OrderBy(t => t.Level).ToArray();
+                Guard.IsGreaterThan(calibratedItems.Length, 2);
 
-                if (selectedReviewItem.IsVerified)
-                    Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header4, htmlBullet, HtmlLogUniqueId.LoggingHtml());
-                else
+                var (hazeBFPosition, opticsPolarizationModeEnum, opticsCollectorPolarizationModeEnum) = BeginDarkFieldCapture();
+                try
                 {
-                    errorMessageStringBuilder.AppendLine($"{title}: Error");
-                    Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header4, htmlBullet, HtmlLogUniqueId.LoggingHtml());
+                    Logger.LogHtmlInformation("Verify", HtmlHeaderLevelEnum.Header4, new HtmlQuote(new
+                    {
+                        Cache.VerifyFlatnessThreshold,
+                        CalibratedLevels = new HtmlTable([.. calibratedItems.Select(t => new { t.Level, t.LaserLightInformation.Coefficient, t.Flatness, t.IsCoarseConverged })])
+                    }), HtmlLogUniqueId.LoggingHtml());
+
+                    var verifyItems = new List<AODUniformityVerifyItem>();
+                    for (var index = 0; index < calibratedItems.Length - 1; index++)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+
+                        var lowerItem = calibratedItems[index];
+                        var upperItem = calibratedItems[index + 1];
+
+                        var middleWindow = lowerItem.Window.Zip(upperItem.Window, (lower, upper) => FromLog10((ToLog10(lower) + ToLog10(upper)) / 2d)).ToArray();
+                        var verifyItem = new AODUniformityVerifyItem
+                        {
+                            LowerLaserLightInformation = lowerItem.LaserLightInformation.Clone(),
+                            UpperLaserLightInformation = upperItem.LaserLightInformation.Clone(),
+                            MiddleCoefficient = FromLog10((ToLog10(lowerItem.LaserLightInformation.Coefficient) + ToLog10(upperItem.LaserLightInformation.Coefficient)) / 2d),
+                            Window = middleWindow
+                        };
+
+                        var verifyTitle = $"{verifyItem.MiddleCoefficient:0.###}";
+                        var simulatorImagePath = $"Verify-{verifyItem.MiddleCoefficient:0.###}.raw";
+                        await CatchImageAsync(
+                            verifyTitle,
+                            hazeBFPosition,
+                            detectImageDirectory,
+                            verifyItem,
+                            cancellationToken,
+                            isNeedReverse: true,
+                            isTrimEdges: true,
+                            simulatorImagePath: simulatorImagePath);
+                        verifyItem.GroupMeans = selectedReviewItem.GetGroupMeans(verifyItem.SmoothImageHorizontalProjects);
+
+                        verifyItem.Flatness = verifyItem.GroupMeans.Max() - verifyItem.GroupMeans.Min();
+                        verifyItem.IsPassed = verifyItem.Flatness <= Cache.VerifyFlatnessThreshold;
+
+                        verifyItems.Add(verifyItem);
+                        selectedReviewItem.VerifyItems = [.. verifyItems];
+                        selectedReviewItem.VerifyItem = verifyItem;
+
+                        var verifyHtmlBullet = new HtmlBullet(new
+                        {
+                            verifyItem.LevelPair,
+                            verifyItem.MiddleCoefficient,
+                            verifyItem.Flatness,
+                            verifyItem.IsPassed,
+                            Plot = new HtmlContainer(selectedReviewItem.VerifyPlotDataSource.GetAllHtmlPlot2DLinesCharts())
+                        });
+
+                        if (verifyItem.IsPassed)
+                            Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header5, verifyHtmlBullet, HtmlLogUniqueId.LoggingHtml());
+                        else
+                            Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header5, verifyHtmlBullet, HtmlLogUniqueId.LoggingHtml());
+                    }
+
+                    selectedReviewItem.IsVerified = selectedReviewItem.VerifyItems.All(t => t.IsPassed);
+
+                    var verifySummaryHtmlBullet = new HtmlBullet(new
+                    {
+                        Cache.VerifyFlatnessThreshold,
+                        VerifyItems = new HtmlTable([.. selectedReviewItem.VerifyItems.Select(t => new { t.LevelPair, t.MiddleCoefficient, t.Flatness, t.IsPassed })])
+                    });
+                    if (selectedReviewItem.IsVerified)
+                        Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header4, verifySummaryHtmlBullet, HtmlLogUniqueId.LoggingHtml());
+                    else
+                        Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header4, verifySummaryHtmlBullet, HtmlLogUniqueId.LoggingHtml());
+                }
+                finally
+                {
+                    EndDarkFieldCapture(hazeBFPosition, opticsPolarizationModeEnum, opticsCollectorPolarizationModeEnum);
                 }
             }
 
@@ -1083,59 +1263,112 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
                                              Verify : {(result ? "OK" : "Failed")}
                                              {errorMessageStringBuilder}
                                              """,
-                DialogButtonsEnum.OK,
-                result ? DialogIconEnum.Information : DialogIconEnum.Warning);
+                dialogButtonsEnum: DialogButtonsEnum.OK,
+                dialogIconEnum: result ? DialogIconEnum.Information : DialogIconEnum.Warning);
 
             return result;
         }).ConfigureAwait(false);
+    }
+
+    private (Point HazeBFPosition, OpticsPolarizationModeEnum OpticsPolarizationModeEnum, OpticsCollectorPolarizationModeEnum OpticsCollectorPolarizationModeEnum) BeginDarkFieldCapture()
+    {
+        var currentOpticsPolarizationModeEnum = OpticsViewModel.GetPolarizationMode();
+        var currentCollectorPolarizationModeEnum = OpticsViewModel.GetCollectorPolarizationMode();
+
+        OpticsViewModel.SetPolarizationMode(OpticsPolarizationModeEnum.P);
+        OpticsViewModel.SetCollectorPolarizationMode(OpticsCollectorPolarizationModeEnum.N);
+
+        var hazeBFPosition = StageViewModel.MachineToBrightFieldPosition(
+            Cache.HazeFindBFMachinePosition == Point.Origin
+                ? MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum.HazeModel)
+                : Cache.HazeFindBFMachinePosition);
+        StageViewModel.SetAbsoluteStageTheta(0d);
+        StageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(hazeBFPosition, CalChipSiteModelEnum.HazeModel);
+
+        return (hazeBFPosition, currentOpticsPolarizationModeEnum, currentCollectorPolarizationModeEnum);
+    }
+
+    private void EndDarkFieldCapture(Point hazeBFPosition, OpticsPolarizationModeEnum opticsPolarizationModeEnum, OpticsCollectorPolarizationModeEnum opticsCollectorPolarizationModeEnum)
+    {
+        CIBViewModel.SetAGC(ApplicationCookie.CIBInformations, true);
+        CIBViewModel.SetL0K(ApplicationCookie.CIBInformations, true);
+        CIBViewModel.SetCIBProfileModeEnum(ApplicationCookie.CIBInformations, CIBProfileModeEnum.PMTLog);
+        StageViewModel.SetAbsoluteStageTheta(0d);
+        StageViewModel.SetBrightFieldAbsoluteStageXy(hazeBFPosition, CalChipSiteModelEnum.HazeModel);
+        OpticsViewModel.SetPolarizationMode(opticsPolarizationModeEnum);
+        OpticsViewModel.SetCollectorPolarizationMode(opticsCollectorPolarizationModeEnum);
     }
 
     private async Task CatchImageAsync(
         string title,
         Point hazeBFPosition,
         string detectImageDirectory,
-        AODUniformityDTO.WindowItem windowItem,
+        CaptureBase item,
         CancellationToken cancellationToken,
-        bool isNeedReverse = true)
+        bool isNeedReverse = true,
+        bool isTrimEdges = false,
+        string simulatorImagePath = "",
+        HtmlHeaderLevelEnum htmlHeaderLevelEnum = HtmlHeaderLevelEnum.Header4)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        if (IsDevelopment)
+        {
+            CIBViewModel.UseSimulatorImages([
+                Path.Combine(
+                    SimulatorDirectoryInformation.DirectoryPath,
+                    nameof(AOD),
+                    nameof(AODUniformityViewModel),
+                    simulatorImagePath)
+            ]);
+        }
+
         var prescanAODWaveformProfiles = ConfigureViewModel.GetPrescanAODWaveProfiles(Cache.ProductivityInformation);
 
-        foreach (var prescanAODWaveformProfile in prescanAODWaveformProfiles) prescanAODWaveformProfile.ApplyCoefficientWindowList(windowItem.Window);
+        foreach (var prescanAODWaveformProfile in prescanAODWaveformProfiles) prescanAODWaveformProfile.ApplyCoefficientWindowList(item.Window);
         LaserViewModel.SetPrescanAODWaveProfiles(Cache.ProductivityInformation.OpticsIlluminationModeEnum, prescanAODWaveformProfiles);
-
-        windowItem.PrescanAODWaveformProfiles = prescanAODWaveformProfiles;
 
         using var darkFieldImage = await CIBViewModel.GetPMTImageAsync(
             Cache.ProductivityInformation,
             StageCoordinateSystemEnum.Dark,
             hazeBFPosition,
-            Cache.Item.ImageWidth,
-            Cache.Item.CIBInformation,
+            Cache.ImageWidth,
+            Cache.CIBInformation,
             (false, CalChipSiteModelEnum.HazeModel),
-            (false, Cache.Item.OpticsConfiguration),
-            (false, Cache.Item.CIBConfiguration),
+            (false, Cache.OpticsConfiguration),
+            (false, Cache.CIBConfiguration),
             (true, null),
             false,
             cancellationToken);
 
-        var imageFilePath = Path.Combine(detectImageDirectory, Cache.Item.CIBInformation.ToString(), title, $"{DateTimeHelper.DateTime2String(DateTime.Now, Constants.LongFileDateTimeFormat)}.jpg");
+        var imageFilePath = Path.Combine(detectImageDirectory, Cache.ProductivityInformation.ToString(), title, $"{DateTimeHelper.DateTime2String(DateTime.Now, Constants.LongFileDateTimeFormat)}.jpg");
         darkFieldImage.Image.SaveImage(imageFilePath);
 
-        windowItem.ImageHorizontalProjects = darkFieldImage.Image.GetHorizontalProjects();
-        if (isNeedReverse && CalibratingItem.IsReverse) windowItem.ImageHorizontalProjects = [.. windowItem.ImageHorizontalProjects.Reverse()];
+        var imageHorizontalProjects = darkFieldImage.Image.GetHorizontalProjects();
+        if (isNeedReverse && CalibratingItem.IsReverse) imageHorizontalProjects = [.. imageHorizontalProjects.Reverse()];
+        if (isTrimEdges)
+            imageHorizontalProjects =
+            [
+                .. imageHorizontalProjects.Skip(Cache.ImageHorizontalProjectsSkipCount).Take(imageHorizontalProjects.Length - Cache.ImageHorizontalProjectsSkipCount - Cache.ImageHorizontalProjectsSkipLastCount)
+            ];
 
-        windowItem.ImageFilePath = imageFilePath;
-        windowItem.RawImageFilePath = darkFieldImage.RawImageFilePath;
+        item.PrescanAODWaveformProfiles = prescanAODWaveformProfiles;
+        item.ImageHorizontalProjects = imageHorizontalProjects;
+        item.ImageFilePath = imageFilePath;
+        item.RawImageFilePath = darkFieldImage.RawImageFilePath;
+        item.Smooth();
 
-        Logger.LogHtmlInformation(title, HtmlHeaderLevelEnum.Header4, new HtmlBullet(new
+        Logger.LogHtmlInformation(title, htmlHeaderLevelEnum, new HtmlBullet(new
         {
-            PrescanAODWaveformProfiles = new HtmlTable([.. windowItem.PrescanAODWaveformProfiles.Select(t => t.ToHtmlAnonymous())]),
-            windowItem.RawImageFilePath,
-            Image = new HtmlImage(windowItem.ImageFilePath)
+            PrescanAODWaveformProfiles = new HtmlTable([.. prescanAODWaveformProfiles.Select(t => t.ToHtmlAnonymous())]),
+            darkFieldImage.RawImageFilePath,
+            Image = new HtmlImage(imageFilePath)
         }), HtmlLogUniqueId.LoggingHtml());
     }
+
+    private static double ToLog10(double value) => Math.Log10(value);
+
+    private static double FromLog10(double value) => Math.Pow(10d, value);
 
     private bool Save(IReadOnlyList<AODUniformityDTO> dtos, CancellationToken cancellationToken) => InvokeSave(update =>
     {
@@ -1147,7 +1380,7 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
             Calibrations =
             [
                 dto.Clone(),
-                .. Calibrations.Where(t => (t.ProductivityInformation == dto.ProductivityInformation && t.LaserLightInformation == dto.LaserLightInformation) == false)
+                .. Calibrations.Where(t => t.ProductivityInformation != dto.ProductivityInformation)
             ];
         }
 
@@ -1162,49 +1395,36 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
 
         CalibratingStatuses =
         [
-            .. ApplicationCookie.OpticsMagTypeProductivityInformations.Select(t => new ProductivityInformationAndLaserLightInformationStatus
-            {
-                SelectedItem = t,
-                Items = [.. ApplicationCookie.LaserLightInformations.Select(tt => new LaserLightInformationStatus { SelectedItem = tt, IsCalibrated = false })]
-            })
+            .. ApplicationCookie.OpticsMagTypeProductivityInformations.Select(t => new ProductivityInformationStatus { SelectedItem = t, IsCalibrated = false })
         ];
 
         Calibrations =
         [
             .. temps
-                .Where(t => ApplicationCookie.OpticsMagTypeProductivityInformations.Contains(t.ProductivityInformation)
-                            && ApplicationCookie.LaserLightInformations.Contains(t.LaserLightInformation))
-                .DistinctBy(t => (t.ProductivityInformation, t.LaserLightInformation))
+                .Where(t => ApplicationCookie.OpticsMagTypeProductivityInformations.Contains(t.ProductivityInformation))
+                .DistinctBy(t => t.ProductivityInformation)
                 .Select(t =>
                 {
-                    t.Items = [.. t.Items.Where(tt => ApplicationCookie.CIBInformations.Contains(tt.CIBInformation))];
-
-                    CalibratingStatuses
-                        .Single(tt => tt.SelectedItem == t.ProductivityInformation)
-                        .Items
-                        .Single(tt => tt.SelectedItem == t.LaserLightInformation)
-                        .IsCalibrated = t.IsCalibrated;
+                    CalibratingStatuses.Single(tt => tt.SelectedItem == t.ProductivityInformation).IsCalibrated = t.IsCalibrated;
 
                     return t;
                 })
         ];
 
-        status.TotalCalibrationCount = ApplicationCookie.OpticsMagTypeProductivityInformations.Count * ApplicationCookie.LaserLightInformations.Count;
+        status.TotalCalibrationCount = ApplicationCookie.OpticsMagTypeProductivityInformations.Count;
         status.CalibratedCount = Calibrations.Count(t => t.IsCalibrated);
         status.VerifiedCount = Calibrations.Count(t => t.IsVerified);
         status.Details =
         [
-            .. ApplicationCookie.OpticsMagTypeProductivityInformations.SelectMany(productivityInformation =>
-                ApplicationCookie.LaserLightInformations.Select(laserLightInformation =>
-                {
-                    var item = Calibrations.SingleOrDefault(tt => tt.ProductivityInformation == productivityInformation
-                                                                  && tt.LaserLightInformation == laserLightInformation);
+            .. ApplicationCookie.OpticsMagTypeProductivityInformations.Select(productivityInformation =>
+            {
+                var item = Calibrations.SingleOrDefault(t => t.ProductivityInformation == productivityInformation);
 
-                    return new CalibrationViewModelStatus.Detail(
-                        $"{productivityInformation}/ {laserLightInformation}",
-                        item?.IsCalibrated,
-                        item?.IsVerified);
-                }))
+                return new CalibrationViewModelStatus.Detail(
+                    productivityInformation.ToString(),
+                    item?.IsCalibrated,
+                    item?.IsVerified);
+            })
         ];
     }
 
