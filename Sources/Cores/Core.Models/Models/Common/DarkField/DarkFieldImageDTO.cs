@@ -61,7 +61,7 @@ public partial class DarkFieldRawScanImageDTO :
     public override int GetHashCode() => HashCode.Combine(CIBInformation, Size, RawImageCIBProfileModeEnum, IsForward, RawImageFilePath, IsKeepRawImageCIBProfileModeEnum);
     // ReSharper restore NonReadonlyMemberInGetHashCode
 
-    public override string ToString() => ToString(null);
+    public override string ToString() => ToString(null, CultureInfo.InvariantCulture);
 
     public virtual string ToString(string? format, IFormatProvider? formatProvider = null)
     {
@@ -150,17 +150,21 @@ public sealed class DarkFieldImageDTO :
     IAdaptIn<DarkFieldRawScanImageDTO, DarkFieldImageDTO>,
     IDisposable
 {
+    private static readonly BitmapImage BitmapImage = BitmapImage.Empty;
+
+#pragma warning disable IDE0079
 #pragma warning disable IDISP005
 #pragma warning disable IDISP008
 
     [System.Text.Json.Serialization.JsonIgnore]
     [Newtonsoft.Json.JsonIgnore]
-    public BitmapImage Image { get; private set; } = BitmapImage.Empty;
+    public BitmapImage Image { get; private set; } = BitmapImage;
 
     protected override DarkFieldRawScanImageDTO CreateInstance() => new DarkFieldImageDTO();
 
 #pragma warning restore IDISP008
 #pragma warning restore IDISP005
+#pragma warning restore IDE0079
 
     #region IEquatable
 

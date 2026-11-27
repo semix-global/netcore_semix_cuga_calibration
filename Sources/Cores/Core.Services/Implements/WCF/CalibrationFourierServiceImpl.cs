@@ -19,6 +19,8 @@ namespace Core.Services.Implements.WCF;
 [IOCAppService(ServiceType = typeof(ICalibrationFourierService), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton, IOCEnvironmentEnum = IOCEnvironmentEnum.Production | IOCEnvironmentEnum.Staging)]
 public sealed class CalibrationFourierServiceImpl(CalibrationSetting calibrationSetting) : BaseService<ICgCalibrationService>, ICalibrationFourierService
 {
+    private static readonly BitmapImage BitmapImage = BitmapImage.Empty;
+
     public SxExecuteRet<bool> Connect()
     {
         if (IsConnected) return SxExecuteRetHelper.CreateSuccess(true);
@@ -125,12 +127,7 @@ public sealed class CalibrationFourierServiceImpl(CalibrationSetting calibration
 #pragma warning disable IDE0079
 #pragma warning disable IDISP001
 
-        if (sxExecuteRet.IsSuccess == false)
-        {
-            var defaultBitmapImage = BitmapImage.Empty;
-
-            return SxExecuteRetHelper.CreateError(sxExecuteRet.ErrorMsg, defaultBitmapImage);
-        }
+        if (sxExecuteRet.IsSuccess == false) return SxExecuteRetHelper.CreateError(sxExecuteRet.ErrorMsg, BitmapImage);
 
         var bitmapImage = new BitmapImage(sxExecuteRet.Anything);
 
