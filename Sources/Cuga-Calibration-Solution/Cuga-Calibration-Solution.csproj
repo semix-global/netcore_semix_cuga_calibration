@@ -97,6 +97,12 @@
         <Compile Update="ViewModels\Common\Windows\Tools\Fourier\FourierSideChannel*.cs">
             <DependentUpon>FourierSideChannelWindowViewModel.cs</DependentUpon>
         </Compile>
+        <Compile Update="ViewModels\Common\Windows\Tools\Fourier\FourierCenterChannel*.cs">
+            <DependentUpon>FourierCenterChannelWindowViewModel.cs</DependentUpon>
+        </Compile>
+        <Compile Update="ViewModels\Common\Windows\Tools\Fourier\V0_FourierCenterChannel*.cs">
+            <DependentUpon>V0_FourierCenterChannelWindowViewModel.cs</DependentUpon>
+        </Compile>
     </ItemGroup>
 
     <ItemGroup>

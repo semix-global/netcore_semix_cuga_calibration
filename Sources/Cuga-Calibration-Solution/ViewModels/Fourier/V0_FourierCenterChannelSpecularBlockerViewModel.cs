@@ -4,31 +4,26 @@ using CommunityToolkit.Mvvm.Input;
 using Core.Models.Enums.Stage;
 using Core.Models.Models;
 using Core.Models.Models.Common.Cookies;
-using Core.Models.Models.Common.Pattern;
 using Core.Models.Models.Common.Status;
 using Core.Models.Models.Fourier.PupilCameraAlignment;
 using Core.Models.Models.Fourier.V0CenterChannelFlexibleAperture;
 using Core.Models.Models.Fourier.V0CenterChannelSpecularBlocker;
 using Core.Models.Models.Microscope.CalChip;
+using CugaCalibration.ViewModels.Common.Windows.Tools.Fourier;
 using Net.Utilities.Attributes;
-using Net.Utilities.Calibration;
 using Net.Utilities.Enums;
-using Net.Utilities.Helpers.Helpers.Files;
-using Net.Utilities.Helpers.Helpers.Structs;
 using Net.Utilities.Models.Geometries;
 using Net.Utilities.Nlog.Entities.HtmlElements;
 using Net.Utilities.Nlog.Extensions;
 using Net.Utilities.SourceGenerators.Calibration.Attributes;
 using Net.Utilities.WPF.Enums;
-using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text;
-using Constants = Net.Utilities.Models.Constants;
 
 namespace CugaCalibration.ViewModels.Fourier;
 
 [IOCAppService(ServiceType = typeof(V0FourierCenterChannelSpecularBlockerViewModel), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton)]
-public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel : CalibrationViewModelBase<V0FourierCenterChannelSpecularBlockerCache>
+public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel(V0FourierCenterChannelCommands v0FourierCenterChannelCommands) : CalibrationViewModelBase<V0FourierCenterChannelSpecularBlockerCache>
 {
     #region 属性
 
@@ -43,6 +38,8 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel : Cal
         new() { StepName = "Find Shiny Wafer Position" },
         new() { StepName = "Channel 3" }
     ];
+
+    public V0FourierCenterChannelCommands V0FourierCenterChannelCommands { get; } = v0FourierCenterChannelCommands;
 
     #region 界面相关
 
@@ -123,7 +120,22 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel : Cal
         Cache = ApplicationCookieService.GetCache<V0FourierCenterChannelSpecularBlockerCache>(cancellationToken);
         Calibrations = ApplicationCookieService.GetCalibrations<V0FourierCenterChannelSpecularBlockerDTO>(cancellationToken);
 
+        V0FourierCenterChannelCommands.Logger = Logger;
+        V0FourierCenterChannelCommands.ImageFileDirectory = ImageFileDirectory;
+        V0FourierCenterChannelCommands.FourierPupilCameraAlignment = FourierPupilCameraAlignment;
+        V0FourierCenterChannelCommands.MicroscopeCalChip = MicroscopeCalChip;
+        V0FourierCenterChannelCommands.Cache = Cache;
+
         UpdateEntryStatus(Unsafe.As<CalibrationDTOBase[]>(Calibrations), cancellationToken);
+
+        return true;
+    }
+
+    protected override async Task<bool> CalibratingAsync(CancellationToken cancellationToken)
+    {
+        await Task.CompletedTask.ConfigureAwait(false);
+
+        if (IsDevelopment) V0FourierCenterChannelCommands.SimulatorDirectoryInformation = SimulatorDirectoryInformation;
 
         return true;
     }
@@ -142,6 +154,8 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel : Cal
             review.Channel3Item.Review();
             review.Channel3Item.ReviewCIB();
         }
+
+        if (IsDevelopment) V0FourierCenterChannelCommands.SimulatorDirectoryInformation = SimulatorDirectoryInformation;
 
         return Reviews.Count > 0;
     }
@@ -162,7 +176,7 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel : Cal
             case 3:
                 await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken);
                 StageViewModel.SetAbsoluteStageTheta(0d);
-                StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(Cache.Item.ShinyWaferFindBFMachinePosition), CalChipSiteModelEnum.ShinyWaferModel);
+                StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(Cache.Item.FindBFMachinePosition), Cache.Item.CalChipSiteModelEnum);
 
                 return true;
 
@@ -182,15 +196,17 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel : Cal
                     ProductivityInformation = Cache.ProductivityInformation
                 };
 
+                Cache.Item.CalChipSiteModelEnum = CalChipSiteModelEnum.ShinyWaferModel;
+
                 return true;
 
             case 1:
                 await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken);
                 StageViewModel.SetAbsoluteStageTheta(0d);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(
-                    Cache.Item.ShinyWaferFindBFMachinePosition != Point.Origin
-                        ? Cache.Item.ShinyWaferFindBFMachinePosition
-                        : MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum.ShinyWaferModel)), CalChipSiteModelEnum.ShinyWaferModel);
+                    Cache.Item.FindBFMachinePosition != Point.Origin
+                        ? Cache.Item.FindBFMachinePosition
+                        : MicroscopeCalChip.GetBFMachinePosition(Cache.Item.CalChipSiteModelEnum)), Cache.Item.CalChipSiteModelEnum);
 
                 return true;
 
@@ -293,7 +309,7 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel : Cal
             Guard.IsEqualTo(Cache.Item.MicroscopeLensInformation, MicroscopeViewModel.GetCurrentMicroscopeLensInformation());
 
             StageViewModel.SetAbsoluteStageTheta(0d);
-            Cache.Item.ShinyWaferFindBFMachinePosition = StageViewModel.GetMachineStagePosition();
+            Cache.Item.FindBFMachinePosition = StageViewModel.GetMachineStagePosition();
 
             Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
             {
@@ -302,7 +318,8 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel : Cal
                 Cache.Item.LaserLightInformation,
                 OpticsConfiguration = new HtmlQuote(Cache.Item.OpticsConfiguration.ToHtmlAnonymous()),
                 Cache.Item.ScanLength,
-                Cache.Item.ShinyWaferFindBFMachinePosition
+                Cache.Item.CalChipSiteModelEnum,
+                Cache.Item.FindBFMachinePosition
             }), HtmlLogUniqueId.LoggingHtml());
 
             return true;
@@ -310,7 +327,25 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel : Cal
     }
 
     [RelayCommand(IncludeCancelCommand = true)]
-    private Task<bool> Step3Async(CancellationToken cancellationToken) => InvokeCalibrateAsync(async () => await InvokeCalibrateAsync(CalibratingItem.Channel3Item, cancellationToken).ConfigureAwait(false));
+    private Task<bool> Step3Async(CancellationToken cancellationToken) => InvokeCalibrateAsync(async () =>
+    {
+        if (IsDevelopment) V0FourierCenterChannelCommands.SimulatorDirectoryInformation = SimulatorDirectoryInformation;
+        V0FourierCenterChannelCommands.ImageFileDirectory = ImageFileDirectory;
+
+        var isSuccess = await V0FourierCenterChannelCommands.InvokeCalibrateAsync(
+            CalibratingItem.Channel3Item,
+            SelectedXPushItem,
+            SelectedYRodItem,
+            true,
+            true,
+            HtmlLogUniqueId,
+            cancellationToken).ConfigureAwait(false);
+
+        CalibratingItem.IsCalibrated = isSuccess;
+        Guard.IsTrue(Save([CalibratingItem], cancellationToken));
+
+        return isSuccess;
+    });
 
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task VerifyAsync(CancellationToken cancellationToken)
@@ -342,9 +377,17 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel : Cal
                 selectedReviewItem.IsVerified = false;
                 if (selectedReviewItem.IsCalibrated)
                 {
-                    await InvokeVerifyAsync(selectedReviewItem, cancellationToken);
+                    if (IsDevelopment) V0FourierCenterChannelCommands.SimulatorDirectoryInformation = SimulatorDirectoryInformation;
+                    V0FourierCenterChannelCommands.ImageFileDirectory = ImageFileDirectory;
 
-                    selectedReviewItem.IsVerified = Math.Abs(selectedReviewItem.Channel3Item.ExtinctionRatio) <= Cache.ExtinctionRatioThreshold;
+                    var isSuccess = await V0FourierCenterChannelCommands.InvokeVerifyAsync(
+                        selectedReviewItem.Channel3Item,
+                        true,
+                        true,
+                        HtmlLogUniqueId,
+                        cancellationToken).ConfigureAwait(false);
+
+                    selectedReviewItem.IsVerified = isSuccess && Math.Abs(selectedReviewItem.Channel3Item.ExtinctionRatio) <= Cache.ExtinctionRatioThreshold;
                 }
 
                 var item = selectedReviewItem.Channel3Item;
@@ -378,309 +421,6 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel : Cal
 
             return result;
         }).ConfigureAwait(false);
-    }
-
-    private async Task<bool> InvokeCalibrateAsync(V0FourierCenterChannelSpecularBlockerDTOItem item, CancellationToken cancellationToken)
-    {
-        Guard.IsTrue(SelectedXPushItem is not null || SelectedYRodItem is not null, "Select at least one X push or Y rod.");
-
-        var detectImageDirectory = ImageFileDirectory;
-
-        var fourierPupilCameraAlignmentItem = FourierPupilCameraAlignment.Channel3Item;
-        var configuration = FourierViewModel.GetMotorConfiguration();
-
-        Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
-        {
-            Cache.ProductivityInformation,
-            Cache.Item.MicroscopeLensInformation,
-            Cache.Item.LaserLightInformation,
-            OpticsConfiguration = new HtmlQuote(Cache.Item.OpticsConfiguration.ToHtmlAnonymous()),
-            Cache.Item.ScanLength,
-            Cache.Item.ShinyWaferFindBFMachinePosition,
-            fourierPupilCameraAlignmentItem.ROI.ImageROI,
-            YRodAngle = SelectedYRodItem?.AngleMotorAbsoluteValue,
-            XPushKind = SelectedXPushItem?.CenterChannelMotionKindEnum,
-            configuration.CenterPushMinMotorAbsoluteValue,
-            configuration.CenterPushMaxMotorAbsoluteValue,
-            configuration.CenterYMinMotorAbsoluteValue,
-            configuration.CenterYMaxMotorAbsoluteValue,
-            detectImageDirectory
-        }), HtmlLogUniqueId.LoggingHtml());
-
-        Guard.IsNotNullOrWhiteSpace(fourierPupilCameraAlignmentItem.ROIFourierImageFilePath);
-        Guard.IsTrue(fourierPupilCameraAlignmentItem.ROI.ImageROI is { Width: > 0d, Height: > 0d });
-
-        item.Reset();
-
-        var shinyBFPosition = StageViewModel.MachineToBrightFieldPosition(Cache.Item.ShinyWaferFindBFMachinePosition);
-        var startCurrentShinyBFPosition = CIBViewModel.GetCIBInformationPosition(
-            StageCoordinateSystemEnum.Dark,
-            Cache.ProductivityInformation,
-            CalibrationSetting.SettingCommonParam.MainCIBInformation,
-            shinyBFPosition,
-            Cache.Item.MicroscopeLensInformation);
-
-        StageViewModel.SetAbsoluteStageTheta(0d);
-        StageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(startCurrentShinyBFPosition, CalChipSiteModelEnum.ShinyWaferModel);
-        AfViewModel.ToggleDarkFieldEnable(true);
-
-        try
-        {
-            try
-            {
-                FourierViewModel.Home(3);
-
-                Grab(0);
-            }
-            finally
-            {
-                Logger.LogHtmlInformation("Image", HtmlHeaderLevelEnum.Header3, new HtmlQuote(item.ToImageHtmlAnonymous()), HtmlLogUniqueId.LoggingHtml());
-            }
-
-            var isSuccess = false;
-            try
-            {
-                await item.CalibratingAsync(
-                    SelectedXPushItem,
-                    SelectedYRodItem,
-                    (configuration.CenterPushMinMotorAbsoluteValue, configuration.CenterPushMaxMotorAbsoluteValue),
-                    (configuration.CenterYMinMotorAbsoluteValue, configuration.CenterYMaxMotorAbsoluteValue),
-                    cancellationToken);
-
-                Guard.IsEqualTo(item.XPushROI.IsSelected, SelectedXPushItem is not null);
-                if (item.XPushROI.IsSelected) FourierViewModel.SetChannel3XPush(item.XPushROI.MotorAbsoluteValue);
-
-                Guard.IsEqualTo(item.YRodROI.IsSelected, SelectedYRodItem is not null);
-                if (item.YRodROI.IsSelected) FourierViewModel.SetChannel3YTurntable(item.YRodROI.AngleMotorAbsoluteValue, item.YRodROI.MotorAbsoluteValue);
-
-                Grab(1);
-
-                item.Review();
-
-                isSuccess = true;
-            }
-            finally
-            {
-                if (isSuccess) Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlQuote(item.ToHtmlAnonymous()), HtmlLogUniqueId.LoggingHtml());
-                else Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header3, new HtmlQuote(item.ToHtmlAnonymous()), HtmlLogUniqueId.LoggingHtml());
-            }
-
-            CalibratingItem.IsCalibrated = true;
-
-            Guard.IsTrue(Save([CalibratingItem], cancellationToken));
-
-            return true;
-        }
-        finally
-        {
-            StageViewModel.SetAbsoluteStageTheta(0d);
-            StageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentShinyBFPosition, CalChipSiteModelEnum.ShinyWaferModel);
-        }
-
-        void Grab(int stepIndex)
-        {
-            if (IsDevelopment)
-            {
-                FourierViewModel.UseSimulatorImage(Path.Combine(
-                    SimulatorDirectoryInformation.DirectoryPath,
-                    nameof(Fourier),
-                    nameof(V0FourierCenterChannelSpecularBlockerViewModel),
-                    $"Channel3_Step{stepIndex}.jpg"));
-            }
-
-            using var bitmapImage = FourierViewModel.GetImage(
-                Cache.ProductivityInformation,
-                shinyBFPosition,
-                Cache.Item.ScanLength,
-                3,
-                (false, Cache.Item.LaserLightInformation),
-                false);
-            var imageFilePath = Path.Combine(detectImageDirectory, "Channel3", $"Step{stepIndex}_Fourier_{DateTimeHelper.DateTime2String(DateTime.Now, Constants.LongFileDateTimeFormat)}.jpg");
-            DirectoryHelper.CreateFileDirectoryIfNotExists(imageFilePath);
-            bitmapImage.SaveImage(imageFilePath);
-            var roiFourierImageFilePath = Path.Combine(Path.GetDirectoryName(imageFilePath) ?? string.Empty, $"{Path.GetFileNameWithoutExtension(imageFilePath)}_ROI_{fourierPupilCameraAlignmentItem.ROI.ImageROI}{Path.GetExtension(imageFilePath)}");
-
-            using var roiBitmapImageDrawable = bitmapImage.ToROI(fourierPupilCameraAlignmentItem.ROI.ImageROI);
-            roiBitmapImageDrawable.SaveImage(roiFourierImageFilePath);
-
-            switch (stepIndex)
-            {
-                case 0:
-                    item.Step0FourierImageFilePath = roiFourierImageFilePath;
-
-                    break;
-
-                case 1:
-                    item.Step1FourierImageFilePath = roiFourierImageFilePath;
-
-                    break;
-
-                default:
-                    ThrowHelper.ThrowArgumentOutOfRangeException(nameof(stepIndex));
-
-                    break;
-            }
-        }
-    }
-
-    private async Task InvokeVerifyAsync(V0FourierCenterChannelSpecularBlockerDTO dto, CancellationToken cancellationToken)
-    {
-        Guard.IsTrue(dto.Channel3Item.YRodROI.IsSelected || dto.Channel3Item.XPushROI.IsSelected, "Select at least one X push or Y rod.");
-
-        var detectImageDirectory = ImageFileDirectory;
-        V0FourierCenterChannelSpecularBlockerDTOItem[] items = [dto.Channel3Item];
-        CIBInformation[] cibInformations =
-        [
-            ApplicationCookie.CIBInformations.Single(t =>
-                t.PMTId == CalibrationSetting.SettingCommonParam.MainCIBInformation.PMTId && t.ChannelId == 3)
-        ];
-
-        Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header4, new HtmlQuote(new
-        {
-            Cache.ProductivityInformation,
-            Cache.VerifyLaserLightInformation,
-            VerifyCIBConfiguration = new HtmlQuote(Cache.VerifyCIBConfiguration.ToHtmlAnonymous()),
-            Cache.VerifyImageWidth,
-            Cache.ExtinctionRatioThreshold,
-            Cache.Item.MicroscopeLensInformation,
-            Cache.Item.LaserLightInformation,
-            OpticsConfiguration = new HtmlQuote(Cache.Item.OpticsConfiguration.ToHtmlAnonymous()),
-            Cache.Item.ScanLength,
-            Cache.Item.ShinyWaferFindBFMachinePosition,
-            CIBInformations = new HtmlTable([.. cibInformations.Select(t => t.ToHtmlAnonymous())])
-        }), HtmlLogUniqueId.LoggingHtml());
-
-        await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken);
-        var shinyBFPosition = StageViewModel.MachineToBrightFieldPosition(Cache.Item.ShinyWaferFindBFMachinePosition);
-        var startCurrentShinyBFPosition = CIBViewModel.GetCIBInformationPosition(
-            StageCoordinateSystemEnum.Dark,
-            Cache.ProductivityInformation,
-            CalibrationSetting.SettingCommonParam.MainCIBInformation,
-            shinyBFPosition,
-            Cache.Item.MicroscopeLensInformation);
-
-        StageViewModel.SetAbsoluteStageTheta(0d);
-        StageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(startCurrentShinyBFPosition, CalChipSiteModelEnum.ShinyWaferModel);
-        AfViewModel.ToggleDarkFieldEnable(true);
-
-        try
-        {
-            try
-            {
-                foreach (var item in items) item.ResetCIB();
-
-                FourierViewModel.Home(3);
-
-                await GrabAsync(0);
-
-                foreach (var item in items)
-                {
-                    if (item.XPushROI.IsSelected) FourierViewModel.SetChannel3XPush(item.XPushROI.MotorAbsoluteValue);
-
-                    if (item.YRodROI.IsSelected) FourierViewModel.SetChannel3YTurntable(item.YRodROI.AngleMotorAbsoluteValue, item.YRodROI.MotorAbsoluteValue);
-                }
-
-                await GrabAsync(1);
-
-                foreach (var item in items)
-                {
-                    Guard.IsGreaterThan(item.Step0CIBImageAverageValue, 0d);
-
-                    item.ExtinctionRatio = item.Step1CIBImageAverageValue / item.Step0CIBImageAverageValue;
-                }
-            }
-            finally
-            {
-                foreach (var item in items)
-                {
-                    Logger.LogHtmlInformation("Channel3 Image", HtmlHeaderLevelEnum.Header4, new HtmlQuote(item.ToCIBHtmlAnonymous()), HtmlLogUniqueId.LoggingHtml());
-                }
-            }
-
-            return;
-
-            async Task GrabAsync(int stepIndex)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                if (IsDevelopment)
-                {
-                    CIBViewModel.UseSimulatorImages(
-                    [
-                        Path.Combine(
-                            SimulatorDirectoryInformation.DirectoryPath,
-                            nameof(Fourier),
-                            nameof(V0FourierCenterChannelSpecularBlockerViewModel),
-                            $"Channel3_Verify_Step{stepIndex}_CIB.raw")
-                    ]);
-                }
-
-                var darkFieldImages = await CIBViewModel.GetPMTImagesAsync(
-                    Cache.ProductivityInformation,
-                    StageCoordinateSystemEnum.Dark,
-                    shinyBFPosition,
-                    Cache.VerifyImageWidth,
-                    cibInformations,
-                    (false, CalChipSiteModelEnum.ShinyWaferModel),
-                    (false, Cache.Item.OpticsConfiguration),
-                    (false, Cache.VerifyCIBConfiguration),
-                    (false, Cache.VerifyLaserLightInformation),
-                    false,
-                    cancellationToken);
-
-                try
-                {
-                    Guard.IsEqualTo(darkFieldImages.Count, items.Length);
-
-                    foreach (var item in items)
-                    {
-                        cancellationToken.ThrowIfCancellationRequested();
-
-                        using var darkFieldImage = darkFieldImages.Single(t => t.CIBInformation.ChannelId == 3);
-
-                        var cibImageFilePath = Path.Combine(detectImageDirectory, "Channel3", $"Verify_Step{stepIndex}_CIB_{DateTimeHelper.DateTime2String(DateTime.Now, Constants.LongFileDateTimeFormat)}.jpg");
-                        DirectoryHelper.CreateFileDirectoryIfNotExists(cibImageFilePath);
-                        darkFieldImage.Image.SaveImage(cibImageFilePath);
-
-                        switch (stepIndex)
-                        {
-                            case 0:
-                                item.RawStep0CIBImageFilePath = darkFieldImage.RawImageFilePath;
-                                item.Step0CIBImageFilePath = cibImageFilePath;
-                                item.Step0CIBImageAverageValue = darkFieldImage.Image.GetIntensity().Average;
-
-                                break;
-
-                            case 1:
-                                item.RawStep1CIBImageFilePath = darkFieldImage.RawImageFilePath;
-                                item.Step1CIBImageFilePath = cibImageFilePath;
-                                item.Step1CIBImageAverageValue = darkFieldImage.Image.GetIntensity().Average;
-
-                                break;
-
-                            default:
-                                ThrowHelper.ThrowArgumentOutOfRangeException(nameof(stepIndex));
-
-                                break;
-                        }
-
-                        item.ReviewCIB();
-                    }
-                }
-                finally
-                {
-                    foreach (var darkFieldImage in darkFieldImages)
-                    {
-                        using var _ = darkFieldImage;
-                    }
-                }
-            }
-        }
-        finally
-        {
-            StageViewModel.SetAbsoluteStageTheta(0d);
-            StageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentShinyBFPosition, CalChipSiteModelEnum.ShinyWaferModel);
-        }
     }
 
     private bool Save(IReadOnlyList<V0FourierCenterChannelSpecularBlockerDTO> dtos, CancellationToken cancellationToken) => InvokeSave(update =>

@@ -1,0 +1,446 @@
+<hc:Window x:Class="CugaCalibration.Views.Common.Windows.Tools.Fourier.V0FourierCenterChannelWindow"
+           xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+           xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+           xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+           xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+           xmlns:viewModels="clr-namespace:CugaCalibration.ViewModels.Common.Windows.Tools.Fourier"
+           xmlns:hc="https://handyorg.github.io/handycontrol"
+           xmlns:pattern="clr-namespace:Core.Models.Models.Common.Pattern;assembly=Core.Models"
+           xmlns:tools="clr-namespace:CugaCalibration.Views.Common.Windows.Tools"
+           xmlns:models="clr-namespace:Net.Utilities.Models;assembly=Net.Utilities.Models"
+           xmlns:attachedHelper="clr-namespace:Net.Utilities.WPF.HandyControl.AttachedHelper;assembly=Net.Utilities.WPF.HandyControl"
+           xmlns:itemsControlBehaviors="clr-namespace:Net.Utilities.WPF.Behaviors.ItemsControlBehaviors;assembly=Net.Utilities.WPF.Behaviors"
+           xmlns:extensions="clr-namespace:Net.Utilities.WPF.NLogViewer.Extensions;assembly=Net.Utilities.WPF.NLogViewer"
+           xmlns:stage="clr-namespace:Core.Models.Enums.Stage;assembly=Core.Models"
+           xmlns:wpf="clr-namespace:Net.Utilities.OpticsFourierImageViewer.WPF;assembly=Net.Utilities.OpticsFourierImageViewer.WPF"
+           Width="1500"
+           Height="1000"
+           d:DataContext="{d:DesignInstance Type=viewModels:V0FourierCenterChannelWindowViewModel}"
+           attachedHelper:LoadingHelper.IsShow="{Binding LoadedCommand.IsRunning}"
+           BorderBrush="{StaticResource PrimaryBrush}"
+           BorderThickness="2"
+           ResizeMode="NoResize"
+           ShowInTaskbar="False"
+           WindowStartupLocation="CenterScreen"
+           WindowStyle="None"
+           mc:Ignorable="d">
+    <i:Interaction.Triggers>
+        <i:EventTrigger EventName="Loaded">
+            <i:InvokeCommandAction Command="{Binding LoadedCommand}" />
+        </i:EventTrigger>
+    </i:Interaction.Triggers>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <hc:SimplePanel Grid.Row="0" Background="{StaticResource PrimaryBrush}">
+            <StackPanel Width="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Grid}, Path=Width}"
+                        VerticalAlignment="Center"
+                        Background="Transparent">
+                <i:Interaction.Triggers>
+                    <i:EventTrigger EventName="PreviewMouseLeftButtonDown">
+                        <i:CallMethodAction MethodName="DragMove" TargetObject="{Binding RelativeSource={RelativeSource AncestorType=Window}}" />
+                    </i:EventTrigger>
+                </i:Interaction.Triggers>
+                <TextBlock Text="{Binding Name}"
+                           HorizontalAlignment="Center"
+                           FontSize="13"
+                           FontWeight="Bold"
+                           Foreground="White"
+                           Style="{StaticResource TextBlockDefault}" />
+            </StackPanel>
+            <Button Command="{Binding CloseCommand}"
+                    HorizontalAlignment="Right"
+                    hc:IconElement.Geometry="{StaticResource ErrorGeometry}"
+                    Cursor="Hand">
+                <Button.Style>
+                    <Style BasedOn="{StaticResource ButtonIcon}" TargetType="Button">
+                        <Setter Property="Foreground" Value="White" />
+                        <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+        </hc:SimplePanel>
+        <Grid Grid.Row="1" Margin="5">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="500" />
+                <ColumnDefinition Width="5" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource BorderRegion}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <hc:UniformSpacingPanel Orientation="Vertical" Spacing="5">
+                        <GroupBox Header="Simulator" Visibility="{Binding V0FourierCenterChannelCommands.IsDevelopment, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Border Style="{StaticResource BorderRegion}">
+                                <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
+                                    <ComboBox hc:TitleElement.Title="Simulator Directory: "
+                                              hc:TitleElement.TitlePlacement="Left"
+                                              hc:TitleElement.TitleWidth="230"
+                                              Style="{StaticResource ComboBoxExtend}"
+                                              SelectedItem="{Binding V0FourierCenterChannelCommands.SimulatorDirectoryInformation}"
+                                              ItemsSource="{Binding ApplicationCookie.SimulatorDirectoryInformations}" />
+                                </hc:UniformSpacingPanel>
+                            </Border>
+                        </GroupBox>
+                        <GroupBox Header="Params">
+                            <Border Style="{StaticResource BorderRegion}">
+                                <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
+                                    <ComboBox hc:TitleElement.Title="Productivity Information: "
+                                              hc:TitleElement.TitlePlacement="Left"
+                                              hc:TitleElement.TitleWidth="230"
+                                              ItemsSource="{Binding ApplicationCookie.OpticsMagTypeProductivityInformations}"
+                                              Style="{StaticResource ComboBoxExtend}">
+                                        <i:Interaction.Behaviors>
+                                            <itemsControlBehaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.V0FourierCenterChannelSpecularBlockerCache.ProductivityInformation}" FallbackSelectItem="{x:Static pattern:ProductivityInformation.Default}" />
+                                        </i:Interaction.Behaviors>
+                                    </ComboBox>
+                                    <ComboBox hc:TitleElement.Title="Microscope Lens: "
+                                              hc:TitleElement.TitlePlacement="Left"
+                                              hc:TitleElement.TitleWidth="230"
+                                              Style="{StaticResource ComboBoxExtend}"
+                                              ItemsSource="{Binding ApplicationCookie.MicroscopeLensInformations}">
+                                        <i:Interaction.Behaviors>
+                                            <itemsControlBehaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.V0FourierCenterChannelSpecularBlockerCache.Item.MicroscopeLensInformation}" FallbackSelectItem="{x:Static pattern:MicroscopeLensInformation.Default}" />
+                                        </i:Interaction.Behaviors>
+                                    </ComboBox>
+                                    <ComboBox hc:TitleElement.Title="Laser Light Information: "
+                                              hc:TitleElement.TitlePlacement="Left"
+                                              hc:TitleElement.TitleWidth="230"
+                                              Style="{StaticResource ComboBoxExtend}"
+                                              ItemsSource="{Binding ApplicationCookie.LaserLightInformations}">
+                                        <i:Interaction.Behaviors>
+                                            <itemsControlBehaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.V0FourierCenterChannelSpecularBlockerCache.Item.LaserLightInformation}" FallbackSelectItem="{x:Static pattern:LaserLightInformation.Default}" />
+                                        </i:Interaction.Behaviors>
+                                    </ComboBox>
+                                    <Expander Header="Optics Configuration"
+                                              IsExpanded="False"
+                                              ExpandDirection="Down">
+                                        <Border Style="{StaticResource BorderRegion}">
+                                            <pattern:OpticsConfigurationUserControl DataContext="{Binding Cache.V0FourierCenterChannelSpecularBlockerCache.Item.OpticsConfiguration}" />
+                                        </Border>
+                                    </Expander>
+                                    <hc:NumericUpDown hc:TitleElement.Title="Scan Length(um): "
+                                                      hc:TitleElement.TitlePlacement="Left"
+                                                      hc:TitleElement.TitleWidth="230"
+                                                      Minimum="0.001"
+                                                      Style="{StaticResource NumericUpDownExtend}"
+                                                      Value="{Binding Cache.V0FourierCenterChannelSpecularBlockerCache.Item.ScanLength}" />
+                                    <ComboBox hc:TitleElement.Title="Cal Chip: "
+                                              hc:TitleElement.TitlePlacement="Left"
+                                              hc:TitleElement.TitleWidth="230"
+                                              ItemsSource="{Binding Source={extensions:EnumBindingSource EnumType={x:Type stage:CalChipSiteModelEnum}}}"
+                                              SelectedItem="{Binding Cache.V0FourierCenterChannelSpecularBlockerCache.Item.CalChipSiteModelEnum}"
+                                              Style="{StaticResource ComboBoxExtend}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <Expander Header="{Binding Steps[0]}"
+                                              IsExpanded="False"
+                                              ExpandDirection="Down">
+                                        <Border Style="{StaticResource BorderRegion}">
+                                            <tools:AlignmentUserControl DataContext="{Binding V0FourierCenterChannelCommands.AlignmentUserControlViewModel}" />
+                                        </Border>
+                                    </Expander>
+                                    <Expander Header="{Binding Steps[1]}"
+                                              IsExpanded="False"
+                                              ExpandDirection="Down">
+                                        <Border Style="{StaticResource BorderRegion}">
+                                            <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
+                                                <TextBox Text="{Binding Cache.V0FourierCenterChannelSpecularBlockerCache.Item.FindBFMachinePosition, Converter={StaticResource PointToStringConverter}}"
+                                                         hc:TitleElement.Title="Shiny Wafer BF Machine Position(um): "
+                                                         hc:TitleElement.TitlePlacement="Left"
+                                                         hc:TitleElement.TitleWidth="230"
+                                                         Style="{StaticResource TextBoxExtend}" />
+                                                <Button Content="Record Machine Position"
+                                                        Command="{Binding GetFindBFMachinePositionCommand}"
+                                                        Style="{StaticResource ButtonDefault}" />
+                                            </hc:UniformSpacingPanel>
+                                        </Border>
+                                    </Expander>
+                                    <Expander Header="{Binding Steps[2]}"
+                                              IsExpanded="False"
+                                              ExpandDirection="Down">
+                                        <Border Style="{StaticResource BorderRegion}">
+                                            <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
+                                                <ComboBox hc:TitleElement.Title="Y Rod Angle(°): "
+                                                          hc:TitleElement.TitlePlacement="Left"
+                                                          hc:TitleElement.TitleWidth="230"
+                                                          Style="{StaticResource ComboBoxExtend}"
+                                                          ItemsSource="{Binding YRodItems}"
+                                                          DisplayMemberPath="Key"
+                                                          SelectedValuePath="Value"
+                                                          SelectedValue="{Binding SelectedYRodItem}" />
+                                                <ComboBox hc:TitleElement.Title="X Push: "
+                                                          hc:TitleElement.TitlePlacement="Left"
+                                                          hc:TitleElement.TitleWidth="230"
+                                                          Style="{StaticResource ComboBoxExtend}"
+                                                          ItemsSource="{Binding XPushItems}"
+                                                          DisplayMemberPath="Key"
+                                                          SelectedValuePath="Value"
+                                                          SelectedValue="{Binding SelectedXPushItem}" />
+                                                <ComboBox hc:TitleElement.Title="Verify Laser Light: "
+                                                          hc:TitleElement.TitlePlacement="Left"
+                                                          hc:TitleElement.TitleWidth="230"
+                                                          Style="{StaticResource ComboBoxExtend}"
+                                                          ItemsSource="{Binding ApplicationCookie.LaserLightInformations}">
+                                                    <i:Interaction.Behaviors>
+                                                        <itemsControlBehaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.V0FourierCenterChannelSpecularBlockerCache.VerifyLaserLightInformation}" FallbackSelectItem="{x:Static pattern:LaserLightInformation.Default}" />
+                                                    </i:Interaction.Behaviors>
+                                                </ComboBox>
+                                                <Expander Header="Verify CIB Configuration"
+                                                          IsExpanded="False"
+                                                          ExpandDirection="Down">
+                                                    <Border Style="{StaticResource BorderRegion}">
+                                                        <pattern:CIBConfigurationUserControl DataContext="{Binding Cache.V0FourierCenterChannelSpecularBlockerCache.VerifyCIBConfiguration}" />
+                                                    </Border>
+                                                </Expander>
+                                                <ComboBox hc:TitleElement.Title="CIB PMT Id: "
+                                                          hc:TitleElement.TitlePlacement="Left"
+                                                          hc:TitleElement.TitleWidth="230"
+                                                          Style="{StaticResource ComboBoxExtend}"
+                                                          ItemsSource="{Binding ApplicationCookie.CIBInformationPMTIds}">
+                                                    <i:Interaction.Behaviors>
+                                                        <itemsControlBehaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.V0FourierCenterChannelSpecularBlockerCache.VerifyCIBPMTId}" FallbackSelectItem="-1" />
+                                                    </i:Interaction.Behaviors>
+                                                </ComboBox>
+                                                <hc:NumericUpDown hc:TitleElement.Title="Image Width(px): "
+                                                                  hc:TitleElement.TitlePlacement="Left"
+                                                                  hc:TitleElement.TitleWidth="230"
+                                                                  Minimum="1"
+                                                                  Style="{StaticResource NumericUpDownExtend}"
+                                                                  Value="{Binding Cache.V0FourierCenterChannelSpecularBlockerCache.VerifyImageWidth}" />
+                                                <hc:NumericUpDown hc:TitleElement.Title="Extinction Ratio Threshold: "
+                                                                  hc:TitleElement.TitlePlacement="Left"
+                                                                  hc:TitleElement.TitleWidth="230"
+                                                                  Minimum="0"
+                                                                  Increment="0.001"
+                                                                  Style="{StaticResource NumericUpDownExtend}"
+                                                                  Value="{Binding Cache.V0FourierCenterChannelSpecularBlockerCache.ExtinctionRatioThreshold}" />
+                                            </hc:UniformSpacingPanel>
+                                        </Border>
+                                    </Expander>
+                                </hc:UniformSpacingPanel>
+                            </Border>
+                        </GroupBox>
+                        <GroupBox Header="Actions">
+                            <Border Style="{StaticResource BorderRegion}">
+                                <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
+                                    <Expander IsExpanded="True" ExpandDirection="Down">
+                                        <Expander.Header>
+                                            <TextBlock Text="{Binding Steps[0], StringFormat='{}{0} Result'}" Style="{StaticResource TextBlockDefaultSuccess}" />
+                                        </Expander.Header>
+                                        <Border Style="{StaticResource BorderRegion}">
+                                            <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
+                                                <TextBox Text="{Binding V0FourierCenterChannelCommands.AlignmentUserControlViewModel.AlignmentResult.Degrees, Mode=OneWay, StringFormat='0.##########'}"
+                                                         hc:TitleElement.Title="Alignment Degrees(°): "
+                                                         hc:TitleElement.TitleWidth="230"
+                                                         hc:TitleElement.TitlePlacement="Left"
+                                                         IsReadOnly="True"
+                                                         Background="{StaticResource SecondaryRegionBrush}"
+                                                         Style="{StaticResource TextBoxExtend}" />
+                                                <TextBox Text="{Binding V0FourierCenterChannelCommands.AlignmentUserControlViewModel.AlignmentResult.MarkPoint1, Mode=OneWay, Converter={StaticResource PointToStringConverter}}"
+                                                         hc:TitleElement.Title="Mark Point1(um): "
+                                                         hc:TitleElement.TitleWidth="230"
+                                                         hc:TitleElement.TitlePlacement="Left"
+                                                         IsReadOnly="True"
+                                                         Background="{StaticResource SecondaryRegionBrush}"
+                                                         Style="{StaticResource TextBoxExtend}" />
+                                                <TextBox Text="{Binding V0FourierCenterChannelCommands.AlignmentUserControlViewModel.AlignmentResult.MarkPoint2, Mode=OneWay, Converter={StaticResource PointToStringConverter}}"
+                                                         hc:TitleElement.Title="Mark Point2(um): "
+                                                         hc:TitleElement.TitleWidth="230"
+                                                         hc:TitleElement.TitlePlacement="Left"
+                                                         IsReadOnly="True"
+                                                         Background="{StaticResource SecondaryRegionBrush}"
+                                                         Style="{StaticResource TextBoxExtend}" />
+                                            </hc:UniformSpacingPanel>
+                                        </Border>
+                                    </Expander>
+                                    <hc:Divider Content="{Binding Steps[0]}" Margin="0" />
+                                    <hc:UniformSpacingPanel Spacing="10">
+                                        <Button Content="Action"
+                                                Command="{Binding Step0Command}"
+                                                CommandParameter="{x:Static models:Constants.False}"
+                                                hc:IconElement.Geometry="{StaticResource DownloadGeometry}"
+                                                Style="{StaticResource ButtonPrimary.Loading}">
+                                            <Button.IsEnabled>
+                                                <MultiBinding Converter="{StaticResource MultiValueBooleanNegationAnyConverter}">
+                                                    <Binding Path="Step0Command.IsRunning" />
+                                                    <Binding Path="Step1Command.IsRunning" />
+                                                    <Binding Path="Step2Command.IsRunning" />
+                                                </MultiBinding>
+                                            </Button.IsEnabled>
+                                        </Button>
+                                        <Button Content="Cancel"
+                                                Command="{Binding Step0CancelCommand}"
+                                                hc:IconElement.Geometry="{StaticResource CloseGeometry}"
+                                                Style="{StaticResource ButtonWarning}" />
+                                    </hc:UniformSpacingPanel>
+                                    <hc:Divider Content="{Binding Steps[1]}" Margin="0" />
+                                    <hc:UniformSpacingPanel Spacing="10">
+                                        <Button Content="Action"
+                                                Command="{Binding Step1Command}"
+                                                CommandParameter="{x:Static models:Constants.False}"
+                                                hc:IconElement.Geometry="{StaticResource DownloadGeometry}"
+                                                Style="{StaticResource ButtonPrimary.Loading}">
+                                            <Button.IsEnabled>
+                                                <MultiBinding Converter="{StaticResource MultiValueBooleanNegationAnyConverter}">
+                                                    <Binding Path="Step0Command.IsRunning" />
+                                                    <Binding Path="Step1Command.IsRunning" />
+                                                    <Binding Path="Step2Command.IsRunning" />
+                                                </MultiBinding>
+                                            </Button.IsEnabled>
+                                        </Button>
+                                        <Button Content="Cancel"
+                                                Command="{Binding Step1CancelCommand}"
+                                                hc:IconElement.Geometry="{StaticResource CloseGeometry}"
+                                                Style="{StaticResource ButtonWarning}" />
+                                    </hc:UniformSpacingPanel>
+                                    <hc:Divider Content="{Binding Steps[2]}" Margin="0" />
+                                    <hc:UniformSpacingPanel Spacing="10">
+                                        <Button Content="Action"
+                                                Command="{Binding Step2Command}"
+                                                CommandParameter="{x:Static models:Constants.False}"
+                                                hc:IconElement.Geometry="{StaticResource DownloadGeometry}"
+                                                Style="{StaticResource ButtonPrimary.Loading}">
+                                            <Button.IsEnabled>
+                                                <MultiBinding Converter="{StaticResource MultiValueBooleanNegationAnyConverter}">
+                                                    <Binding Path="Step0Command.IsRunning" />
+                                                    <Binding Path="Step1Command.IsRunning" />
+                                                    <Binding Path="Step2Command.IsRunning" />
+                                                </MultiBinding>
+                                            </Button.IsEnabled>
+                                        </Button>
+                                        <Button Content="Cancel"
+                                                Command="{Binding Step2CancelCommand}"
+                                                hc:IconElement.Geometry="{StaticResource CloseGeometry}"
+                                                Style="{StaticResource ButtonWarning}" />
+                                    </hc:UniformSpacingPanel>
+                                </hc:UniformSpacingPanel>
+                            </Border>
+                        </GroupBox>
+                    </hc:UniformSpacingPanel>
+                </ScrollViewer>
+            </Border>
+            <GridSplitter Grid.Column="1" Width="5" />
+            <GroupBox Grid.Column="2"
+                      Padding="5"
+                      Header="Channel 3">
+                <TabControl>
+                    <i:Interaction.Behaviors>
+                        <itemsControlBehaviors:SelectorAutoSelectFirstBehavior />
+                    </i:Interaction.Behaviors>
+                    <TabItem Header="Fourier">
+                        <TabControl Margin="5">
+                            <i:Interaction.Behaviors>
+                                <itemsControlBehaviors:SelectorAutoSelectFirstBehavior />
+                            </i:Interaction.Behaviors>
+                            <TabItem Header="Image">
+                                <Border Margin="5" Style="{StaticResource BorderRegion}">
+                                    <wpf:OpticsFourierImageCanvasControl Document="{Binding Cache.Item.Document, Mode=OneWay}" />
+                                </Border>
+                            </TabItem>
+                            <TabItem Header="Result">
+                                <Border Margin="5" Style="{StaticResource BorderRegion}">
+                                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                        <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
+                                            <TextBox Text="{Binding Cache.Item.YRodROI.ImageROI, Mode=OneWay, Converter={StaticResource RectToStringConverter}}"
+                                                     hc:TitleElement.Title="Y Rod ROI(px): "
+                                                     hc:TitleElement.TitlePlacement="Left"
+                                                     hc:TitleElement.TitleWidth="230"
+                                                     IsReadOnly="True"
+                                                     Background="{StaticResource SecondaryRegionBrush}"
+                                                     Style="{StaticResource TextBoxExtend}" />
+                                            <TextBox Text="{Binding Cache.Item.YRodROI.AngleMotorAbsoluteValue, Mode=OneWay}"
+                                                     hc:TitleElement.Title="Y Rod Angle(°): "
+                                                     hc:TitleElement.TitlePlacement="Left"
+                                                     hc:TitleElement.TitleWidth="230"
+                                                     IsReadOnly="True"
+                                                     Background="{StaticResource SecondaryRegionBrush}"
+                                                     Style="{StaticResource TextBoxExtend}" />
+                                            <TextBox Text="{Binding Cache.Item.YRodROI.MotorAbsoluteValue, Mode=OneWay}"
+                                                     hc:TitleElement.Title="Y Rod Position(mm): "
+                                                     hc:TitleElement.TitlePlacement="Left"
+                                                     hc:TitleElement.TitleWidth="230"
+                                                     IsReadOnly="True"
+                                                     Background="{StaticResource SecondaryRegionBrush}"
+                                                     Style="{StaticResource TextBoxExtend}" />
+                                            <TextBox Text="{Binding Cache.Item.YRodROI.IsSelected, Mode=OneWay}"
+                                                     hc:TitleElement.Title="Y Rod Selected: "
+                                                     hc:TitleElement.TitlePlacement="Left"
+                                                     hc:TitleElement.TitleWidth="230"
+                                                     IsReadOnly="True"
+                                                     Background="{StaticResource SecondaryRegionBrush}"
+                                                     Style="{StaticResource TextBoxExtend}" />
+                                            <TextBox Text="{Binding Cache.Item.XPushROI.ImageROI, Mode=OneWay, Converter={StaticResource RectToStringConverter}}"
+                                                     hc:TitleElement.Title="X Push ROI(px): "
+                                                     hc:TitleElement.TitlePlacement="Left"
+                                                     hc:TitleElement.TitleWidth="230"
+                                                     IsReadOnly="True"
+                                                     Background="{StaticResource SecondaryRegionBrush}"
+                                                     Style="{StaticResource TextBoxExtend}" />
+                                            <TextBox Text="{Binding Cache.Item.XPushROI.MotorAbsoluteValue, Mode=OneWay}"
+                                                     hc:TitleElement.Title="X Push Position(mm): "
+                                                     hc:TitleElement.TitlePlacement="Left"
+                                                     hc:TitleElement.TitleWidth="230"
+                                                     IsReadOnly="True"
+                                                     Background="{StaticResource SecondaryRegionBrush}"
+                                                     Style="{StaticResource TextBoxExtend}" />
+                                            <TextBox Text="{Binding Cache.Item.XPushROI.IsSelected, Mode=OneWay}"
+                                                     hc:TitleElement.Title="X Push Selected: "
+                                                     hc:TitleElement.TitlePlacement="Left"
+                                                     hc:TitleElement.TitleWidth="230"
+                                                     IsReadOnly="True"
+                                                     Background="{StaticResource SecondaryRegionBrush}"
+                                                     Style="{StaticResource TextBoxExtend}" />
+                                        </hc:UniformSpacingPanel>
+                                    </ScrollViewer>
+                                </Border>
+                            </TabItem>
+                        </TabControl>
+                    </TabItem>
+                    <TabItem Header="CIB">
+                        <Border Margin="5" Style="{StaticResource BorderRegion}">
+                            <DockPanel>
+                                <hc:UniformSpacingPanel DockPanel.Dock="Top"
+                                                        Orientation="Vertical"
+                                                        Spacing="2">
+                                    <TextBox Text="{Binding Cache.Item.Step0CIBImageAverageValue, Mode=OneWay, StringFormat='0.###'}"
+                                             hc:TitleElement.Title="Step0 CIB Average: "
+                                             hc:TitleElement.TitlePlacement="Left"
+                                             hc:TitleElement.TitleWidth="230"
+                                             IsReadOnly="True"
+                                             Background="{StaticResource SecondaryRegionBrush}"
+                                             Style="{StaticResource TextBoxExtend}" />
+                                    <TextBox Text="{Binding Cache.Item.Step1CIBImageAverageValue, Mode=OneWay, StringFormat='0.###'}"
+                                             hc:TitleElement.Title="Step1 CIB Average: "
+                                             hc:TitleElement.TitlePlacement="Left"
+                                             hc:TitleElement.TitleWidth="230"
+                                             IsReadOnly="True"
+                                             Background="{StaticResource SecondaryRegionBrush}"
+                                             Style="{StaticResource TextBoxExtend}" />
+                                    <TextBox Text="{Binding Cache.Item.ExtinctionRatio, Mode=OneWay, StringFormat='0.########'}"
+                                             hc:TitleElement.Title="Extinction Ratio: "
+                                             hc:TitleElement.TitlePlacement="Left"
+                                             hc:TitleElement.TitleWidth="230"
+                                             IsReadOnly="True"
+                                             Background="{StaticResource SecondaryRegionBrush}"
+                                             Style="{StaticResource TextBoxExtend}" />
+                                </hc:UniformSpacingPanel>
+                                <wpf:OpticsFourierImageCanvasControl Document="{Binding Cache.Item.CIBDocument, Mode=OneWay}" />
+                            </DockPanel>
+                        </Border>
+                    </TabItem>
+                </TabControl>
+            </GroupBox>
+        </Grid>
+    </Grid>
+</hc:Window>

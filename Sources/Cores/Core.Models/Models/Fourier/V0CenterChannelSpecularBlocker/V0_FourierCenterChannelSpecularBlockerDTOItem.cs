@@ -319,9 +319,11 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerDTOItem : Obser
         {
             Document.Reset();
 
-            if (string.IsNullOrWhiteSpace(Step0FourierImageFilePath) || string.IsNullOrWhiteSpace(Step1FourierImageFilePath)) return;
+            if (string.IsNullOrWhiteSpace(Step0FourierImageFilePath)) return;
 
             _step0FourierBitmapImageDrawable.BitmapImage = BitmapHelper.OpenImage(Step0FourierImageFilePath);
+
+            if (string.IsNullOrWhiteSpace(Step1FourierImageFilePath)) return;
 
             _step1FourierBitmapImageDrawable.BitmapImage = BitmapHelper.OpenImage(Step1FourierImageFilePath);
             _step1FourierBitmapImageDrawable.Point = _step0FourierBitmapImageDrawable.Point - new Vector(0d, _step0FourierBitmapImageDrawable.BitmapImage.Height + 10d);
@@ -401,6 +403,15 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerDTOItem : Obser
             new HtmlImageRectangleOverlay(YRodROI.ImageROI),
             new HtmlImageRectangleOverlay(XPushROI.ImageROI)
         ])
+    };
+
+    public object ToCIBImageHtmlAnonymous() => new
+    {
+        Comment = new HtmlComment(StepsComment),
+        RawStep0CIBImageFilePath,
+        Step0CIBImageFilePath,
+        Step0CIBImageAverageValue,
+        Step0CIBImage = new HtmlImage(Step0CIBImageFilePath)
     };
 
     public object ToCIBHtmlAnonymous() => new

@@ -3,6 +3,7 @@ using AwesomeAssertions.Execution;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Core.Models.Enums.CIB;
 using Core.Models.Enums.Optics;
+using Core.Models.Enums.Stage;
 using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Common.Pattern;
 using Core.Models.Models.Fourier.V0CenterChannelSpecularBlocker;
@@ -315,7 +316,8 @@ public sealed class V0FourierCenterChannelSpecularBlockerSerializationTest(HostF
                 OpticsCollectorPolarizationModeEnum = OpticsCollectorPolarizationModeEnum.N
             },
             ScanLength = 510.5,
-            ShinyWaferFindBFMachinePosition = new Point(3.5, 4.5),
+            CalChipSiteModelEnum = CalChipSiteModelEnum.HazeModel,
+            FindBFMachinePosition = new Point(3.5, 4.5),
             Id = 51,
             Expiration = 52,
             IsDeleted = false,
@@ -338,7 +340,8 @@ public sealed class V0FourierCenterChannelSpecularBlockerSerializationTest(HostF
                 OpticsCollectorPolarizationModeEnum = OpticsCollectorPolarizationModeEnum.None
             },
             ScanLength = 720.25,
-            ShinyWaferFindBFMachinePosition = new Point(13.5, 14.5),
+            CalChipSiteModelEnum = CalChipSiteModelEnum.DswModel,
+            FindBFMachinePosition = new Point(13.5, 14.5),
             Id = 53,
             Expiration = 54,
             IsDeleted = true,
@@ -362,6 +365,7 @@ public sealed class V0FourierCenterChannelSpecularBlockerSerializationTest(HostF
                 CIBProfileMode = CIBProfileModeEnum.PMTLog,
                 IsKeepRawImageCIBProfileModeEnum = true
             },
+            VerifyCIBPMTId = 12,
             VerifyImageWidth = 2048,
             ExtinctionRatioThreshold = 0.35,
             Items = new ConcurrentDictionary<ProductivityInformation, V0FourierCenterChannelSpecularBlockerCacheItem>
@@ -393,6 +397,7 @@ public sealed class V0FourierCenterChannelSpecularBlockerSerializationTest(HostF
         actual.VerifyCIBConfiguration.IsL0K.Should().Be(expected.VerifyCIBConfiguration.IsL0K);
         actual.VerifyCIBConfiguration.CIBProfileMode.Should().Be(expected.VerifyCIBConfiguration.CIBProfileMode);
         actual.VerifyCIBConfiguration.IsKeepRawImageCIBProfileModeEnum.Should().Be(expected.VerifyCIBConfiguration.IsKeepRawImageCIBProfileModeEnum);
+        actual.VerifyCIBPMTId.Should().Be(expected.VerifyCIBPMTId);
         actual.VerifyImageWidth.Should().Be(expected.VerifyImageWidth);
         actual.ExtinctionRatioThreshold.Should().Be(expected.ExtinctionRatioThreshold);
 
@@ -423,7 +428,8 @@ public sealed class V0FourierCenterChannelSpecularBlockerSerializationTest(HostF
             actualItem.OpticsConfiguration.OpticsPolarizationModeEnum.Should().Be(expectedItem.OpticsConfiguration.OpticsPolarizationModeEnum);
             actualItem.OpticsConfiguration.OpticsCollectorPolarizationModeEnum.Should().Be(expectedItem.OpticsConfiguration.OpticsCollectorPolarizationModeEnum);
             actualItem.ScanLength.Should().Be(expectedItem.ScanLength);
-            actualItem.ShinyWaferFindBFMachinePosition.Should().Be(expectedItem.ShinyWaferFindBFMachinePosition);
+            actualItem.CalChipSiteModelEnum.Should().Be(expectedItem.CalChipSiteModelEnum);
+            actualItem.FindBFMachinePosition.Should().Be(expectedItem.FindBFMachinePosition);
 
             actualItem.Id.Should().Be(isUseCacheSettings ? 0L : expectedItem.Id);
             actualItem.Expiration.Should().Be(isUseCacheSettings ? 0L : expectedItem.Expiration);

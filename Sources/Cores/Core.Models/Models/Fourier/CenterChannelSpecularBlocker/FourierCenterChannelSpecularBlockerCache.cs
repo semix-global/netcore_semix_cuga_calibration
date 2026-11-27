@@ -4,6 +4,7 @@ using Local.SQL.Cache.Providers.Bases;
 using Net.Utilities.Models.Geometries;
 using Net.Utilities.Models.Serializations;
 using System.Collections.Concurrent;
+using Core.Models.Enums.Stage;
 
 namespace Core.Models.Models.Fourier.CenterChannelSpecularBlocker;
 
@@ -19,6 +20,9 @@ public sealed partial class FourierCenterChannelSpecularBlockerCache : Calibrati
 
     [ObservableProperty]
     public partial CIBConfiguration VerifyCIBConfiguration { get; set; } = new();
+
+    [ObservableProperty]
+    public partial int VerifyCIBPMTId { get; set; }
 
     [ObservableProperty]
     public partial int VerifyImageWidth { get; set; } = 1000;
@@ -37,6 +41,7 @@ public sealed partial class FourierCenterChannelSpecularBlockerCache : Calibrati
         ProductivityInformation = ProductivityInformation.Clone(),
         VerifyLaserLightInformation = VerifyLaserLightInformation.Clone(),
         VerifyCIBConfiguration = VerifyCIBConfiguration.Clone(),
+        VerifyCIBPMTId = VerifyCIBPMTId,
         VerifyImageWidth = VerifyImageWidth,
         ExtinctionRatioThreshold = ExtinctionRatioThreshold,
         Items = new ConcurrentDictionary<ProductivityInformation, FourierCenterChannelSpecularBlockerCacheItem>(Items.Select(x => new KeyValuePair<ProductivityInformation, FourierCenterChannelSpecularBlockerCacheItem>(x.Key.Clone(), x.Value.Clone()))),
@@ -60,7 +65,10 @@ public sealed partial class FourierCenterChannelSpecularBlockerCacheItem : Calib
     public partial double ScanLength { get; set; } = 3d;
 
     [ObservableProperty]
-    public partial Point ShinyWaferFindBFMachinePosition { get; set; }
+    public partial CalChipSiteModelEnum CalChipSiteModelEnum { get; set; } = CalChipSiteModelEnum.ShinyWaferModel;
+
+    [ObservableProperty]
+    public partial Point FindBFMachinePosition { get; set; }
 
     public override FourierCenterChannelSpecularBlockerCacheItem Clone() => new()
     {
@@ -68,7 +76,8 @@ public sealed partial class FourierCenterChannelSpecularBlockerCacheItem : Calib
         LaserLightInformation = LaserLightInformation.Clone(),
         OpticsConfiguration = OpticsConfiguration.Clone(),
         ScanLength = ScanLength,
-        ShinyWaferFindBFMachinePosition = ShinyWaferFindBFMachinePosition,
+        CalChipSiteModelEnum = CalChipSiteModelEnum,
+        FindBFMachinePosition = FindBFMachinePosition,
         Id = Id,
         Expiration = Expiration
     };
