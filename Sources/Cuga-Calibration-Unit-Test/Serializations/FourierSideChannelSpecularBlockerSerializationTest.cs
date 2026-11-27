@@ -15,6 +15,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Collections.Concurrent;
 using System.IO;
+using Core.Models.Enums.Stage;
 
 namespace CugaCalibrationUnitTest.Serializations;
 
@@ -338,6 +339,7 @@ public sealed class FourierSideChannelSpecularBlockerSerializationTest(HostFixtu
                 OpticsCollectorPolarizationModeEnum = OpticsCollectorPolarizationModeEnum.N
             },
             ScanLength = 510.5,
+            CalChipSiteModelEnum = CalChipSiteModelEnum.HazeModel,
             FindBFMachinePosition = new Point(3.5, 4.5),
             Id = 51,
             Expiration = 52,
@@ -361,6 +363,7 @@ public sealed class FourierSideChannelSpecularBlockerSerializationTest(HostFixtu
                 OpticsCollectorPolarizationModeEnum = OpticsCollectorPolarizationModeEnum.None
             },
             ScanLength = 720.25,
+            CalChipSiteModelEnum = CalChipSiteModelEnum.DswModel,
             FindBFMachinePosition = new Point(13.5, 14.5),
             Id = 53,
             Expiration = 54,
@@ -385,6 +388,7 @@ public sealed class FourierSideChannelSpecularBlockerSerializationTest(HostFixtu
                 CIBProfileMode = CIBProfileModeEnum.PMTLog,
                 IsKeepRawImageCIBProfileModeEnum = true
             },
+            VerifyCIBPMTId = 12,
             VerifyImageWidth = 2048,
             ExtinctionRatioThreshold = 0.35,
             Items = new ConcurrentDictionary<ProductivityInformation, FourierSideChannelSpecularBlockerCacheItem>
@@ -416,6 +420,7 @@ public sealed class FourierSideChannelSpecularBlockerSerializationTest(HostFixtu
         actual.VerifyCIBConfiguration.IsL0K.Should().Be(expected.VerifyCIBConfiguration.IsL0K);
         actual.VerifyCIBConfiguration.CIBProfileMode.Should().Be(expected.VerifyCIBConfiguration.CIBProfileMode);
         actual.VerifyCIBConfiguration.IsKeepRawImageCIBProfileModeEnum.Should().Be(expected.VerifyCIBConfiguration.IsKeepRawImageCIBProfileModeEnum);
+        actual.VerifyCIBPMTId.Should().Be(expected.VerifyCIBPMTId);
         actual.VerifyImageWidth.Should().Be(expected.VerifyImageWidth);
         actual.ExtinctionRatioThreshold.Should().Be(expected.ExtinctionRatioThreshold);
 
@@ -446,6 +451,7 @@ public sealed class FourierSideChannelSpecularBlockerSerializationTest(HostFixtu
             actualItem.OpticsConfiguration.OpticsPolarizationModeEnum.Should().Be(expectedItem.OpticsConfiguration.OpticsPolarizationModeEnum);
             actualItem.OpticsConfiguration.OpticsCollectorPolarizationModeEnum.Should().Be(expectedItem.OpticsConfiguration.OpticsCollectorPolarizationModeEnum);
             actualItem.ScanLength.Should().Be(expectedItem.ScanLength);
+            actualItem.CalChipSiteModelEnum.Should().Be(expectedItem.CalChipSiteModelEnum);
             actualItem.FindBFMachinePosition.Should().Be(expectedItem.FindBFMachinePosition);
 
             actualItem.Id.Should().Be(isUseCacheSettings ? 0L : expectedItem.Id);
