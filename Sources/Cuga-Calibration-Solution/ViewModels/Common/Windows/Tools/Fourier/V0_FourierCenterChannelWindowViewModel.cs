@@ -38,7 +38,7 @@ public sealed partial class V0FourierCenterChannelWindowViewModel(
     ILogger<V0FourierCenterChannelWindowViewModel> logger,
     V0FourierCenterChannelCommands fourierCenterChannelCommands) : ViewModelBase
 {
-    public string Name { get; } = "V0 Fourier Center Channel";
+    public string Name { get; } = "Fourier Center Channel V0";
 
     public ApplicationCookie ApplicationCookie { get; } = applicationCookie;
 

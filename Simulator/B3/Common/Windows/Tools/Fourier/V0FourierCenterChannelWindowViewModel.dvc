@@ -1,0 +1,6 @@
+outs:
+- md5: 3ff606a6191a36b3dea201be779f5052.dir
+  size: 29408949
+  nfiles: 6
+  hash: md5
+  path: V0FourierCenterChannelWindowViewModel

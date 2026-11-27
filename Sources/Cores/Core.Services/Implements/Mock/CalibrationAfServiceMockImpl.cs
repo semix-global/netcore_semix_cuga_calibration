@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Models.Enums.Stage;
 using Core.Models.Helper;
 using Core.Models.Models.Common.Pattern;
@@ -230,11 +231,13 @@ public sealed class CalibrationAfServiceMockImpl : ICalibrationAfService
     public async Task<SxExecuteRet<List<(double X, double Ecs, double NSC)>>> GetZAndXSyncModeByHighPrecisionTraceBufferListAsync(CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(SimulatorTraceBufferFilePath))
+        {
             return SxExecuteRetHelper.CreateSuccess(Enumerable.Range(1, 1000).Select(_ => (X: Random.Shared.NextDouble(), Ecs: Random.Shared.NextDouble(), NSC: Random.Shared.NextDouble())).ToList());
+        }
 
         var traceBuffers = (await MiniExcel.QueryAsync(SimulatorTraceBufferFilePath, useHeaderRow: true, cancellationToken: cancellationToken))
             .Cast<IDictionary<string, object>>()
-            .Select(t => (X: Convert.ToDouble(t["X"]), Ecs: Convert.ToDouble(t["ECS"]), NSC: Convert.ToDouble(t["NSC"])))
+            .Select(t => (X: Convert.ToDouble(t["X"], CultureInfo.InvariantCulture), Ecs: Convert.ToDouble(t["ECS"], CultureInfo.InvariantCulture), NSC: Convert.ToDouble(t["NSC"], CultureInfo.InvariantCulture)))
             .ToList();
 
         return SxExecuteRetHelper.CreateSuccess(traceBuffers);
