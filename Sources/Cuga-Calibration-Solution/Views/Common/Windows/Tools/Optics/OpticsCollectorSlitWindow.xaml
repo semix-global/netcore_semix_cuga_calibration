@@ -11,7 +11,8 @@
            xmlns:v2="clr-namespace:Net.Utilities.ScottPlot.WPF.V2;assembly=Net.Utilities.ScottPlot.WPF.V2"
            xmlns:extensions="clr-namespace:Net.Utilities.WPF.NLogViewer.Extensions;assembly=Net.Utilities.WPF.NLogViewer"
            xmlns:models="clr-namespace:Net.Utilities.Models;assembly=Net.Utilities.Models"
-           xmlns:view="clr-namespace:CanvasViewer.View;assembly=WPF.CanvasViewer"
+           xmlns:system="clr-namespace:System;assembly=mscorlib"
+           xmlns:cmd="clr-namespace:Net.Utilities.WPF.Commands.Calibration;assembly=Net.Utilities.WPF.Commands.Calibration"
            Width="1500"
            Height="1000"
            d:DataContext="{d:DesignInstance Type=viewModels:OpticsCollectorSlitWindowViewModel}"
@@ -32,9 +33,6 @@
             <RowDefinition Height="auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
         <hc:SimplePanel Grid.Row="0" Grid.Column="0"
                         Background="{StaticResource PrimaryBrush}">
             <StackPanel Width="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Grid}, Path=Width}"
@@ -77,13 +75,26 @@
             <Border Style="{StaticResource BorderRegion}">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <hc:UniformSpacingPanel Orientation="Vertical" Spacing="5">
+                        <GroupBox Header="Simulator" Visibility="{Binding IsDevelopment, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Border Style="{StaticResource BorderRegion}">
+                                <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
+                                    <ComboBox hc:TitleElement.Title="Simulator Directory: "
+                                              hc:TitleElement.TitlePlacement="Left"
+                                              hc:TitleElement.TitleWidth="200"
+                                              Style="{StaticResource ComboBoxExtend}"
+                                              SelectedItem="{Binding SimulatorDirectoryInformation}"
+                                              ItemsSource="{Binding ApplicationCookie.SimulatorDirectoryInformations}" />
+                                </hc:UniformSpacingPanel>
+                            </Border>
+                        </GroupBox>
                         <GroupBox Header="Params">
                             <Border Style="{StaticResource BorderRegion}">
                                 <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
                                     <hc:UniformSpacingPanel Margin="5,0,0,0"
                                                             Orientation="Vertical"
                                                             Spacing="2">
-                                        <ComboBox hc:TitleElement.Title="Productivity Information: "
+                                        <ComboBox Margin="5,0,0,0"
+                                                  hc:TitleElement.Title="Productivity Information: "
                                                   hc:TitleElement.TitlePlacement="Left"
                                                   hc:TitleElement.TitleWidth="200"
                                                   ItemsSource="{Binding ApplicationCookie.ProductivityInformations}"
@@ -92,19 +103,26 @@
                                                 <behaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.ProductivityInformation}" FallbackSelectItem="{x:Static pattern:ProductivityInformation.Default}" />
                                             </i:Interaction.Behaviors>
                                         </ComboBox>
-                                        <ComboBox hc:TitleElement.TitlePlacement="Left"
-                                                  hc:TitleElement.TitleWidth="200"
-                                                  hc:TitleElement.Title="PMT ID: "
-                                                  SelectedItem="{Binding Cache.PmtId}"
-                                                  Style="{StaticResource ComboBoxExtend}"
-                                                  ItemsSource="{Binding ApplicationCookie.CIBInformationPMTIds}" />
-                                        <ComboBox hc:TitleElement.Title="Capture Mode: "
+                                        <Expander ExpandDirection="Down"
+                                                  Header="PMT Config"
+                                                  IsExpanded="False">
+                                            <ListBox Height="200"
+                                                     ItemContainerStyle="{StaticResource ListBoxItemStyle.Center}"
+                                                     ItemsSource="{Binding ApplicationCookie.CIBInformationPMTIds}"
+                                                     SelectionMode="Extended">
+                                                <i:Interaction.Behaviors>
+                                                    <behaviors:ListBoxSelectedItemsBehavior Type="{x:Type system:Int32}" BindableSelectedItems="{Binding Cache.PMTIds}" />
+                                                </i:Interaction.Behaviors>
+                                            </ListBox>
+                                        </Expander>
+                                        <ComboBox Margin="5,0,0,0"
+                                                  hc:TitleElement.Title="Capture Mode: "
                                                   hc:TitleElement.TitlePlacement="Left"
                                                   hc:TitleElement.TitleWidth="200"
                                                   SelectedItem="{Binding Cache.CaptureMode}"
                                                   Style="{StaticResource ComboBoxExtend}"
                                                   ItemsSource="{Binding Source={extensions:EnumBindingSource EnumType={x:Type viewModels:OpticsCollectorSlitCaptureModeEnum}}}" />
-                                        <StackPanel Orientation="Horizontal">
+                                        <StackPanel Margin="5,0,0,0" Orientation="Horizontal">
                                             <TextBlock Text="Scan Forward: "
                                                        Width="200"
                                                        VerticalAlignment="Center" />
@@ -129,12 +147,16 @@
                                             <pattern:CIBConfigurationUserControl DataContext="{Binding Cache.HazeCIBConfiguration}" />
                                         </Border>
                                     </Expander>
-                                    <ComboBox HorizontalAlignment="Left"
-                                              hc:TitleElement.TitleWidth="200"
-                                              hc:TitleElement.TitlePlacement="Left"
+                                    <ComboBox Margin="5,0,0,0"
                                               hc:TitleElement.Title="Laser Light Information: "
-                                              SelectedItem="{Binding Cache.HazeLaserLightInformation}"
-                                              ItemsSource="{Binding ApplicationCookie.LaserLightInformations}" />
+                                              hc:TitleElement.TitlePlacement="Left"
+                                              hc:TitleElement.TitleWidth="200"
+                                              Style="{StaticResource ComboBoxExtend}"
+                                              ItemsSource="{Binding ApplicationCookie.LaserLightInformations}">
+                                        <i:Interaction.Behaviors>
+                                            <behaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.HazeLaserLightInformation}" FallbackSelectItem="{x:Static pattern:LaserLightInformation.Default}" />
+                                        </i:Interaction.Behaviors>
+                                    </ComboBox>
                                     <TextBox Text="{Binding Cache.HazeBrightFieldPosition, Converter={StaticResource PointToStringConverter}}"
                                              Margin="5,0,0,0"
                                              hc:TitleElement.Title="Haze Bright Field Position:"
@@ -305,108 +327,137 @@
                         <behaviors:SelectorAutoSelectFirstBehavior />
                     </i:Interaction.Behaviors>
                     <TabItem Header="Samples">
-                        <TabControl ItemsSource="{Binding Cache.ChannelResults}">
+                        <TabControl Margin="5" ItemsSource="{Binding Cache.PMTResults}">
                             <i:Interaction.Behaviors>
                                 <behaviors:SelectorAutoSelectFirstBehavior />
                             </i:Interaction.Behaviors>
                             <TabControl.ItemTemplate>
-                                <DataTemplate DataType="{x:Type viewModels:OpticsCollectorSlitChannelResult}">
-                                    <TextBlock Text="{Binding ChannelId, StringFormat='Channel Id: {0}'}"
+                                <DataTemplate DataType="{x:Type viewModels:OpticsCollectorSlitPMTResult}">
+                                    <TextBlock Text="{Binding PMTId, StringFormat='PMT {0}'}"
                                                Padding="5,2"
                                                Style="{StaticResource TextBlockDefaultBold}" />
                                 </DataTemplate>
                             </TabControl.ItemTemplate>
                             <TabControl.ContentTemplate>
-                                <DataTemplate DataType="{x:Type viewModels:OpticsCollectorSlitChannelResult}">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="1.3*" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="*" />
-                                        </Grid.RowDefinitions>
-                                        <DataGrid Margin="5"
-                                                  hc:DataGridAttach.ShowRowNumber="True"
-                                                  RowHeaderWidth="60"
-                                                  HeadersVisibility="All"
-                                                  AutoGenerateColumns="False"
-                                                  IsReadOnly="True"
-                                                  Style="{StaticResource DataGrid.Small}"
-                                                  SelectedItem="{Binding SelectedItem}"
-                                                  ItemsSource="{Binding Samples}"
-                                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                                  ScrollViewer.HorizontalScrollBarVisibility="Auto">
-                                            <i:Interaction.Behaviors>
-                                                <behaviors:DataGridScrollToCurrentBehavior />
-                                            </i:Interaction.Behaviors>
-                                            <DataGrid.ColumnHeaderStyle>
-                                                <Style BasedOn="{StaticResource DataGridColumnHeaderStyle.Small}" TargetType="DataGridColumnHeader">
-                                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
-                                                    <Setter Property="VerticalContentAlignment" Value="Center" />
-                                                </Style>
-                                            </DataGrid.ColumnHeaderStyle>
-                                            <DataGrid.CellStyle>
-                                                <Style BasedOn="{StaticResource DataGridCellStyle.Small}" TargetType="DataGridCell">
-                                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
-                                                    <Setter Property="VerticalContentAlignment" Value="Center" />
-                                                    <Setter Property="Background" Value="Transparent" />
-                                                    <Style.Triggers>
-                                                        <Trigger Property="IsSelected" Value="True">
-                                                            <Setter Property="Background" Value="Transparent" />
-                                                            <Setter Property="Foreground" Value="White" />
-                                                        </Trigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </DataGrid.CellStyle>
-                                            <DataGrid.RowStyle>
-                                                <Style BasedOn="{StaticResource DataGridRowStyle.Small}" TargetType="DataGridRow">
-                                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
-                                                    <Setter Property="VerticalContentAlignment" Value="Center" />
-                                                    <Style.Triggers>
-                                                        <Trigger Property="IsSelected" Value="True">
-                                                            <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
-                                                        </Trigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </DataGrid.RowStyle>
-                                            <DataGrid.Columns>
-                                                <DataGridTextColumn Width="100"
-                                                                    Header="ECS"
-                                                                    Binding="{Binding ECS, StringFormat={}{0:0.###}}" />
-                                                <DataGridTextColumn Width="110"
-                                                                    Header="Top"
-                                                                    Binding="{Binding TopAverageGray, StringFormat={}{0:0.###}}" />
-                                                <DataGridTextColumn Width="110"
-                                                                    Header="Mid"
-                                                                    Binding="{Binding MiddleAverageGray, StringFormat={}{0:0.###}}" />
-                                                <DataGridTextColumn Width="110"
-                                                                    Header="Bottom"
-                                                                    Binding="{Binding BottomAverageGray, StringFormat={}{0:0.###}}" />
-                                                <DataGridTextColumn Width="90"
-                                                                    Header="Std"
-                                                                    Binding="{Binding StandardDeviation, StringFormat={}{0:0.###}}" />
-                                            </DataGrid.Columns>
-                                        </DataGrid>
-                                        <GridSplitter Grid.Row="1" Height="5" />
-                                        <TabControl Grid.Row="2">
-                                            <TabItem Header="Images">
-                                                <Border Style="{StaticResource BorderRegion}">
-                                                    <Grid>
-                                                        <view:CanvasView AxisColor="Red"
-                                                                         BackgroundColor="#0A0A0A"
-                                                                         BackgroundImage="{Binding SelectedItem.ImageFilePath, Converter={StaticResource StringToBitmapSourceConverter}}"
-                                                                         Interactive="True"
-                                                                         ShowAxes="False"
-                                                                         ShowCursor="False"
-                                                                         ShowGrid="False" />
-                                                        <TextBlock Text="{Binding SelectedItem.ECS, StringFormat={}ECS: {0:F3}}"
-                                                                   HorizontalAlignment="Center"
-                                                                   VerticalAlignment="Top"
-                                                                   Foreground="Yellow" />
-                                                    </Grid>
+                                <DataTemplate DataType="{x:Type viewModels:OpticsCollectorSlitPMTResult}">
+                                    <TabControl Margin="5" ItemsSource="{Binding ChannelResults}">
+                                        <i:Interaction.Behaviors>
+                                            <behaviors:SelectorAutoSelectFirstBehavior />
+                                        </i:Interaction.Behaviors>
+                                        <TabControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type viewModels:OpticsCollectorSlitChannelResult}">
+                                                <TextBlock Text="{Binding ChannelId, StringFormat='Channel {0}'}"
+                                                           Padding="5,2"
+                                                           Style="{StaticResource TextBlockDefaultBold}" />
+                                            </DataTemplate>
+                                        </TabControl.ItemTemplate>
+                                        <TabControl.ContentTemplate>
+                                            <DataTemplate DataType="{x:Type viewModels:OpticsCollectorSlitChannelResult}">
+                                                <Border Margin="5" Style="{StaticResource BorderRegion}">
+                                                    <DataGrid Margin="5"
+                                                              hc:DataGridAttach.ShowRowNumber="True"
+                                                              RowHeaderWidth="60"
+                                                              HeadersVisibility="All"
+                                                              AutoGenerateColumns="False"
+                                                              IsReadOnly="True"
+                                                              Style="{StaticResource DataGrid.Small}"
+                                                              SelectedItem="{Binding SelectedItem}"
+                                                              ItemsSource="{Binding Samples}"
+                                                              ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                                        <i:Interaction.Behaviors>
+                                                            <behaviors:DataGridScrollToCurrentBehavior />
+                                                        </i:Interaction.Behaviors>
+                                                        <DataGrid.ColumnHeaderStyle>
+                                                            <Style BasedOn="{StaticResource DataGridColumnHeaderStyle.Small}" TargetType="DataGridColumnHeader">
+                                                                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                                                <Setter Property="VerticalContentAlignment" Value="Center" />
+                                                            </Style>
+                                                        </DataGrid.ColumnHeaderStyle>
+                                                        <DataGrid.CellStyle>
+                                                            <Style BasedOn="{StaticResource DataGridCellStyle.Small}" TargetType="DataGridCell">
+                                                                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                                                <Setter Property="VerticalContentAlignment" Value="Center" />
+                                                                <Setter Property="Background" Value="Transparent" />
+                                                                <Style.Triggers>
+                                                                    <Trigger Property="IsSelected" Value="True">
+                                                                        <Setter Property="Background" Value="Transparent" />
+                                                                        <Setter Property="Foreground" Value="White" />
+                                                                    </Trigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </DataGrid.CellStyle>
+                                                        <DataGrid.RowStyle>
+                                                            <Style BasedOn="{StaticResource DataGridRowStyle.Small}" TargetType="DataGridRow">
+                                                                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                                                <Setter Property="VerticalContentAlignment" Value="Center" />
+                                                                <Style.Triggers>
+                                                                    <Trigger Property="IsSelected" Value="True">
+                                                                        <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
+                                                                    </Trigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </DataGrid.RowStyle>
+                                                        <DataGrid.Columns>
+                                                            <DataGridTextColumn Width="100"
+                                                                                Header="ECS"
+                                                                                Binding="{Binding ECS, StringFormat={}{0:0.###}}" />
+                                                            <DataGridTextColumn Width="110"
+                                                                                Header="Top"
+                                                                                Binding="{Binding TopAverageGray, StringFormat={}{0:0.###}}" />
+                                                            <DataGridTextColumn Width="110"
+                                                                                Header="Mid"
+                                                                                Binding="{Binding MiddleAverageGray, StringFormat={}{0:0.###}}" />
+                                                            <DataGridTextColumn Width="110"
+                                                                                Header="Bottom"
+                                                                                Binding="{Binding BottomAverageGray, StringFormat={}{0:0.###}}" />
+                                                            <DataGridTextColumn Width="90"
+                                                                                Header="Std"
+                                                                                Binding="{Binding StandardDeviation, StringFormat={}{0:0.###}}" />
+                                                            <DataGridTemplateColumn Width="*"
+                                                                                    MinWidth="180"
+                                                                                    MaxWidth="420"
+                                                                                    Header="Raw Image">
+                                                                <DataGridTemplateColumn.CellStyle>
+                                                                    <Style BasedOn="{StaticResource DataGridCellStyle.Small}" TargetType="DataGridCell">
+                                                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                                                                        <Setter Property="Background" Value="Transparent" />
+                                                                        <Style.Triggers>
+                                                                            <Trigger Property="IsSelected" Value="True">
+                                                                                <Setter Property="Background" Value="Transparent" />
+                                                                                <Setter Property="Foreground" Value="White" />
+                                                                            </Trigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </DataGridTemplateColumn.CellStyle>
+                                                                <DataGridTemplateColumn.CellTemplate>
+                                                                    <DataTemplate>
+                                                                        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                                                                            <i:Interaction.Triggers>
+                                                                                <i:EventTrigger EventName="Loaded">
+                                                                                    <i:CallMethodAction MethodName="ScrollToRightEnd" TargetObject="{Binding RelativeSource={RelativeSource AncestorType=ScrollViewer}}" />
+                                                                                </i:EventTrigger>
+                                                                            </i:Interaction.Triggers>
+                                                                            <TextBlock HorizontalAlignment="Left"
+                                                                                       VerticalAlignment="Center"
+                                                                                       ToolTip="{Binding RawImageFilePath}">
+                                                                                <Hyperlink Command="{x:Static cmd:Commands.OpenFilePathCommand}"
+                                                                                           CommandParameter="{Binding RawImageFilePath}"
+                                                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridCell}}">
+                                                                                    <Run Text="{Binding RawImageFilePath, Mode=OneWay}" />
+                                                                                </Hyperlink>
+                                                                            </TextBlock>
+                                                                        </ScrollViewer>
+                                                                    </DataTemplate>
+                                                                </DataGridTemplateColumn.CellTemplate>
+                                                            </DataGridTemplateColumn>
+                                                        </DataGrid.Columns>
+                                                    </DataGrid>
                                                 </Border>
-                                            </TabItem>
-                                        </TabControl>
-                                    </Grid>
+                                            </DataTemplate>
+                                        </TabControl.ContentTemplate>
+                                    </TabControl>
                                 </DataTemplate>
                             </TabControl.ContentTemplate>
                         </TabControl>
@@ -414,42 +465,66 @@
                     <TabItem Header="Plots">
                         <Grid>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="2*" />
-                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TabControl ItemsSource="{Binding Cache.ChannelResults}">
+                            <TabControl x:Name="PmtPlotTabControl" ItemsSource="{Binding Cache.PMTResults}">
                                 <i:Interaction.Behaviors>
                                     <behaviors:SelectorAutoSelectFirstBehavior />
                                 </i:Interaction.Behaviors>
                                 <TabControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type viewModels:OpticsCollectorSlitChannelResult}">
-                                        <TextBlock Text="{Binding ChannelId, StringFormat='Channel Id: {0}'}"
+                                    <DataTemplate DataType="{x:Type viewModels:OpticsCollectorSlitPMTResult}">
+                                        <TextBlock Text="{Binding PMTId, StringFormat='PMT {0}'}"
                                                    Padding="5,2"
                                                    Style="{StaticResource TextBlockDefaultBold}" />
                                     </DataTemplate>
                                 </TabControl.ItemTemplate>
                                 <TabControl.ContentTemplate>
-                                    <DataTemplate DataType="{x:Type viewModels:OpticsCollectorSlitChannelResult}">
-                                        <Border Margin="5" Style="{StaticResource BorderRegion}">
-                                            <v2:PlotControl DataSource="{Binding PlotDataSource, Mode=OneWay}" />
-                                        </Border>
+                                    <DataTemplate DataType="{x:Type viewModels:OpticsCollectorSlitPMTResult}">
+                                        <TabControl Margin="5" ItemsSource="{Binding ChannelResults}">
+                                            <i:Interaction.Behaviors>
+                                                <behaviors:SelectorAutoSelectFirstBehavior />
+                                            </i:Interaction.Behaviors>
+                                            <TabControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type viewModels:OpticsCollectorSlitChannelResult}">
+                                                    <TextBlock Text="{Binding ChannelId, StringFormat='Channel {0}'}"
+                                                               Padding="5,2"
+                                                               Style="{StaticResource TextBlockDefaultBold}" />
+                                                </DataTemplate>
+                                            </TabControl.ItemTemplate>
+                                            <TabControl.ContentTemplate>
+                                                <DataTemplate DataType="{x:Type viewModels:OpticsCollectorSlitChannelResult}">
+                                                    <Border Margin="5" Style="{StaticResource BorderRegion}">
+                                                        <Grid>
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="*" />
+                                                                <RowDefinition Height="*" />
+                                                            </Grid.RowDefinitions>
+                                                            <v2:PlotControl DataSource="{Binding PlotDataSource}" />
+                                                            <v2:PlotControl Grid.Row="1" DataSource="{Binding RangePlotDataSource}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </TabControl.ContentTemplate>
+                                        </TabControl>
                                     </DataTemplate>
                                 </TabControl.ContentTemplate>
                             </TabControl>
 
-                            <GridSplitter Grid.Row="1" Height="5" />
+                            <GridSplitter Grid.Row="1"
+                                          Height="5"
+                                          HorizontalAlignment="Stretch" />
 
                             <TabControl Grid.Row="2">
                                 <TabItem Header="Features">
                                     <DataGrid Margin="5"
-                                              hc:DataGridAttach.ShowRowNumber="True"
-                                              RowHeaderWidth="60"
-                                              HeadersVisibility="All"
+                                              VerticalAlignment="Top"
+                                              HeadersVisibility="Column"
                                               AutoGenerateColumns="False"
                                               IsReadOnly="True"
                                               Style="{StaticResource DataGrid.Small}"
-                                              ItemsSource="{Binding Cache.ChannelResults}"
+                                              ItemsSource="{Binding SelectedItem.ChannelResults, ElementName=PmtPlotTabControl}"
                                               ScrollViewer.VerticalScrollBarVisibility="Auto"
                                               ScrollViewer.HorizontalScrollBarVisibility="Auto">
                                         <i:Interaction.Behaviors>
@@ -486,7 +561,7 @@
                                             </Style>
                                         </DataGrid.RowStyle>
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Width="50"
+                                            <DataGridTextColumn Width="70"
                                                                 Header="Channel"
                                                                 Binding="{Binding ChannelId}" />
                                             <DataGridTextColumn Width="100"

@@ -15,6 +15,8 @@ namespace Core.Services.Implements.Mock;
 [IOCAppService(ServiceType = typeof(ICalibrationAfService), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton, IOCEnvironmentEnum = IOCEnvironmentEnum.Development)]
 public sealed class CalibrationAfServiceMockImpl : ICalibrationAfService
 {
+    public string? SimulatorTraceBufferFilePath { get; set; }
+
     private static readonly string[] NSCCuveFilePaths = Directory.EnumerateFiles(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"Assets\Data\NSCSCurve"), "*.csv")
         .OrderBy(t => t)
         .ToArray();
@@ -227,8 +229,10 @@ public sealed class CalibrationAfServiceMockImpl : ICalibrationAfService
 
     public async Task<SxExecuteRet<List<(double X, double Ecs, double NSC)>>> GetZAndXSyncModeByHighPrecisionTraceBufferListAsync(CancellationToken cancellationToken)
     {
-        var traceBufferPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"Assets\Data\CollectorSilt", "traceBuffer200ECS.xlsx");
-        var traceBuffers = (await MiniExcel.QueryAsync(traceBufferPath, useHeaderRow: true, cancellationToken: cancellationToken))
+        if (string.IsNullOrWhiteSpace(SimulatorTraceBufferFilePath))
+            return SxExecuteRetHelper.CreateSuccess(Enumerable.Range(1, 1000).Select(_ => (X: Random.Shared.NextDouble(), Ecs: Random.Shared.NextDouble(), NSC: Random.Shared.NextDouble())).ToList());
+
+        var traceBuffers = (await MiniExcel.QueryAsync(SimulatorTraceBufferFilePath, useHeaderRow: true, cancellationToken: cancellationToken))
             .Cast<IDictionary<string, object>>()
             .Select(t => (X: Convert.ToDouble(t["X"]), Ecs: Convert.ToDouble(t["ECS"]), NSC: Convert.ToDouble(t["NSC"])))
             .ToList();

@@ -52,8 +52,20 @@ public sealed partial class OpticsCollectorSlitSample : ObservableObject
     };
 }
 
+public sealed partial class OpticsCollectorSlitPMTResult : ObservableObject
+{
+    [ObservableProperty]
+    public partial int PMTId { get; set; }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<OpticsCollectorSlitChannelResult> ChannelResults { get; set; } = [];
+}
+
 public sealed partial class OpticsCollectorSlitChannelResult : ObservableObject
 {
+    [ObservableProperty]
+    public partial int PMTId { get; set; }
+
     [ObservableProperty]
     public partial int ChannelId { get; set; }
 
@@ -84,6 +96,10 @@ public sealed partial class OpticsCollectorSlitChannelResult : ObservableObject
     public partial IPlotDataSource PlotDataSource { get; set; } = new PlotDataSource();
 
     [ObservableProperty]
+    [Newtonsoft.Json.JsonIgnore]
+    public partial IPlotDataSource RangePlotDataSource { get; set; } = new PlotDataSource();
+
+    [ObservableProperty]
     public partial Point CollectionBestFocusPoint { get; set; }
 
     [ObservableProperty]
@@ -106,6 +122,7 @@ public sealed partial class OpticsCollectorSlitChannelResult : ObservableObject
 
     public object ToHtmlAnonymous() => new
     {
+        PMTId,
         ChannelId,
         PeakRegionLeftEcs,
         PeakRegionRightEcs,
@@ -139,13 +156,19 @@ public sealed partial class OpticsCollectorSlitChannelResult : ObservableObject
 
     // ReSharper restore UnusedParameterInPartialMethod
 
-    public OpticsCollectorSlitChannelResult() => ConfigurePlots(1);
+    public OpticsCollectorSlitChannelResult()
+    {
+        ConfigurePlots(1);
+        RangePlotDataSource.SetTitle("Segment Range(Y: Max - Min - X: ECS)");
+        RangePlotDataSource.Plot.Axes.Left.Label.Text = "Max - Min(%)";
+        RangePlotDataSource.Plot.Axes.Bottom.Label.Text = "ECS";
+    }
 
     private void ConfigurePlots(int plotCount)
     {
         PlotDataSource.Configure(new Rows(), plotCount);
-        PlotDataSource.SetTitle(0, "Top Mid Bottom GrayPlot(Y:Mean / Std - X: ECS)");
-        PlotDataSource.Plot.Axes.Left.Label.Text = "Gray Mean";
+        PlotDataSource.SetTitle(0, "Top Mid Bottom Plot(Y:Mean / Std - X: ECS)");
+        PlotDataSource.Plot.Axes.Left.Label.Text = "Mean";
         PlotDataSource.Plot.Axes.Right.Label.Text = "Std";
         if (plotCount > 1)
             PlotDataSource.SetTitle(1, "TraceBuffer(Y:ECS / X - X: Index)");
@@ -190,6 +213,13 @@ public sealed partial class OpticsCollectorSlitChannelResult : ObservableObject
                 stdLine.Axes.YAxis = PlotDataSource.Plot.Axes.Right;
             }
 
+            scatterMarkers.ElementAtOrDefault(0)?.Update("Collection BF", [CollectionBestFocusPoint], PlotConstants.Category10.GetColor(4));
+            xLines.ElementAtOrDefault(0)?.Update(PeakRegionReachedEndpoint ? "95% left (ReachedEnd)" : "95% left", PeakRegionLeftEcs, Colors.Red);
+            xLines.ElementAtOrDefault(1)?.Update(PeakRegionReachedEndpoint ? "95% right (ReachedEnd)" : "95% right", PeakRegionRightEcs, Colors.Red);
+
+            if (hasBestFocus)
+                RefreshRangePlot(samples);
+
             if (hasTrace)
             {
                 var traceScatterLines = PlotDataSource.GetOrAddScatterLines(1, 2);
@@ -207,10 +237,6 @@ public sealed partial class OpticsCollectorSlitChannelResult : ObservableObject
                 traceXLines.ElementAtOrDefault(1)?.Update("End", EndIndex.GetValueOrDefault(), Colors.Red);
             }
 
-            scatterMarkers.ElementAtOrDefault(0)?.Update("Collection BF", [CollectionBestFocusPoint], PlotConstants.Category10.GetColor(4));
-            xLines.ElementAtOrDefault(0)?.Update(PeakRegionReachedEndpoint ? "95% left (ReachedEnd)" : "95% left", PeakRegionLeftEcs, Colors.Red);
-            xLines.ElementAtOrDefault(1)?.Update(PeakRegionReachedEndpoint ? "95% right (ReachedEnd)" : "95% right", PeakRegionRightEcs, Colors.Red);
-
             if (scatterMarkers.ElementAtOrDefault(1) is { } illuminationMarkers)
             {
                 illuminationMarkers.Update("Illumination BF", [IlluminationBestFocusPoint], PlotConstants.Category10.GetColor(4));
@@ -221,5 +247,35 @@ public sealed partial class OpticsCollectorSlitChannelResult : ObservableObject
         {
             PlotDataSource.AutoScaleRefresh();
         }
+    }
+
+    private void RefreshRangePlot(OpticsCollectorSlitSample[] samples)
+    {
+        var rangePoints = samples.Select(t =>
+        {
+            var segmentMax = Math.Max(t.TopAverageGray, Math.Max(t.MiddleAverageGray, t.BottomAverageGray));
+            var segmentMin = Math.Min(t.TopAverageGray, Math.Min(t.MiddleAverageGray, t.BottomAverageGray));
+
+            return new Point(t.ECS, (segmentMax - segmentMin) * 200d / (segmentMax + segmentMin));
+        }).ToArray();
+        var rangeLines = RangePlotDataSource.GetOrAddScatterLines(rangePoints.Length > 0 ? 1 : 0);
+        rangeLines.ElementAtOrDefault(0)?.Update("Max - Min(%)", rangePoints, PlotConstants.Category10.GetColor(0));
+
+        Point? worstPoint = null;
+        if (rangePoints.Length > 0)
+        {
+            var windowPoints = rangePoints.Where(t => t.X >= PeakRegionLeftEcs && t.X <= PeakRegionRightEcs).ToArray();
+            if (windowPoints.Length == 0) windowPoints = rangePoints;
+
+            worstPoint = windowPoints.MaxBy(t => t.Y);
+        }
+
+        var rangeMarkers = RangePlotDataSource.GetOrAddScatterMarkerses(worstPoint is not null ? 1 : 0);
+        var rangeXLines = RangePlotDataSource.GetOrAddXLines(2);
+        if (worstPoint is { } worst)
+            rangeMarkers.ElementAtOrDefault(0)?.Update("Worst", [worst], Colors.Red);
+        rangeXLines.ElementAtOrDefault(0)?.Update(PeakRegionReachedEndpoint ? "95% left (ReachedEnd)" : "95% left", PeakRegionLeftEcs, Colors.Red);
+        rangeXLines.ElementAtOrDefault(1)?.Update(PeakRegionReachedEndpoint ? "95% right (ReachedEnd)" : "95% right", PeakRegionRightEcs, Colors.Red);
+        RangePlotDataSource.AutoScaleRefresh();
     }
 }
