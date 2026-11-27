@@ -224,6 +224,8 @@ public sealed partial class FourierCenterChannelCommands(
                         (configuration.CenterXMinMotorAbsoluteValue, configuration.CenterXMaxMotorAbsoluteValue),
                         cancellationToken);
 
+                    fourierViewModel.SetChannel3XDiffractionPush(0d);
+
                     Guard.IsEqualTo(item.XReflectionPushROI.IsSelected, SelectedXReflectionPushItem is not null);
                     fourierViewModel.SetChannel3XReflectionPush(item.XReflectionPushROI.IsSelected
                         ? item.XReflectionPushROI.MotorAbsoluteValue
@@ -336,8 +338,7 @@ public sealed partial class FourierCenterChannelCommands(
         var startCurrentBFPosition = cibViewModel.GetCIBInformationPosition(
             StageCoordinateSystemEnum.Dark,
             Cache.ProductivityInformation,
-            applicationCookie.CIBInformations.Single(t =>
-                t.PMTId == Cache.VerifyCIBPMTId && t.ChannelId == calibrationSetting.SettingCommonParam.MainCIBInformation.ChannelId),
+            cibInformations.Single(),
             bfPosition,
             Cache.Item.MicroscopeLensInformation);
 
@@ -380,6 +381,7 @@ public sealed partial class FourierCenterChannelCommands(
                     {
                         foreach (var item in items)
                         {
+                            fourierViewModel.SetChannel3XDiffractionPush(0d);
                             fourierViewModel.SetChannel3XReflectionPush(item.XReflectionPushROI.IsSelected
                                 ? item.XReflectionPushROI.MotorAbsoluteValue
                                 : 0d);

@@ -223,6 +223,8 @@ public sealed partial class V0FourierCenterChannelCommands(
                         (configuration.CenterYMinMotorAbsoluteValue, configuration.CenterYMaxMotorAbsoluteValue),
                         cancellationToken);
 
+                    fourierViewModel.SetChannel3XTurntable(0d, 0d);
+
                     Guard.IsEqualTo(item.XPushROI.IsSelected, SelectedXPushItem is not null);
                     fourierViewModel.SetChannel3XPush(item.XPushROI.IsSelected
                         ? item.XPushROI.MotorAbsoluteValue
@@ -335,8 +337,7 @@ public sealed partial class V0FourierCenterChannelCommands(
         var startCurrentBFPosition = cibViewModel.GetCIBInformationPosition(
             StageCoordinateSystemEnum.Dark,
             Cache.ProductivityInformation,
-            applicationCookie.CIBInformations.Single(t =>
-                t.PMTId == Cache.VerifyCIBPMTId && t.ChannelId == calibrationSetting.SettingCommonParam.MainCIBInformation.ChannelId),
+            cibInformations.Single(),
             bfPosition,
             Cache.Item.MicroscopeLensInformation);
 
@@ -379,6 +380,7 @@ public sealed partial class V0FourierCenterChannelCommands(
                     {
                         foreach (var item in items)
                         {
+                            fourierViewModel.SetChannel3XTurntable(0d, 0d);
                             fourierViewModel.SetChannel3XPush(item.XPushROI.IsSelected
                                 ? item.XPushROI.MotorAbsoluteValue
                                 : 0d);
