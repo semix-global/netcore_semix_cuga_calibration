@@ -38,7 +38,7 @@ public sealed partial class FourierCenterChannelWindowViewModel(
     ILogger<FourierCenterChannelWindowViewModel> logger,
     FourierCenterChannelCommands fourierCenterChannelCommands) : ViewModelBase
 {
-    public string Name { get; } = "Fourier Center Channel";
+    public string Name { get; } = "Fourier Center Channel V1";
 
     public ApplicationCookie ApplicationCookie { get; } = applicationCookie;
 
@@ -68,18 +68,6 @@ public sealed partial class FourierCenterChannelWindowViewModel(
     [ObservableProperty]
     public partial MicroscopeCalChipDTO MicroscopeCalChip { get; set; } = new();
 
-    [ObservableProperty]
-    public partial KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>[] YRodItems { get; set; } = [];
-
-    [ObservableProperty]
-    public partial FourierCenterChannelFlexibleApertureDTOItem? SelectedYRodItem { get; set; } = null;
-
-    [ObservableProperty]
-    public partial KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>[] XReflectionPushItems { get; set; } = [];
-
-    [ObservableProperty]
-    public partial FourierCenterChannelFlexibleApertureDTOItem? SelectedXReflectionPushItem { get; set; } = null;
-
     [RelayCommand]
     private async Task LoadedAsync()
     {
@@ -96,26 +84,14 @@ public sealed partial class FourierCenterChannelWindowViewModel(
             FourierCenterChannelCommands.Logger = logger;
             FourierCenterChannelCommands.ImageFileDirectory = ImageFileDirectory;
             FourierCenterChannelCommands.FourierPupilCameraAlignment = FourierPupilCameraAlignment;
+            FourierCenterChannelCommands.FourierCenterChannelFlexibleAperture = FourierCenterChannelFlexibleAperture;
             FourierCenterChannelCommands.MicroscopeCalChip = MicroscopeCalChip;
             FourierCenterChannelCommands.Cache = Cache.FourierCenterChannelSpecularBlockerCache;
+            
+            FourierCenterChannelCommands.Initialize();
 
-            YRodItems =
-            [
-                new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>("None", null),
-                .. FourierCenterChannelFlexibleAperture.YRodItems.Select(t => new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>(
-                    $"{t.AngleMotorAbsoluteValue:0.###}° {t.Step0ROI.ImageROI.Height:0.###}px", t))
-            ];
-            SelectedYRodItem = null;
-            XReflectionPushItems =
-            [
-                new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>("None", null),
-                new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>($"Coarse {FourierCenterChannelFlexibleAperture.XReflectionCoarsePushItem.Step0ROI.ImageROI.Width:0.###}px", FourierCenterChannelFlexibleAperture.XReflectionCoarsePushItem),
-                new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>($"Fine {FourierCenterChannelFlexibleAperture.XReflectionFinePushItem.Step0ROI.ImageROI.Width:0.###}px", FourierCenterChannelFlexibleAperture.XReflectionFinePushItem)
-            ];
-            SelectedXReflectionPushItem = null;
-
-            Cache.Item.Review();
-            Cache.Item.ReviewCIB();
+            Cache.FourierCenterChannelSpecularBlocker.Channel3Item.Review();
+            Cache.FourierCenterChannelSpecularBlocker.Channel3Item.ReviewCIB();
         }).ConfigureAwait(true);
     }
 
@@ -126,7 +102,6 @@ public sealed partial class FourierCenterChannelWindowViewModel(
         {
             Guard.IsEqualTo(Cache.FourierCenterChannelSpecularBlockerCache.Item.MicroscopeLensInformation, microscopeViewModel.GetCurrentMicroscopeLensInformation());
 
-            stageViewModel.SetAbsoluteStageTheta(0d);
             Cache.FourierCenterChannelSpecularBlockerCache.Item.FindBFMachinePosition = stageViewModel.GetMachineStagePosition();
         }
         catch (Exception ex)
@@ -156,8 +131,6 @@ public sealed partial class FourierCenterChannelWindowViewModel(
 
         var isSuccessCalibrate = await FourierCenterChannelCommands.InvokeCalibrateAsync(
             Cache.Item,
-            SelectedXReflectionPushItem,
-            SelectedYRodItem,
             true,
             false,
             HtmlLogUniqueId,
@@ -165,7 +138,7 @@ public sealed partial class FourierCenterChannelWindowViewModel(
 
         logger.LogHtmlInformation("Get Home CIB Image", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
         var isSuccessVerify = await FourierCenterChannelCommands.InvokeVerifyAsync(
-            Cache.Item,
+            [Cache.Item],
             true,
             false,
             HtmlLogUniqueId,
@@ -182,8 +155,6 @@ public sealed partial class FourierCenterChannelWindowViewModel(
 
         var isSuccessCalibrate = await FourierCenterChannelCommands.InvokeCalibrateAsync(
             Cache.Item,
-            SelectedXReflectionPushItem,
-            SelectedYRodItem,
             false,
             true,
             HtmlLogUniqueId,
@@ -191,7 +162,7 @@ public sealed partial class FourierCenterChannelWindowViewModel(
 
         logger.LogHtmlInformation("Get Blocker CIB Image", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
         var isSuccessVerify = await FourierCenterChannelCommands.InvokeVerifyAsync(
-            Cache.Item,
+            [Cache.Item],
             false,
             true,
             HtmlLogUniqueId,

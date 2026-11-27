@@ -105,6 +105,8 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel(FourierSi
         FourierSideChannelCommands.MicroscopeCalChip = MicroscopeCalChip;
         FourierSideChannelCommands.Cache = Cache;
 
+        FourierSideChannelCommands.Initialize();
+
         UpdateEntryStatus(Unsafe.As<CalibrationDTOBase[]>(Calibrations), cancellationToken);
 
         return true;

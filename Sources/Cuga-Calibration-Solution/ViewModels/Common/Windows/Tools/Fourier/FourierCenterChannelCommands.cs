@@ -11,6 +11,7 @@ using Net.Utilities.WPF.MVVM.Providers;
 using System.IO;
 using CommunityToolkit.Diagnostics;
 using Core.Models.Enums.Stage;
+using Core.Models.Models.Common.Pattern;
 using Core.Models.Models.Fourier.CenterChannelFlexibleAperture;
 using Core.Models.Models.Fourier.CenterChannelSpecularBlocker;
 using Core.Models.Models.Fourier.PupilCameraAlignment;
@@ -41,8 +42,6 @@ public sealed partial class FourierCenterChannelCommands(
     ILogger<FourierCenterChannelCommands> logger,
     IHostEnvironment hostEnvironment) : ObservableObject
 {
-    private const int ChannelId = 3;
-
     public AlignmentUserControlViewModel AlignmentUserControlViewModel { get; } = alignmentUserControlViewModel;
 
     public bool IsDevelopment { get; } = hostEnvironment.IsDevelopment();
@@ -58,10 +57,48 @@ public sealed partial class FourierCenterChannelCommands(
     public partial FourierPupilCameraAlignmentDTO FourierPupilCameraAlignment { get; set; } = new();
 
     [ObservableProperty]
+    public partial FourierCenterChannelFlexibleApertureDTO FourierCenterChannelFlexibleAperture { get; set; } = new();
+
+    [ObservableProperty]
     public partial MicroscopeCalChipDTO MicroscopeCalChip { get; set; } = new();
 
     [ObservableProperty]
     public partial FourierCenterChannelSpecularBlockerCache Cache { get; set; } = new();
+
+    #region 界面选择挡杆
+
+    [ObservableProperty]
+    public partial KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>[] YRodItems { get; set; } = [];
+
+    [ObservableProperty]
+    public partial FourierCenterChannelFlexibleApertureDTOItem? SelectedYRodItem { get; set; } = null;
+
+    [ObservableProperty]
+    public partial KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>[] XReflectionPushItems { get; set; } = [];
+
+    [ObservableProperty]
+    public partial FourierCenterChannelFlexibleApertureDTOItem? SelectedXReflectionPushItem { get; set; } = null;
+
+    #endregion
+
+    public void Initialize()
+    {
+        Guard.IsTrue(FourierPupilCameraAlignment.IsOk, $"{nameof(FourierPupilCameraAlignment)} is Empty or not verify.");
+        Guard.IsTrue(FourierCenterChannelFlexibleAperture.IsOk, $"{nameof(FourierCenterChannelFlexibleAperture)} is Empty or not verify.");
+
+        YRodItems =
+        [
+            new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>("None", null),
+            .. FourierCenterChannelFlexibleAperture.YRodItems.Select(t => new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>(
+                $"{t.AngleMotorAbsoluteValue:0.###}° {t.Step0ROI.ImageROI.Height:0.###}px", t))
+        ];
+        XReflectionPushItems =
+        [
+            new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>("None", null),
+            new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>($"Coarse {FourierCenterChannelFlexibleAperture.XReflectionCoarsePushItem.Step0ROI.ImageROI.Width:0.###}px", FourierCenterChannelFlexibleAperture.XReflectionCoarsePushItem),
+            new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>($"Fine {FourierCenterChannelFlexibleAperture.XReflectionFinePushItem.Step0ROI.ImageROI.Width:0.###}px", FourierCenterChannelFlexibleAperture.XReflectionFinePushItem)
+        ];
+    }
 
     public async Task AlignmentAsync(
         Guid htmlLogUniqueId,
@@ -87,7 +124,6 @@ public sealed partial class FourierCenterChannelCommands(
             opticsViewModel.SetOpticsConfiguration(Cache.Item.OpticsConfiguration);
             await microscopeViewModel.SwitchMicroscopeLensInformationNotAutoFocusAsync(Cache.Item.MicroscopeLensInformation, isMoveToMicroscopeCenter: false, cancellationToken: cancellationToken);
 
-            stageViewModel.SetAbsoluteStageTheta(0d);
             stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(
                 Cache.Item.FindBFMachinePosition != Point.Origin
                     ? Cache.Item.FindBFMachinePosition
@@ -104,17 +140,17 @@ public sealed partial class FourierCenterChannelCommands(
 
     public async Task<bool> InvokeCalibrateAsync(
         FourierCenterChannelSpecularBlockerDTOItem item,
-        FourierCenterChannelFlexibleApertureDTOItem? xReflectionPushItem,
-        FourierCenterChannelFlexibleApertureDTOItem? yRodItem,
         bool isHome,
         bool isBlocker,
         Guid htmlLogUniqueId,
         CancellationToken cancellationToken)
     {
         Guard.IsTrue(isHome || isBlocker, $"At least one of {nameof(isHome)} or {nameof(isBlocker)} must be true.");
-        if (isBlocker) Guard.IsTrue(xReflectionPushItem is not null || yRodItem is not null, "Select at least one X reflection push or Y rod.");
+
+        if (isBlocker) Guard.IsTrue(SelectedXReflectionPushItem is not null || SelectedYRodItem is not null, "Select at least one X reflection push or Y rod.");
 
         var detectImageDirectory = ImageFileDirectory;
+
         var fourierPupilCameraAlignmentItem = FourierPupilCameraAlignment.Channel3Item;
         var configuration = fourierViewModel.GetMotorConfiguration();
 
@@ -128,8 +164,8 @@ public sealed partial class FourierCenterChannelCommands(
             Cache.Item.CalChipSiteModelEnum,
             Cache.Item.FindBFMachinePosition,
             fourierPupilCameraAlignmentItem.ROI.ImageROI,
-            YRodAngle = yRodItem?.AngleMotorAbsoluteValue,
-            XReflectionPushKind = xReflectionPushItem?.CenterChannelMotionKindEnum,
+            YRodAngle = SelectedYRodItem?.AngleMotorAbsoluteValue,
+            XReflectionPushKind = SelectedXReflectionPushItem?.CenterChannelMotionKindEnum,
             configuration.CenterReflectionPushMinMotorAbsoluteValue,
             configuration.CenterReflectionPushMaxMotorAbsoluteValue,
             configuration.CenterXMinMotorAbsoluteValue,
@@ -140,6 +176,7 @@ public sealed partial class FourierCenterChannelCommands(
         Guard.IsNotNullOrWhiteSpace(fourierPupilCameraAlignmentItem.ROIFourierImageFilePath);
         Guard.IsTrue(fourierPupilCameraAlignmentItem.ROI.ImageROI is { Width: > 0d, Height: > 0d });
 
+        await microscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken);
         var bfPosition = stageViewModel.MachineToBrightFieldPosition(Cache.Item.FindBFMachinePosition);
         var startCurrentBFPosition = cibViewModel.GetCIBInformationPosition(
             StageCoordinateSystemEnum.Dark,
@@ -148,7 +185,6 @@ public sealed partial class FourierCenterChannelCommands(
             bfPosition,
             Cache.Item.MicroscopeLensInformation);
 
-        stageViewModel.SetAbsoluteStageTheta(0d);
         stageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(startCurrentBFPosition, Cache.Item.CalChipSiteModelEnum);
         afViewModel.ToggleDarkFieldEnable(true);
 
@@ -161,7 +197,7 @@ public sealed partial class FourierCenterChannelCommands(
                 {
                     item.Reset();
 
-                    fourierViewModel.Home(ChannelId);
+                    fourierViewModel.Home(3);
 
                     Grab(0);
 
@@ -182,15 +218,21 @@ public sealed partial class FourierCenterChannelCommands(
                 try
                 {
                     await item.CalibratingAsync(
-                        xReflectionPushItem,
-                        yRodItem,
+                        SelectedXReflectionPushItem,
+                        SelectedYRodItem,
                         (configuration.CenterReflectionPushMinMotorAbsoluteValue, configuration.CenterReflectionPushMaxMotorAbsoluteValue),
                         (configuration.CenterXMinMotorAbsoluteValue, configuration.CenterXMaxMotorAbsoluteValue),
                         cancellationToken);
 
-                    Guard.IsEqualTo(item.XReflectionPushROI.IsSelected, xReflectionPushItem is not null);
-                    Guard.IsEqualTo(item.YRodROI.IsSelected, yRodItem is not null);
-                    MoveBlocker(item);
+                    Guard.IsEqualTo(item.XReflectionPushROI.IsSelected, SelectedXReflectionPushItem is not null);
+                    fourierViewModel.SetChannel3XReflectionPush(item.XReflectionPushROI.IsSelected
+                        ? item.XReflectionPushROI.MotorAbsoluteValue
+                        : 0d);
+
+                    Guard.IsEqualTo(item.YRodROI.IsSelected, SelectedYRodItem is not null);
+                    fourierViewModel.SetChannel3XTurntable(
+                        item.YRodROI.IsSelected ? item.YRodROI.AngleMotorAbsoluteValue : 0d,
+                        item.YRodROI.IsSelected ? item.YRodROI.MotorAbsoluteValue : 0d);
 
                     Grab(1);
 
@@ -209,25 +251,21 @@ public sealed partial class FourierCenterChannelCommands(
         }
         finally
         {
-            stageViewModel.SetAbsoluteStageTheta(0d);
             stageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentBFPosition, Cache.Item.CalChipSiteModelEnum);
         }
 
         void Grab(int stepIndex)
         {
-            if (IsDevelopment)
-            {
-                fourierViewModel.UseSimulatorImage(Path.Combine(GetSimulatorDirectoryPath(), $"Channel{ChannelId}_Step{stepIndex}.jpg"));
-            }
+            if (IsDevelopment) fourierViewModel.UseSimulatorImage(Path.Combine(GetSimulatorDirectoryPath(), $"Channel3_Step{stepIndex}.jpg"));
 
             using var bitmapImage = fourierViewModel.GetImage(
                 Cache.ProductivityInformation,
                 bfPosition,
                 Cache.Item.ScanLength,
-                ChannelId,
+                3,
                 (false, Cache.Item.LaserLightInformation),
                 false);
-            var imageFilePath = Path.Combine(detectImageDirectory, $"Channel{ChannelId}", $"Step{stepIndex}_Fourier_{DateTimeHelper.DateTime2String(DateTime.Now, Constants.LongFileDateTimeFormat)}.jpg");
+            var imageFilePath = Path.Combine(detectImageDirectory, "Channel3", $"Step{stepIndex}_Fourier_{DateTimeHelper.DateTime2String(DateTime.Now, Constants.LongFileDateTimeFormat)}.jpg");
             DirectoryHelper.CreateFileDirectoryIfNotExists(imageFilePath);
             bitmapImage.SaveImage(imageFilePath);
             var roiFourierImageFilePath = Path.Combine(Path.GetDirectoryName(imageFilePath) ?? string.Empty, $"{Path.GetFileNameWithoutExtension(imageFilePath)}_ROI_{fourierPupilCameraAlignmentItem.ROI.ImageROI}{Path.GetExtension(imageFilePath)}");
@@ -256,7 +294,7 @@ public sealed partial class FourierCenterChannelCommands(
     }
 
     public async Task<bool> InvokeVerifyAsync(
-        FourierCenterChannelSpecularBlockerDTOItem item,
+        FourierCenterChannelSpecularBlockerDTOItem[] items,
         bool isHome,
         bool isBlocker,
         Guid htmlLogUniqueId,
@@ -264,11 +302,17 @@ public sealed partial class FourierCenterChannelCommands(
         bool isMoveRods = false)
     {
         Guard.IsTrue(isHome || isBlocker, $"At least one of {nameof(isHome)} or {nameof(isBlocker)} must be true.");
-        if (isBlocker) Guard.IsTrue(item.YRodROI.IsSelected || item.XReflectionPushROI.IsSelected, "Select at least one X reflection push or Y rod.");
+
+        if (isBlocker)
+        {
+            foreach (var item in items) Guard.IsTrue(item.YRodROI.IsSelected || item.XReflectionPushROI.IsSelected, "Select at least one X reflection push or Y rod.");
+        }
 
         var detectImageDirectory = ImageFileDirectory;
-        var cibInformation = applicationCookie.CIBInformations.Single(t =>
-            t.PMTId == Cache.VerifyCIBPMTId && t.ChannelId == ChannelId);
+        CIBInformation[] cibInformations =
+        [
+            applicationCookie.CIBInformations.Single(t => t.PMTId == Cache.VerifyCIBPMTId && t.ChannelId == 3)
+        ];
 
         Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header4, new HtmlQuote(new
         {
@@ -284,7 +328,7 @@ public sealed partial class FourierCenterChannelCommands(
             Cache.Item.ScanLength,
             Cache.Item.CalChipSiteModelEnum,
             Cache.Item.FindBFMachinePosition,
-            CIBInformation = new HtmlQuote(cibInformation.ToHtmlAnonymous())
+            CIBInformations = new HtmlTable([.. cibInformations.Select(t => t.ToHtmlAnonymous())])
         }), htmlLogUniqueId.LoggingHtml());
 
         await microscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken);
@@ -297,7 +341,6 @@ public sealed partial class FourierCenterChannelCommands(
             bfPosition,
             Cache.Item.MicroscopeLensInformation);
 
-        stageViewModel.SetAbsoluteStageTheta(0d);
         stageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(startCurrentBFPosition, Cache.Item.CalChipSiteModelEnum);
         afViewModel.ToggleDarkFieldEnable(true);
 
@@ -310,9 +353,9 @@ public sealed partial class FourierCenterChannelCommands(
             {
                 try
                 {
-                    item.ResetCIB();
+                    foreach (var item in items) item.ResetCIB();
 
-                    if (isMoveRods == false) fourierViewModel.Home(ChannelId);
+                    if (isMoveRods == false) fourierViewModel.Home(3);
 
                     await GrabAsync(0);
 
@@ -320,8 +363,11 @@ public sealed partial class FourierCenterChannelCommands(
                 }
                 finally
                 {
-                    if (isSuccessHome) Logger.LogHtmlInformation($"Channel{ChannelId} Image", HtmlHeaderLevelEnum.Header5, new HtmlQuote(item.ToCIBImageHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
-                    else Logger.LogHtmlError($"Channel{ChannelId} Image", HtmlHeaderLevelEnum.Header5, new HtmlQuote(item.ToCIBImageHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
+                    foreach (var item in items)
+                    {
+                        if (isSuccessHome) Logger.LogHtmlInformation("Channel3 Image", HtmlHeaderLevelEnum.Header5, new HtmlQuote(item.ToCIBImageHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
+                        else Logger.LogHtmlError("Channel3 Image", HtmlHeaderLevelEnum.Header5, new HtmlQuote(item.ToCIBImageHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
+                    }
                 }
             }
 
@@ -330,20 +376,38 @@ public sealed partial class FourierCenterChannelCommands(
             {
                 try
                 {
-                    if (isMoveRods == false) MoveBlocker(item);
+                    if (isMoveRods == false)
+                    {
+                        foreach (var item in items)
+                        {
+                            fourierViewModel.SetChannel3XReflectionPush(item.XReflectionPushROI.IsSelected
+                                ? item.XReflectionPushROI.MotorAbsoluteValue
+                                : 0d);
+
+                            fourierViewModel.SetChannel3XTurntable(
+                                item.YRodROI.IsSelected ? item.YRodROI.AngleMotorAbsoluteValue : 0d,
+                                item.YRodROI.IsSelected ? item.YRodROI.MotorAbsoluteValue : 0d);
+                        }
+                    }
 
                     await GrabAsync(1);
 
-                    Guard.IsGreaterThan(item.Step0CIBImageAverageValue, 0d);
+                    foreach (var item in items)
+                    {
+                        Guard.IsGreaterThan(item.Step0CIBImageAverageValue, 0d);
 
-                    item.ExtinctionRatio = item.Step1CIBImageAverageValue / item.Step0CIBImageAverageValue;
+                        item.ExtinctionRatio = item.Step1CIBImageAverageValue / item.Step0CIBImageAverageValue;
+                    }
 
                     isSuccessBlocker = true;
                 }
                 finally
                 {
-                    if (isSuccessBlocker) Logger.LogHtmlInformation($"Channel{ChannelId} Result", HtmlHeaderLevelEnum.Header5, new HtmlQuote(item.ToCIBHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
-                    else Logger.LogHtmlError($"Channel{ChannelId} Result", HtmlHeaderLevelEnum.Header5, new HtmlQuote(item.ToCIBHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
+                    foreach (var item in items)
+                    {
+                        if (isSuccessBlocker) Logger.LogHtmlInformation("Channel3 Result", HtmlHeaderLevelEnum.Header5, new HtmlQuote(item.ToCIBHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
+                        else Logger.LogHtmlError("Channel3 Result", HtmlHeaderLevelEnum.Header5, new HtmlQuote(item.ToCIBHtmlAnonymous()), htmlLogUniqueId.LoggingHtml());
+                    }
                 }
             }
 
@@ -357,7 +421,7 @@ public sealed partial class FourierCenterChannelCommands(
                 {
                     cibViewModel.UseSimulatorImages(
                     [
-                        Path.Combine(GetSimulatorDirectoryPath(), $"Channel{ChannelId}_Verify_Step{stepIndex}_CIB.raw")
+                        Path.Combine(GetSimulatorDirectoryPath(), $"Channel3_Verify_Step{stepIndex}_CIB.raw")
                     ]);
                 }
 
@@ -366,7 +430,7 @@ public sealed partial class FourierCenterChannelCommands(
                     StageCoordinateSystemEnum.Dark,
                     bfPosition,
                     Cache.VerifyImageWidth,
-                    [cibInformation],
+                    cibInformations,
                     (false, Cache.Item.CalChipSiteModelEnum),
                     (false, Cache.Item.OpticsConfiguration),
                     (false, Cache.VerifyCIBConfiguration),
@@ -376,39 +440,42 @@ public sealed partial class FourierCenterChannelCommands(
 
                 try
                 {
-                    Guard.IsEqualTo(darkFieldImages.Count, 1);
+                    Guard.IsEqualTo(darkFieldImages.Count, items.Length);
 
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    using var darkFieldImage = darkFieldImages.Single(t => t.CIBInformation.ChannelId == ChannelId);
-
-                    var cibImageFilePath = Path.Combine(detectImageDirectory, $"Channel{ChannelId}", $"Verify_Step{stepIndex}_CIB_{DateTimeHelper.DateTime2String(DateTime.Now, Constants.LongFileDateTimeFormat)}.jpg");
-                    DirectoryHelper.CreateFileDirectoryIfNotExists(cibImageFilePath);
-                    darkFieldImage.Image.SaveImage(cibImageFilePath);
-
-                    switch (stepIndex)
+                    foreach (var item in items)
                     {
-                        case 0:
-                            item.RawStep0CIBImageFilePath = darkFieldImage.RawImageFilePath;
-                            item.Step0CIBImageFilePath = cibImageFilePath;
-                            item.Step0CIBImageAverageValue = darkFieldImage.Image.GetIntensity().Average;
+                        cancellationToken.ThrowIfCancellationRequested();
 
-                            break;
+                        using var darkFieldImage = darkFieldImages.Single(t => t.CIBInformation.ChannelId == 3);
 
-                        case 1:
-                            item.RawStep1CIBImageFilePath = darkFieldImage.RawImageFilePath;
-                            item.Step1CIBImageFilePath = cibImageFilePath;
-                            item.Step1CIBImageAverageValue = darkFieldImage.Image.GetIntensity().Average;
+                        var cibImageFilePath = Path.Combine(detectImageDirectory, "Channel3", $"Verify_Step{stepIndex}_CIB_{DateTimeHelper.DateTime2String(DateTime.Now, Constants.LongFileDateTimeFormat)}.jpg");
+                        DirectoryHelper.CreateFileDirectoryIfNotExists(cibImageFilePath);
+                        darkFieldImage.Image.SaveImage(cibImageFilePath);
 
-                            break;
+                        switch (stepIndex)
+                        {
+                            case 0:
+                                item.RawStep0CIBImageFilePath = darkFieldImage.RawImageFilePath;
+                                item.Step0CIBImageFilePath = cibImageFilePath;
+                                item.Step0CIBImageAverageValue = darkFieldImage.Image.GetIntensity().Average;
 
-                        default:
-                            ThrowHelper.ThrowArgumentOutOfRangeException(nameof(stepIndex));
+                                break;
 
-                            break;
+                            case 1:
+                                item.RawStep1CIBImageFilePath = darkFieldImage.RawImageFilePath;
+                                item.Step1CIBImageFilePath = cibImageFilePath;
+                                item.Step1CIBImageAverageValue = darkFieldImage.Image.GetIntensity().Average;
+
+                                break;
+
+                            default:
+                                ThrowHelper.ThrowArgumentOutOfRangeException(nameof(stepIndex));
+
+                                break;
+                        }
+
+                        item.ReviewCIB();
                     }
-
-                    item.ReviewCIB();
                 }
                 finally
                 {
@@ -421,15 +488,8 @@ public sealed partial class FourierCenterChannelCommands(
         }
         finally
         {
-            stageViewModel.SetAbsoluteStageTheta(0d);
             stageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentBFPosition, Cache.Item.CalChipSiteModelEnum);
         }
-    }
-
-    private void MoveBlocker(FourierCenterChannelSpecularBlockerDTOItem item)
-    {
-        if (item.XReflectionPushROI.IsSelected) fourierViewModel.SetChannel3XReflectionPush(item.XReflectionPushROI.MotorAbsoluteValue);
-        if (item.YRodROI.IsSelected) fourierViewModel.SetChannel3XTurntable(item.YRodROI.AngleMotorAbsoluteValue, item.YRodROI.MotorAbsoluteValue);
     }
 
     private string GetSimulatorDirectoryPath()

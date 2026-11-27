@@ -51,18 +51,6 @@ public sealed partial class FourierCenterChannelSpecularBlockerViewModel(Fourier
     [ObservableProperty]
     public partial IReadOnlyList<ProductivityInformationStatus> CalibratingStatuses { get; set; } = [];
 
-    [ObservableProperty]
-    public partial KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>[] YRodItems { get; set; } = [];
-
-    [ObservableProperty]
-    public partial FourierCenterChannelFlexibleApertureDTOItem? SelectedYRodItem { get; set; } = null;
-
-    [ObservableProperty]
-    public partial KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>[] XReflectionPushItems { get; set; } = [];
-
-    [ObservableProperty]
-    public partial FourierCenterChannelFlexibleApertureDTOItem? SelectedXReflectionPushItem { get; set; } = null;
-
     #endregion Calibrate
 
     [ObservableProperty]
@@ -105,18 +93,6 @@ public sealed partial class FourierCenterChannelSpecularBlockerViewModel(Fourier
         FourierPupilCameraAlignment = ApplicationCookieService.GetCalibration<FourierPupilCameraAlignmentDTO>(cancellationToken);
         FourierCenterChannelFlexibleAperture = ApplicationCookieService.GetCalibration<FourierCenterChannelFlexibleApertureDTO>(cancellationToken);
         MicroscopeCalChip = ApplicationCookieService.GetCalibration<MicroscopeCalChipDTO>(cancellationToken);
-        YRodItems =
-        [
-            new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>("None", null),
-            .. FourierCenterChannelFlexibleAperture.YRodItems.Select(t => new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>(
-                $"{t.AngleMotorAbsoluteValue:0.###}° {t.Step0ROI.ImageROI.Height:0.###}px", t))
-        ];
-        XReflectionPushItems =
-        [
-            new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>("None", null),
-            new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>($"Coarse {FourierCenterChannelFlexibleAperture.XReflectionCoarsePushItem.Step0ROI.ImageROI.Width:0.###}px", FourierCenterChannelFlexibleAperture.XReflectionCoarsePushItem),
-            new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>($"Fine {FourierCenterChannelFlexibleAperture.XReflectionFinePushItem.Step0ROI.ImageROI.Width:0.###}px", FourierCenterChannelFlexibleAperture.XReflectionFinePushItem)
-        ];
 
         Cache = ApplicationCookieService.GetCache<FourierCenterChannelSpecularBlockerCache>(cancellationToken);
         Calibrations = ApplicationCookieService.GetCalibrations<FourierCenterChannelSpecularBlockerDTO>(cancellationToken);
@@ -124,8 +100,11 @@ public sealed partial class FourierCenterChannelSpecularBlockerViewModel(Fourier
         FourierCenterChannelCommands.Logger = Logger;
         FourierCenterChannelCommands.ImageFileDirectory = ImageFileDirectory;
         FourierCenterChannelCommands.FourierPupilCameraAlignment = FourierPupilCameraAlignment;
+        FourierCenterChannelCommands.FourierCenterChannelFlexibleAperture = FourierCenterChannelFlexibleAperture;
         FourierCenterChannelCommands.MicroscopeCalChip = MicroscopeCalChip;
         FourierCenterChannelCommands.Cache = Cache;
+
+        FourierCenterChannelCommands.Initialize();
 
         UpdateEntryStatus(Unsafe.As<CalibrationDTOBase[]>(Calibrations), cancellationToken);
 
@@ -230,7 +209,7 @@ public sealed partial class FourierCenterChannelSpecularBlockerViewModel(Fourier
 
         FourierPupilCameraAlignment.Dispose();
         FourierCenterChannelFlexibleAperture.Dispose();
-        
+
         CalibratingItem.Dispose();
         foreach (var review in Reviews) review.Dispose();
         foreach (var calibration in Calibrations) calibration.Dispose();
@@ -330,13 +309,8 @@ public sealed partial class FourierCenterChannelSpecularBlockerViewModel(Fourier
     [RelayCommand(IncludeCancelCommand = true)]
     private Task<bool> Step3Async(CancellationToken cancellationToken) => InvokeCalibrateAsync(async () =>
     {
-        if (IsDevelopment) FourierCenterChannelCommands.SimulatorDirectoryInformation = SimulatorDirectoryInformation;
-        FourierCenterChannelCommands.ImageFileDirectory = ImageFileDirectory;
-
         var isSuccess = await FourierCenterChannelCommands.InvokeCalibrateAsync(
             CalibratingItem.Channel3Item,
-            SelectedXReflectionPushItem,
-            SelectedYRodItem,
             true,
             true,
             HtmlLogUniqueId,
@@ -378,11 +352,8 @@ public sealed partial class FourierCenterChannelSpecularBlockerViewModel(Fourier
                 selectedReviewItem.IsVerified = false;
                 if (selectedReviewItem.IsCalibrated)
                 {
-                    if (IsDevelopment) FourierCenterChannelCommands.SimulatorDirectoryInformation = SimulatorDirectoryInformation;
-                    FourierCenterChannelCommands.ImageFileDirectory = ImageFileDirectory;
-
                     var isSuccess = await FourierCenterChannelCommands.InvokeVerifyAsync(
-                        selectedReviewItem.Channel3Item,
+                        [selectedReviewItem.Channel3Item],
                         true,
                         true,
                         HtmlLogUniqueId,

@@ -65,6 +65,12 @@ public sealed partial class FourierSideChannelCommands(
     [ObservableProperty]
     public partial FourierSideChannelSpecularBlockerCache Cache { get; set; } = new();
 
+    public void Initialize()
+    {
+        Guard.IsTrue(FourierPupilCameraAlignment.IsOk, $"{nameof(FourierPupilCameraAlignment)} is Empty or not verify.");
+        Guard.IsTrue(FourierSideChannelFlexibleAperture.IsOk, $"{nameof(FourierSideChannelFlexibleAperture)} is Empty or not verify.");
+    }
+
     public async Task AlignmentAsync(
         Guid htmlLogUniqueId,
         CancellationToken cancellationToken)
@@ -146,6 +152,7 @@ public sealed partial class FourierSideChannelCommands(
         Guard.IsTrue(fourierPupilCameraAlignmentItem.ROI.ImageROI is { Width: > 0d, Height: > 0d });
         Guard.IsEqualTo(flexibleApertureItem.RodResults.Length, item.Rods.Length);
 
+        await microscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken);
         var bfPosition = stageViewModel.MachineToBrightFieldPosition(Cache.Item.FindBFMachinePosition);
         var startCurrentBFPosition = cibViewModel.GetCIBInformationPosition(
             StageCoordinateSystemEnum.Dark,
@@ -154,7 +161,6 @@ public sealed partial class FourierSideChannelCommands(
             bfPosition,
             Cache.Item.MicroscopeLensInformation);
 
-        stageViewModel.SetAbsoluteStageTheta(0d);
         stageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(startCurrentBFPosition, Cache.Item.CalChipSiteModelEnum);
         afViewModel.ToggleDarkFieldEnable(true);
 
@@ -210,16 +216,12 @@ public sealed partial class FourierSideChannelCommands(
         }
         finally
         {
-            stageViewModel.SetAbsoluteStageTheta(0d);
             stageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentBFPosition, Cache.Item.CalChipSiteModelEnum);
         }
 
         void Grab(int stepIndex)
         {
-            if (IsDevelopment)
-            {
-                fourierViewModel.UseSimulatorImage(Path.Combine(GetSimulatorDirectoryPath(), $"Channel{item.ChannelId}_Step{stepIndex}.jpg"));
-            }
+            if (IsDevelopment) fourierViewModel.UseSimulatorImage(Path.Combine(GetSimulatorDirectoryPath(), $"Channel{item.ChannelId}_Step{stepIndex}.jpg"));
 
             using var bitmapImage = fourierViewModel.GetImage(
                 Cache.ProductivityInformation,
@@ -301,7 +303,6 @@ public sealed partial class FourierSideChannelCommands(
             bfPosition,
             Cache.Item.MicroscopeLensInformation);
 
-        stageViewModel.SetAbsoluteStageTheta(0d);
         stageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(startCurrentBFPosition, Cache.Item.CalChipSiteModelEnum);
         afViewModel.ToggleDarkFieldEnable(true);
 
@@ -451,7 +452,6 @@ public sealed partial class FourierSideChannelCommands(
         }
         finally
         {
-            stageViewModel.SetAbsoluteStageTheta(0d);
             stageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentBFPosition, Cache.Item.CalChipSiteModelEnum);
         }
     }
