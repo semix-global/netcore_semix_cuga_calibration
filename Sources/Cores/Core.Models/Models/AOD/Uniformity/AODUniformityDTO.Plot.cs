@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Core.Models.Models.Common.Pattern;
 using MathNet.Numerics.LinearAlgebra;
 using Net.Utilities.Algorithms.Extensions;
 using Net.Utilities.Algorithms.Modules.CurveFitting;
@@ -10,7 +11,6 @@ using Net.Utilities.ScottPlot.Helper;
 using Net.Utilities.ScottPlot.Interfaces;
 using ScottPlot;
 using ScottPlot.MultiplotLayouts;
-using System.Collections.Concurrent;
 using Range = ScottPlot.Range;
 
 namespace Core.Models.Models.AOD.Uniformity;
@@ -27,15 +27,11 @@ public partial class AODUniformityDTO
 
     [ObservableProperty]
     [Newtonsoft.Json.JsonIgnore]
-    public partial IPlotDataSource InitializeWindowPlotDataSource { get; set; } = new PlotDataSource();
+    public partial IPlotDataSource SaturationPlotDataSource { get; set; } = new PlotDataSource();
 
     [ObservableProperty]
     [Newtonsoft.Json.JsonIgnore]
-    public partial IPlotDataSource PlotDataSource { get; set; } = new PlotDataSource();
-
-    [ObservableProperty]
-    [Newtonsoft.Json.JsonIgnore]
-    public partial ConcurrentDictionary<int, IPlotDataSource> PlotDataSources { get; set; } = [];
+    public partial IPlotDataSource VerifyPlotDataSource { get; set; } = new PlotDataSource();
 
     public AODUniformityDTO()
     {
@@ -50,34 +46,38 @@ public partial class AODUniformityDTO
             });
 
         IsReversePlotDataSource.SetTitle(0, "Window(Y: Coefficient - X: sa)");
-        IsReversePlotDataSource.SetTitle(1, "Horizontal Projects(Y: PMT Value(Log) - X: px)");
+        IsReversePlotDataSource.SetTitle(1, "Horizontal Projects(Y: PMT Value - X: px)");
         IsReversePlotDataSource.SetTitle(2, "Mapping Window(Y: Coefficient - X: sa)");
-        IsReversePlotDataSource.SetTitle(3, "Mapping Horizontal Projects(Y: PMT Value(Log) - X: px)");
+        IsReversePlotDataSource.SetTitle(3, "Mapping Horizontal Projects(Y: PMT Value - X: px)");
 
         MappingPlotDataSource.SetTitle("Mapping (Y: Prescan Index - X: Prescan Index)");
 
-        InitializeWindowPlotDataSource.Configure(new Columns(), 2);
-        InitializeWindowPlotDataSource.SetTitle(0, "Horizontal Projects(Y: PMT Value(Log) - X: px)");
-        InitializeWindowPlotDataSource.SetTitle(1, "Window(Y: Coefficient - X: sa)");
+        SaturationPlotDataSource.Configure(new Rows(), 2);
+        SaturationPlotDataSource.SetTitle(0, "Saturation Horizontal Projects(Y: PMT Value(Log) - X: px)");
+        SaturationPlotDataSource.SetTitle(1, "Group Means(Y: PMT Value(Log) - X: Index)");
 
-        var customGridPlotDataSource = new CustomGrid();
-        PlotDataSource.Configure(customGridPlotDataSource, 3,
-            plots =>
-            {
-                customGridPlotDataSource.Set(plots[0], new GridCell(0, 0, 2, 3, colSpan: 2));
-                customGridPlotDataSource.Set(plots[1], new GridCell(1, 0, 2, 3, colSpan: 2));
-                customGridPlotDataSource.Set(plots[2], new GridCell(0, 2, 2, 3, rowSpan: 2));
-            });
-
-        PlotDataSource.SetTitle(0, "Horizontal Projects(Y: PMT Value(Log) - X: px)");
-        PlotDataSource.SetTitle(1, "Window(Y: Coefficient - X: px)");
-        PlotDataSource.SetTitle(2, "Result Window(Y: Coefficient - X: sa)");
-        PlotDataSource.ToggleLegend(1, false);
+        VerifyPlotDataSource.Configure(new Rows(), 3);
+        VerifyPlotDataSource.SetTitle(0, "Verify Horizontal Projects(Y: PMT Value(Log) - X: px)");
+        VerifyPlotDataSource.SetTitle(1, "Verify Group Means(Y: PMT Value(Log) - X: Index)");
+        VerifyPlotDataSource.SetTitle(2, "Verify Window(Y: Coefficient - X: px)");
     }
 
-    public AODUniformityDTO(IReadOnlyList<int> cibInformationChannelIds) : this()
+    internal static void ConfigurePhasePlotDataSource(IPlotDataSource plotDataSource)
     {
-        PlotDataSources = new ConcurrentDictionary<int, IPlotDataSource>(cibInformationChannelIds.Select(t => new KeyValuePair<int, IPlotDataSource>(t, GetScatterPlotControl())));
+        var customGrid = new CustomGrid();
+        plotDataSource.Configure(customGrid, 4,
+            plots =>
+            {
+                customGrid.Set(plots[0], new GridCell(0, 0, 2, 2));
+                customGrid.Set(plots[1], new GridCell(0, 1, 2, 2));
+                customGrid.Set(plots[2], new GridCell(1, 0, 2, 2));
+                customGrid.Set(plots[3], new GridCell(1, 1, 2, 2));
+            });
+
+        plotDataSource.SetTitle(0, "Horizontal Projects(Y: PMT Value(Log) - X: px)");
+        plotDataSource.SetTitle(1, "Window(Y: Coefficient - X: px)");
+        plotDataSource.SetTitle(2, "Group Means(Y: PMT Value(Log) - X: Index)");
+        plotDataSource.SetTitle(3, "Result Window(Y: Coefficient - X: sa)");
     }
 
     private void RefreshIsReversePlot()
@@ -184,147 +184,138 @@ public partial class AODUniformityDTO
         }
     }
 
-    private void RefreshInitializeWindowPlot()
+    private void RefreshSaturationPlot()
     {
         try
         {
-            InitializeWindowPlotDataSource.Clear(0);
-            InitializeWindowPlotDataSource.Clear(1);
+            var scatterLines0 = SaturationPlotDataSource.GetOrAddScatterLines(0, SaturationScanItems.Count * 2);
+            var scatterLines1 = SaturationPlotDataSource.GetOrAddScatterLines(1, SaturationScanItems.Count);
+            var markers = SaturationPlotDataSource.GetOrAddScatterMarkerses(1, 1);
+            var colorRange = new Range(0d, Math.Max(1, SaturationScanItems.Count - 1));
 
-            foreach (var (index, itemItemData) in InitializeWindowItem.Items.Index())
+            foreach (var (index, item) in SaturationScanItems.Index())
             {
-                InitializeWindowPlotDataSource.GetOrAddScatterLine(
-                    0,
-                    $"{itemItemData.Window[0]:0.###}",
-                    itemItemData.ImageHorizontalProjects.ToPoints(),
-                    index,
-                    new Range(0, InitializeWindowItem.Items.Count - 1));
+                if (item.GroupMeans.Length == 0) continue;
+
+                var imageHorizontalProjects = ToLogImage(item.ImageHorizontalProjects);
+                var smoothImageHorizontalProjects = ToLogImage(item.SmoothImageHorizontalProjects);
+                var color = Constants.Turbo.GetColor(index, colorRange);
+
+                scatterLines0.ElementAtOrDefault(index * 2)?.Update($"{item.Coefficient:0.###}", imageHorizontalProjects.ToPoints(), color);
+                scatterLines0.ElementAtOrDefault(index * 2 + 1)?.Update($"{item.Coefficient:0.###} Smooth", smoothImageHorizontalProjects.ToPoints(), color);
+                scatterLines1.ElementAtOrDefault(index)?.Update($"{item.Coefficient:0.###}", item.GroupMeans.ToPoints(), color);
             }
 
-            if (InitializeWindowItem.Window.Count > 0)
-                InitializeWindowPlotDataSource.GetOrAddScatterLine(
-                    1,
-                    "Window",
-                    InitializeWindowItem.Window.ToPoints(),
-                    Colors.Green);
+            if (SaturationTriggerPoint is { } trigger)
+            {
+                markers.ElementAtOrDefault(0)?.Update("Saturation Trigger", [trigger], Colors.Red);
+            }
         }
         finally
         {
-            InitializeWindowPlotDataSource.AutoScaleRefresh();
+            SaturationPlotDataSource.AutoScaleRefresh();
         }
     }
 
-    private void RefreshPlot()
+    private static void RefreshLevelGroupMeansPlot(AODUniformityLevelItem level)
     {
         try
         {
-            var scatterLines0 = PlotDataSource.GetOrAddScatterLines(0, Item.Items.Count);
-            var scatterLines1 = PlotDataSource.GetOrAddScatterLines(1, Item.Items.Count);
-            var yLines = PlotDataSource.GetOrAddYLines(1, 2);
+            level.GroupMeansPlotDataSource.SetTitle(0, $"Group Means {level.Level} (Y: PMT Value(Log) - X: Index)");
+            var plotDataSource = level.GroupMeansPlotDataSource;
+            plotDataSource.Clear(0);
+            var scatterLines = plotDataSource.GetOrAddScatterLines(0, 2);
 
-            foreach (var (i, itemItemData) in Item.Items.Index())
+            if (level.SegmentMeansA.Length > 0)
+                scatterLines.ElementAtOrDefault(0)?.Update($"A ({level.Level},{level.CoefficientA:0.###})", level.SegmentMeansA.ToPoints(), Colors.Blue);
+
+            if (level.SegmentMeansB.Length > 0)
+                scatterLines.ElementAtOrDefault(1)?.Update($"B ({level.Level},{level.CoefficientB:0.###})", level.SegmentMeansB.ToPoints(), Colors.Red);
+        }
+        finally
+        {
+            level.GroupMeansPlotDataSource.AutoScaleRefresh();
+        }
+    }
+
+    private void RefreshCoarsePlot() => RefreshPhasePlot(Item.CoarsePlotDataSource, Item.CoarseRounds, Item.CoarseRounds.Count > 0 ? Item.CoarseRounds[^1].Window : []);
+
+    private void RefreshRefinePlot() => RefreshPhasePlot(Item.RefinePlotDataSource, Item.RefineRounds, Item.Window);
+
+    private void RefreshPhasePlot(IPlotDataSource plotDataSource, IReadOnlyList<AODUniformityItem.Round> rounds, IReadOnlyList<double> resultWindow)
+    {
+        try
+        {
+            var scatterLines0 = plotDataSource.GetOrAddScatterLines(0, rounds.Count * 2);
+            var scatterLines1 = plotDataSource.GetOrAddScatterLines(1, rounds.Count);
+            var scatterLines2 = plotDataSource.GetOrAddScatterLines(2, rounds.Count);
+            var targetLine = plotDataSource.GetOrAddYLines(0, 1);
+            var resultLine = plotDataSource.GetOrAddScatterLines(3, 1);
+
+            var colorRange = new Range(0d, Math.Max(1, rounds.Count - 1));
+            foreach (var (i, itemItemData) in rounds.Index())
             {
-                scatterLines0[i].Update(
-                    $"{i + 1}: {Item.CIBInformation} Error: [{itemItemData.MinRate:0.###}, {itemItemData.MaxRate:0.###}]",
-                    itemItemData.ImageHorizontalProjects.ToPoints(),
-                    Constants.Turbo.GetColor(i, new Range(0, Item.Items.Count - 1)));
+                if (itemItemData.GroupMeans.Length == 0) continue;
+                var color = Constants.Turbo.GetColor(i, colorRange);
+                var smoothImageHorizontalProjects = ToLogImage([.. itemItemData.SmoothImageHorizontalProjects]);
+                var imageHorizontalProjects = ToLogImage([.. itemItemData.ImageHorizontalProjects]);
+
+                scatterLines0.ElementAtOrDefault(i * 2)?.Update($"{i + 1}: {Item.Level}", imageHorizontalProjects.ToPoints(), color);
+                scatterLines0.ElementAtOrDefault(i * 2 + 1)?.Update($"{i + 1}: {Item.Level} Smooth", smoothImageHorizontalProjects.ToPoints(), color);
 
                 var window = Mappings
                     .OrderBy(t => t.ImageHorizontalProjectIndex)
                     .Select(t => Vector<double>.Build.Dense([.. itemItemData.Window]).SubVectorIndexes([.. t.MappingIndices]).Distinct().Single())
                     .ToArray();
 
-                scatterLines1[i].Update(
-                    $"{i + 1}: {Item.CIBInformation}",
-                    window.ToPoints(),
-                    Constants.Turbo.GetColor(i, new Range(0, Item.Items.Count - 1)));
+                scatterLines1.ElementAtOrDefault(i)?.Update($"{i + 1}: {Item.Level}", window.ToPoints(), color);
+                scatterLines2.ElementAtOrDefault(i)?.Update($"{i + 1}: {Item.Level}", itemItemData.GroupMeans.ToPoints(), color);
             }
 
-            yLines[0].Update(string.Empty, Item.WindowLimitMin, Colors.DarkRed);
-            yLines[0].LineWidth = 5;
-            yLines[0].LinePattern = LinePattern.Solid;
-            yLines[1].Update(string.Empty, Item.WindowLimitMax, Colors.DarkRed);
-            yLines[1].LineWidth = 5;
-            yLines[1].LinePattern = LinePattern.Solid;
+            targetLine.ElementAtOrDefault(0)?.Update("Target", Item.TargetPMTValue, Colors.Red);
 
-            PlotDataSource.GetOrAddYLines(0, 1)[0].Update(
-                TargetPMTValues.TryGetSingle(t => t.Key == Item.CIBInformation, out var targetPMTValueKvp)
-                    ? "Target"
-                    : string.Empty,
-                targetPMTValueKvp.Value,
-                Colors.Red);
+            if (resultWindow.Count <= 0) return;
 
-            var scatterLine = PlotDataSource.GetOrAddScatterLines(2, 1)[0];
-            scatterLine.Update(
-                Item.Window.Count > 0
-                    ? "Target"
-                    : string.Empty,
-                Item.Window.ToPoints(),
-                Colors.Red);
-            scatterLine.LinePattern = LinePattern.Dotted;
-            scatterLine.LineWidth = 5;
+            resultLine.ElementAtOrDefault(0)?.Update("Result Window", resultWindow.ToPoints(), Colors.Red);
+            resultLine.ElementAtOrDefault(0)?.LinePattern = LinePattern.Dotted;
+            resultLine.ElementAtOrDefault(0)?.LineWidth = 5;
         }
         finally
         {
-            PlotDataSource.AutoScaleRefresh();
+            plotDataSource.AutoScaleRefresh();
         }
     }
 
-    private void RefreshPlots()
+    private void RefreshVerifyPlot()
     {
-        var results = (
-            from itemItem in Items
-            group itemItem by itemItem.CIBInformation.ChannelId
-            into g
-            orderby g.Key
-            select (
-                ChannelId: g.Key,
-                ItemItems: g.OrderBy(t => t.CIBInformation.PMTId).ToArray()
-            )).ToArray();
-
-        foreach (var (channelId, itemItems) in results)
+        try
         {
-            var plotDataSource = PlotDataSources.GetOrAdd(channelId, _ => GetScatterPlotControl());
+            if (VerifyItem.LowerLaserLightInformation.Equals(LaserLightInformation.Default) || VerifyItem.UpperLaserLightInformation.Equals(LaserLightInformation.Default)) return;
 
-            try
-            {
-                if (itemItems.Any(t => t.Items.Count <= 0))
-                {
-                    plotDataSource.Clear();
+            var legendPrefix = $"L{VerifyItem.LowerLaserLightInformation.Level:0.###}-{VerifyItem.UpperLaserLightInformation.Level:0.###}";
 
-                    continue;
-                }
+            var scatterLines0 = VerifyPlotDataSource.GetOrAddScatterLines(0, 2);
+            var scatterLines1 = VerifyPlotDataSource.GetOrAddScatterLines(1, 1);
+            var scatterLines2 = VerifyPlotDataSource.GetOrAddScatterLines(2, 1);
 
-                var itemItemsData = itemItems
-                    .Select(t => (t.CIBInformation.PMTId, Item: t.Items[^1]))
-                    .ToArray();
-                var minPMTId = itemItemsData.Min(t => t.PMTId);
-                var maxPMTId = itemItemsData.Max(t => t.PMTId);
+            var imageHorizontalProjects = ToLogImage([.. VerifyItem.ImageHorizontalProjects]);
+            var smoothImageHorizontalProjects = ToLogImage([.. VerifyItem.SmoothImageHorizontalProjects]);
 
-                plotDataSource.Clear();
-                foreach (var (pmtId, itemItemData) in itemItemsData)
-                {
-                    plotDataSource.GetOrAddScatterLine(
-                        $"{pmtId} Error: [{itemItemData.MinRate:0.###}, {itemItemData.MaxRate:0.###}]",
-                        itemItemData.ImageHorizontalProjects.ToPoints(),
-                        pmtId,
-                        new Range(minPMTId, maxPMTId));
-                }
-            }
-            finally
-            {
-                plotDataSource.AutoScaleRefresh();
-            }
+            if (imageHorizontalProjects.Length > 0)
+                scatterLines0.ElementAtOrDefault(0)?.Update(legendPrefix, imageHorizontalProjects.ToPoints(), Colors.Blue);
+
+            if (smoothImageHorizontalProjects.Length > 0)
+                scatterLines0.ElementAtOrDefault(1)?.Update($"{legendPrefix} Smooth", smoothImageHorizontalProjects.ToPoints(), Colors.DarkBlue);
+
+            if (VerifyItem.GroupMeans.Count > 0)
+                scatterLines1.ElementAtOrDefault(0)?.Update($"{legendPrefix} Group Means", VerifyItem.GroupMeans.ToPoints(), Colors.Green);
+
+            if (VerifyItem.Window.Count > 0)
+                scatterLines2.ElementAtOrDefault(0)?.Update($"{legendPrefix} Window", VerifyItem.Window.ToPoints(), Colors.Red);
         }
-    }
-
-    private static IPlotDataSource GetScatterPlotControl()
-    {
-        var plotDataSource = new PlotDataSource();
-
-        plotDataSource.SetTitle("Horizontal Projects(Y: PMT Value(Log) - X: px)");
-        plotDataSource.ToggleInvisibleLegendItem(false);
-
-        return plotDataSource;
+        finally
+        {
+            VerifyPlotDataSource.AutoScaleRefresh();
+        }
     }
 }
