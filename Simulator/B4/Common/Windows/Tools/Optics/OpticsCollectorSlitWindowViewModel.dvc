@@ -1,0 +1,6 @@
+outs:
+- md5: a22ddbb8d45d4205fa83ecd4707731a1.dir
+  size: 1464291002
+  nfiles: 383
+  hash: md5
+  path: OpticsCollectorSlitWindowViewModel

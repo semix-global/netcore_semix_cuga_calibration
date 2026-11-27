@@ -19,7 +19,7 @@ public sealed partial class OpticsCollectorSlitCache : ObservableCacheBase
     public partial ProductivityInformation ProductivityInformation { get; set; } = ProductivityInformation.Default;
 
     [ObservableProperty]
-    public partial int PmtId { get; set; }
+    public partial IReadOnlyList<int> PMTIds { get; set; } = [];
 
     [ObservableProperty]
     public partial int ImageWidthPixel { get; set; }
@@ -63,10 +63,14 @@ public sealed partial class OpticsCollectorSlitCache : ObservableCacheBase
     [ObservableProperty]
     public partial IReadOnlyList<OpticsCollectorSlitChannelResult> ChannelResults { get; set; } = [];
 
+    [ObservableProperty]
+    [Newtonsoft.Json.JsonIgnore]
+    public partial IReadOnlyList<OpticsCollectorSlitPMTResult> PMTResults { get; set; } = [];
+
     public object ToHtmlAnonymous() => new
     {
         ProductivityInformation,
-        PmtId,
+        PMTIds,
         CaptureMode,
         CenterECS,
         RangeEcs,
@@ -82,4 +86,17 @@ public sealed partial class OpticsCollectorSlitCache : ObservableCacheBase
         HazeOpticsConfiguration = new HtmlQuote(HazeOpticsConfiguration.ToHtmlAnonymous()),
         HazeCIBConfiguration = new HtmlQuote(HazeCIBConfiguration.ToHtmlAnonymous())
     };
+
+    partial void OnChannelResultsChanged(IReadOnlyList<OpticsCollectorSlitChannelResult> value) =>
+        PMTResults =
+        [
+            .. value
+                .GroupBy(t => t.PMTId)
+                .OrderBy(t => t.Key)
+                .Select(t => new OpticsCollectorSlitPMTResult
+                {
+                    PMTId = t.Key,
+                    ChannelResults = [.. t]
+                })
+        ];
 }
