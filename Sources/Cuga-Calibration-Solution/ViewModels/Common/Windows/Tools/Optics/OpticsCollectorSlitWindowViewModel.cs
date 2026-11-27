@@ -3,12 +3,18 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Core.Models;
 using Core.Models.Enums.Stage;
+using Core.Models.Helper;
+using Core.Models.Models;
+using Core.Models.Models.CIB.LineCentricity;
+using Core.Models.Models.CIB.XPixelSize;
 using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Common.DarkField;
 using Core.Models.Models.Common.Pattern;
+using CugaCalibration.Core.Services.Interfaces;
 using Local.SQL.Cache.Providers.Services.Interfaces;
 using MathNet.Numerics.LinearAlgebra;
 using MathNet.Numerics.Statistics;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Net.Utilities.Algorithms.Extensions;
@@ -27,6 +33,7 @@ using Net.Utilities.SourceGenerators.Calibration.Attributes;
 using Net.Utilities.WPF.Enums;
 using Net.Utilities.WPF.MVVM.Providers;
 using Net.Utilities.WPF.MVVM.ViewModels.Bases;
+using Newtonsoft.Json;
 using System.IO;
 using Constants = Net.Utilities.Models.Constants;
 using Generate = MathNet.Numerics.Generate;
@@ -39,16 +46,23 @@ public sealed partial class OpticsCollectorSlitWindowViewModel(
     AfViewModel afViewModel,
     CIBViewModel cibViewModel,
     IOptions<ApplicationSetting> options,
+    IApplicationCookieService applicationCookieCacheProvider,
     ApplicationCookie applicationCookie,
     ICacheProvider cacheProvider,
     IDialogWindowProvider dialogWindowProvider,
-    ILogger<OpticsCollectorSlitWindowViewModel> logger) : ViewModelBase
+    ILogger<OpticsCollectorSlitWindowViewModel> logger,
+    IHostEnvironment hostEnvironment) : ViewModelBase
 {
     public string Name => "Collection Focus Align Optics Focus";
 
+    public bool IsDevelopment { get; } = hostEnvironment.IsDevelopment();
+
+    [ObservableProperty]
+    public partial ApplicationCookie.SimulatorDirectoryInformation SimulatorDirectoryInformation { get; set; } = new();
+
     public string ImageDirectory => Path.Combine(options.Value.AppHomeDirectory, "Images", nameof(OpticsCollectorSlitWindowViewModel), DateTime.Now.ToString(Constants.ShortFileDateTimeFormat));
 
-    public ApplicationCookie ApplicationCookie => applicationCookie;
+    public ApplicationCookie ApplicationCookie { get; } = applicationCookie;
 
     public string[] Steps { get; } = ["Step 1 Capture"];
 
@@ -62,6 +76,11 @@ public sealed partial class OpticsCollectorSlitWindowViewModel(
     private void Loaded()
     {
         Cache = cacheProvider.GetOrDefault<OpticsCollectorSlitCache>();
+
+        if (IsDevelopment && ApplicationCookie.SimulatorDirectoryInformations.Length > 0)
+        {
+            SimulatorDirectoryInformation = ApplicationCookie.SimulatorDirectoryInformations[0];
+        }
     }
 
     [RelayCommand(IncludeCancelCommand = true)]
@@ -81,48 +100,113 @@ public sealed partial class OpticsCollectorSlitWindowViewModel(
         Cache.BinWidthPixel = 0;
         Cache.DiscardedPixelCount = 0;
 
-        var cibInformations = ApplicationCookie.CIBInformations.Where(t => t.PMTId == Cache.PmtId).OrderBy(t => t.ChannelId).ToArray();
-        Guard.IsNotEmpty(cibInformations, $"PMTId {Cache.PmtId} has no CIB information.");
+        Guard.IsNotEmpty(Cache.PMTIds, "Select at least one PMT ID.");
+        var cibInformations = ApplicationCookie.CIBInformations
+            .Where(t => Cache.PMTIds.Contains(t.PMTId))
+            .OrderBy(t => t.PMTId)
+            .ThenBy(t => t.ChannelId)
+            .ToArray();
+        Guard.IsNotEmpty(cibInformations);
+        foreach (var pmtId in Cache.PMTIds)
+            Guard.IsTrue(cibInformations.Any(t => t.PMTId == pmtId), $"PMTId {pmtId} has no CIB information.");
+
+        var mainCibInformation = ApplicationCookie.CIBInformations
+            .Where(t => t.PMTId == CalibrationConstantsHelper.MainPmtId)
+            .OrderBy(t => t.ChannelId)
+            .FirstOrDefault();
+        Guard.IsNotNull(mainCibInformation);
+        var simulatorDirectoryPath = Path.Combine(
+            SimulatorDirectoryInformation.DirectoryPath,
+            nameof(Common),
+            nameof(Windows),
+            nameof(Tools),
+            nameof(Optics),
+            nameof(OpticsCollectorSlitWindowViewModel));
+        CIBXPixelSizeDTO[]? previousXPixelSizes = null;
+        CIBLineCentricityDTO[]? previousLineCentricities = null;
+        if (IsDevelopment)
+        {
+            previousXPixelSizes = applicationCookieCacheProvider.GetCalibrations<CIBXPixelSizeDTO>(cancellationToken: cancellationToken);
+            previousLineCentricities = applicationCookieCacheProvider.GetCalibrations<CIBLineCentricityDTO>(cancellationToken: cancellationToken);
+            await SetSimulatorCalibrationsAsync<CIBXPixelSizeDTO>("CIBXPixelSize.json").ConfigureAwait(false);
+            await SetSimulatorCalibrationsAsync<CIBLineCentricityDTO>("CIBLineCentricity.json").ConfigureAwait(false);
+
+            async Task SetSimulatorCalibrationsAsync<T>(string fileName) where T : CalibrationDTOBase, new()
+            {
+                var calibrations = JsonConvert.DeserializeObject<T[]>(await System.IO.File.ReadAllTextAsync(Path.Combine(simulatorDirectoryPath, fileName), cancellationToken: cancellationToken).ConfigureAwait(false));
+                Guard.IsNotNull(calibrations);
+                applicationCookieCacheProvider.SetCalibrations(calibrations, cancellationToken: cancellationToken);
+            }
+        }
 
         var currentPosition = cibViewModel.GetCIBInformationPosition(
             StageCoordinateSystemEnum.Dark,
             Cache.ProductivityInformation,
-            cibInformations[0],
+            mainCibInformation,
             Cache.HazeBrightFieldPosition);
 
-        Cache.ChannelResults = [.. cibInformations.Select(t => new OpticsCollectorSlitChannelResult { ChannelId = t.ChannelId })];
-
-        if (Cache.CaptureMode == OpticsCollectorSlitCaptureModeEnum.VariableHeight)
-            await CaptureVariableHeightAsync(cancellationToken, currentPosition, cibInformations).ConfigureAwait(false);
-        else
-            await CaptureFixedHeightAsync(cancellationToken, currentPosition, cibInformations).ConfigureAwait(false);
-
-        Guard.IsTrue(Cache.ChannelResults.Any(t => t.Samples.Count > 0));
-        UpdateChannelResults();
-
-        foreach (var channelResult in Cache.ChannelResults)
-        {
-            logger.LogHtmlInformation($"Channel Id: {channelResult.ChannelId} OK", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
+        Cache.ChannelResults =
+        [
+            .. cibInformations.Select(t => new OpticsCollectorSlitChannelResult
             {
-                Result = new HtmlQuote(channelResult.ToHtmlAnonymous()),
-                Plots = new HtmlContainer([.. channelResult.PlotDataSource.GetAllHtmlPlot2DLinesCharts()])
-            }), HtmlLogUniqueId.LoggingHtml());
-        }
+                PMTId = t.PMTId,
+                ChannelId = t.ChannelId
+            })
+        ];
 
-        return true;
+        try
+        {
+            if (Cache.CaptureMode == OpticsCollectorSlitCaptureModeEnum.VariableHeight)
+                await CaptureVariableHeightAsync(cancellationToken, currentPosition, cibInformations, simulatorDirectoryPath).ConfigureAwait(false);
+            else
+                await CaptureFixedHeightAsync(cancellationToken, currentPosition, cibInformations, simulatorDirectoryPath).ConfigureAwait(false);
+
+            Guard.IsTrue(Cache.ChannelResults.Any(t => t.Samples.Count > 0));
+            UpdateChannelResults();
+
+            foreach (var channelResult in Cache.ChannelResults)
+            {
+                logger.LogHtmlInformation($"PMT: {channelResult.PMTId} Channel: {channelResult.ChannelId} OK", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
+                {
+                    Result = new HtmlQuote(channelResult.ToHtmlAnonymous()),
+                    Plots = new HtmlContainer(
+                    [
+                        .. channelResult.PlotDataSource.GetAllHtmlPlot2DLinesCharts(),
+                        .. channelResult.RangePlotDataSource.GetAllHtmlPlot2DLinesCharts()
+                    ])
+                }), HtmlLogUniqueId.LoggingHtml());
+            }
+
+            return true;
+        }
+        finally
+        {
+            if (previousXPixelSizes is not null)
+                applicationCookieCacheProvider.SetCalibrations(previousXPixelSizes);
+            if (previousLineCentricities is not null)
+                applicationCookieCacheProvider.SetCalibrations(previousLineCentricities);
+        }
     }, isSilent, cancellationToken).ConfigureAwait(false);
 
-    private async Task CaptureFixedHeightAsync(CancellationToken cancellationToken, Point currentPosition, CIBInformation[] cibInformations)
+    private async Task CaptureFixedHeightAsync(CancellationToken cancellationToken, Point currentPosition, CIBInformation[] cibInformations, string simulatorDirectoryPath)
     {
         stageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(currentPosition, CalChipSiteModelEnum.HazeModel);
 
         var ecss = Generate.LinearRange(Cache.CenterECS - Cache.RangeEcs, Cache.StepEcs, Cache.CenterECS + Cache.RangeEcs);
         Guard.IsNotEmpty(ecss);
+        var channelMap = Cache.ChannelResults.ToDictionary(t => (t.PMTId, t.ChannelId));
 
         logger.LogHtmlInformation("Action", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
 
         foreach (var ecs in ecss)
         {
+            if (IsDevelopment)
+            {
+                cibViewModel.UseSimulatorImages([
+                    .. cibInformations.Select(t => Path.Combine(simulatorDirectoryPath, $"{ecs}-PMT{t.PMTId}-CH{t.ChannelId}.raw"))
+                ]);
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
             logger.LogHtmlInformation($"{ecs}(ECS)", HtmlHeaderLevelEnum.Header4, HtmlLogUniqueId.LoggingHtml());
 
@@ -152,10 +236,10 @@ public sealed partial class OpticsCollectorSlitWindowViewModel(
                 var matrix = Matrix<double>.Build.DenseOfArray(hImage.RAW16BitsPerPixelToMatrix());
                 var filePath = SaveImg(darkFieldImageDto);
                 var sample = CreateSample(darkFieldImageDto, ecs, matrix, filePath);
-                var channel = Cache.ChannelResults.Single(t => t.ChannelId == darkFieldImageDto.CIBInformation.ChannelId);
+                var channel = channelMap[(darkFieldImageDto.CIBInformation.PMTId, darkFieldImageDto.CIBInformation.ChannelId)];
                 channel.Samples = [.. channel.Samples, sample];
 
-                logger.LogHtmlInformation($"Channel Id: {sample.ChannelId}", HtmlHeaderLevelEnum.Header5, new HtmlBullet(new
+                logger.LogHtmlInformation($"PMT: {darkFieldImageDto.CIBInformation.PMTId} Channel: {sample.ChannelId}", HtmlHeaderLevelEnum.Header5, new HtmlBullet(new
                 {
                     Image = new HtmlImage(sample.ImageFilePath),
                     Result = new HtmlQuote(sample.ToHtmlAnonymous())
@@ -164,9 +248,17 @@ public sealed partial class OpticsCollectorSlitWindowViewModel(
         }
     }
 
-    private async Task CaptureVariableHeightAsync(CancellationToken cancellationToken, Point startPosition, CIBInformation[] cibInformations)
+    private async Task CaptureVariableHeightAsync(CancellationToken cancellationToken, Point startPosition, CIBInformation[] cibInformations, string simulatorDirectoryPath)
     {
         logger.LogHtmlInformation("Action", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
+
+        if (IsDevelopment)
+        {
+            cibViewModel.UseSimulatorImages([
+                .. cibInformations.Select(t => Path.Combine(simulatorDirectoryPath, $"PMT{t.PMTId}-CH{t.ChannelId}.raw"))
+            ]);
+            afViewModel.UseSimulatorTraceBuffer(Path.Combine(simulatorDirectoryPath, "Tracebuffer.xlsx"));
+        }
 
         var stopPosition = startPosition + new Vector(Cache.ScanLength, 0d);
         var (images, traceBuffers, startIndex, endIndex) = await cibViewModel.GetXzSyncColumnEcsAsync(
@@ -185,10 +277,13 @@ public sealed partial class OpticsCollectorSlitWindowViewModel(
             cancellationToken,
             isForward: Cache.IsForward).ConfigureAwait(false);
 
+        var traceBufferX = traceBuffers.Select(t => t.X).ToArray();
+        var traceBufferEcs = traceBuffers.Select(t => t.Ecs).ToArray();
+        var channelMap = Cache.ChannelResults.ToDictionary(t => (t.PMTId, t.ChannelId));
         foreach (var channel in Cache.ChannelResults)
         {
-            channel.TraceBufferX = [.. traceBuffers.Select(t => t.X)];
-            channel.TraceBufferECS = [.. traceBuffers.Select(t => t.Ecs)];
+            channel.TraceBufferX = traceBufferX;
+            channel.TraceBufferECS = traceBufferEcs;
             channel.StartIndex = startIndex;
             channel.EndIndex = endIndex;
         }
@@ -204,10 +299,10 @@ public sealed partial class OpticsCollectorSlitWindowViewModel(
 
             if (samples.Count == 0) continue;
 
-            var channel = Cache.ChannelResults.Single(t => t.ChannelId == darkFieldImageDto.CIBInformation.ChannelId);
+            var channel = channelMap[(darkFieldImageDto.CIBInformation.PMTId, darkFieldImageDto.CIBInformation.ChannelId)];
             channel.Samples = [.. channel.Samples, .. samples];
 
-            logger.LogHtmlInformation($"Channel Id: {darkFieldImageDto.CIBInformation.ChannelId}", HtmlHeaderLevelEnum.Header5, new HtmlBullet(new
+            logger.LogHtmlInformation($"PMT: {darkFieldImageDto.CIBInformation.PMTId} Channel: {darkFieldImageDto.CIBInformation.ChannelId}", HtmlHeaderLevelEnum.Header5, new HtmlBullet(new
             {
                 Image = new HtmlImage(filePath),
                 samples[0].Ny,
@@ -255,7 +350,7 @@ public sealed partial class OpticsCollectorSlitWindowViewModel(
         var middleRows = baseSize;
         var bottomRows = baseSize + remainder;
 
-        return new()
+        return new OpticsCollectorSlitSample
         {
             ECS = ecs,
             ChannelId = darkFieldImageDto.CIBInformation.ChannelId,
@@ -286,7 +381,11 @@ public sealed partial class OpticsCollectorSlitWindowViewModel(
         foreach (var channel in Cache.ChannelResults)
         {
             var ordered = channel.Samples.OrderBy(t => t.ECS).ToArray();
-            if (ordered.Length == 0) continue;
+            if (ordered.Length == 0)
+            {
+                logger.LogHtmlWarning($"PMT: {channel.PMTId} Channel: {channel.ChannelId} No Samples", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
+                continue;
+            }
 
             var collectionPeak = ordered.Index().MaxBy(t => t.Item.MiddleAverageGray);
             var illuminationPeak = ordered.MaxBy(t => t.StandardDeviation);
@@ -326,6 +425,12 @@ public sealed partial class OpticsCollectorSlitWindowViewModel(
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to save cache");
+        }
+
+        if (IsDevelopment)
+        {
+            cibViewModel.UseSimulatorImages(null);
+            afViewModel.UseSimulatorTraceBuffer(null);
         }
 
         CloseView(null);

@@ -1,7 +1,10 @@
+using CommunityToolkit.Diagnostics;
 using Core.Models.Enums.Stage;
 using Core.Models.Exceptions;
 using Core.Models.Models.Common.Pattern;
+using Core.Services.Implements.Mock;
 using Core.Services.Interfaces;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Net.Utilities.Attributes;
 using Net.Utilities.Enums;
@@ -14,6 +17,7 @@ namespace CugaCalibration.ViewModels.Common;
 public sealed class AfViewModel(
     ICalibrationAfService calibrationAfService,
     ICalibrationEFEMService calibrationEFEMService,
+    IHostEnvironment hostEnvironment,
     ILogger<AfViewModel> logger) : ViewModelBase
 {
     #region 服务
@@ -335,6 +339,15 @@ public sealed class AfViewModel(
         var ret = calibrationAfService.GetSensorNscRelativeZero();
 
         return ret.IsSuccess ? ret.Anything : throw new CugaException(ret.ErrorMsg);
+    }
+
+    public void UseSimulatorTraceBuffer(string? simulatorTraceBufferFilePath)
+    {
+        Guard.IsTrue(hostEnvironment.IsDevelopment(), "Simulator traceBuffer can only be used in development environment.");
+
+        var mock = Guard.IsAssignableToTypeAndReturn<CalibrationAfServiceMockImpl>(calibrationAfService);
+
+        mock.SimulatorTraceBufferFilePath = simulatorTraceBufferFilePath;
     }
 
     #endregion 服务
