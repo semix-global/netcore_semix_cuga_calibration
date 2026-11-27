@@ -2,6 +2,7 @@ using CommunityToolkit.Diagnostics;
 using Core.Models.Extensions;
 using Core.Models.Helper;
 using Core.Models.Models.Common.Pattern;
+using Core.Models.Models.Setting;
 using Core.Services.Interfaces;
 using Cuga.Data.DataStruct.Basic;
 using Cuga.Engine.Interface;
@@ -16,7 +17,7 @@ using Semix.WcfTransfer.DTO;
 namespace Core.Services.Implements.WCF;
 
 [IOCAppService(ServiceType = typeof(ICalibrationFourierService), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton, IOCEnvironmentEnum = IOCEnvironmentEnum.Production | IOCEnvironmentEnum.Staging)]
-public sealed class CalibrationFourierServiceImpl : BaseService<ICgCalibrationService>, ICalibrationFourierService
+public sealed class CalibrationFourierServiceImpl(CalibrationSetting calibrationSetting) : BaseService<ICgCalibrationService>, ICalibrationFourierService
 {
     public SxExecuteRet<bool> Connect()
     {
@@ -118,7 +119,7 @@ public sealed class CalibrationFourierServiceImpl : BaseService<ICgCalibrationSe
             dfPosition.ToSxPointD(),
             Convert.ToInt32(scanLength),
             isCalitration: true,
-            ledType: 1 /* High-0 Mid-1 Low-2 */)
+            ledType: calibrationSetting.SettingCommonParam.AFCurrentLevelEnum.ToAFLedType())
         );
 
 #pragma warning disable IDE0079
