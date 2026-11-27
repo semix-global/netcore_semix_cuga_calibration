@@ -5,7 +5,9 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:viewModels="clr-namespace:CugaCalibration.ViewModels.AOD"
              xmlns:hc="https://handyorg.github.io/handycontrol"
-             xmlns:uniformity="clr-namespace:Core.Models.Models.AOD.Uniformity;assembly=Core.Models"
+             xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+             xmlns:behaviors="clr-namespace:Net.Utilities.WPF.Behaviors.ItemsControlBehaviors;assembly=Net.Utilities.WPF.Behaviors"
+             xmlns:cmd="clr-namespace:Net.Utilities.WPF.Commands.Calibration;assembly=Net.Utilities.WPF.Commands.Calibration"
              xmlns:v2="clr-namespace:Net.Utilities.ScottPlot.WPF.V2;assembly=Net.Utilities.ScottPlot.WPF.V2"
              d:DataContext="{d:DesignInstance Type=viewModels:AODUniformityViewModel}"
              d:DesignWidth="1920"
@@ -30,14 +32,8 @@
                 <hc:Shield Subject="Productivity: "
                            Status="{Binding Cache.ProductivityInformation}"
                            Color="{StaticResource SuccessBrush}" />
-                <hc:Shield Subject="Laser Light: "
-                           Status="{Binding Cache.LaserLightInformation}"
-                           Color="{StaticResource SuccessBrush}" />
-                <hc:Shield Subject="Microscope: "
-                           Status="{Binding Cache.Item.MicroscopeLensInformation}"
-                           Color="{StaticResource SuccessBrush}" />
-                <hc:Shield Subject="Haze BF Machine Position(um): "
-                           Status="{Binding Cache.Item.HazeFindBFMachinePosition, Converter={StaticResource PointToStringConverter}}"
+                <hc:Shield Subject="CIB: "
+                           Status="{Binding Cache.CIBInformation}"
                            Color="{StaticResource SuccessBrush}" />
             </hc:UniformSpacingPanel>
             <Border Grid.Row="2" Style="{StaticResource BorderRegion}">
@@ -50,24 +46,47 @@
                                        FontWeight="Bold"
                                        Style="{StaticResource TextBlockDefaultInfo}" />
                         </StackPanel>
-                        <hc:NumericUpDown hc:TitleElement.Title="Width(px): "
+                        <hc:NumericUpDown hc:TitleElement.Title="Scan Start: "
                                           hc:TitleElement.TitlePlacement="Left"
                                           hc:TitleElement.TitleWidth="200"
-                                          Minimum="1"
+                                          Increment="0.01"
+                                          Minimum="0"
+                                          Maximum="1"
                                           Style="{StaticResource NumericUpDownExtend}"
-                                          Value="{Binding Cache.Item.ImageWidth}" />
-                        <hc:NumericUpDown hc:TitleElement.Title="Prescan Segment Count: "
+                                          Value="{Binding Cache.SaturationScanStart}" />
+                        <hc:NumericUpDown hc:TitleElement.Title="Scan Step: "
                                           hc:TitleElement.TitlePlacement="Left"
                                           hc:TitleElement.TitleWidth="200"
-                                          Minimum="4"
+                                          Increment="0.01"
+                                          Minimum="0.001"
+                                          Maximum="1"
                                           Style="{StaticResource NumericUpDownExtend}"
-                                          Value="{Binding Cache.Item.PrescanAODWaveformProfileSegmentCount}" />
-                        <hc:NumericUpDown hc:TitleElement.Title="Image Segment Count: "
+                                          Value="{Binding Cache.SaturationScanStep}" />
+                        <hc:NumericUpDown hc:TitleElement.Title="Scan Upper: "
                                           hc:TitleElement.TitlePlacement="Left"
                                           hc:TitleElement.TitleWidth="200"
-                                          Minimum="4"
+                                          Increment="0.01"
+                                          Minimum="0"
+                                          Maximum="1"
                                           Style="{StaticResource NumericUpDownExtend}"
-                                          Value="{Binding Cache.Item.ImageHorizontalProjectsSegmentCount}" />
+                                          Value="{Binding Cache.SaturationScanUpper}" />
+                        <StackPanel>
+                            <TextBlock Text="Precompensation Template"
+                                       HorizontalAlignment="Center"
+                                       FontSize="13"
+                                       FontWeight="Bold"
+                                       Style="{StaticResource TextBlockDefaultInfo}" />
+                        </StackPanel>
+                        <hc:UniformSpacingPanel HorizontalAlignment="Left"
+                                                VerticalAlignment="Top"
+                                                Spacing="10">
+                            <Button Content="Import"
+                                    Command="{Binding ImportPrecompensationTemplateCommand}"
+                                    Style="{StaticResource ButtonPrimary}" />
+                            <Button Content="Export"
+                                    Command="{Binding ExportPrecompensationTemplateCommand}"
+                                    Style="{StaticResource ButtonDefault}" />
+                        </hc:UniformSpacingPanel>
                         <StackPanel>
                             <TextBlock Text="Result"
                                        HorizontalAlignment="Center"
@@ -75,13 +94,41 @@
                                        FontWeight="Bold"
                                        Style="{StaticResource TextBlockDefaultSuccess}" />
                         </StackPanel>
-                        <TextBox Text="{Binding CalibratingItem.IsReverse, Mode=OneWay}"
-                                 hc:TitleElement.Title="Is Reverse: "
-                                 hc:TitleElement.TitleWidth="200"
+                        <TextBox Text="{Binding CalibratingItem.SaturationCoefficient, Mode=OneWay, StringFormat='0.###'}"
+                                 hc:TitleElement.Title="Saturation Coefficient: "
+                                 hc:TitleElement.TitleWidth="190"
                                  hc:TitleElement.TitlePlacement="Left"
                                  IsReadOnly="True"
                                  Background="{StaticResource SecondaryRegionBrush}"
                                  Style="{StaticResource TextBoxExtend}" />
+                        <ListView Height="220"
+                                  ItemsSource="{Binding CalibratingItem.RemappedLaserLightInformations}"
+                                  Style="{StaticResource ListView.Small}"
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                            <ListView.ItemContainerStyle>
+                                <Style BasedOn="{StaticResource ListViewItemBaseStyle.Small}" TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.View>
+                                <GridView>
+                                    <GridView.ColumnHeaderContainerStyle>
+                                        <Style BasedOn="{StaticResource {x:Type GridViewColumnHeader}}" TargetType="{x:Type GridViewColumnHeader}">
+                                            <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                                        </Style>
+                                    </GridView.ColumnHeaderContainerStyle>
+                                    <GridViewColumn Width="120"
+                                                    Header="Level"
+                                                    DisplayMemberBinding="{Binding Level, Mode=OneWay, StringFormat='0.###'}" />
+                                    <GridViewColumn Width="160"
+                                                    Header="Coefficient"
+                                                    DisplayMemberBinding="{Binding Coefficient, Mode=OneWay, StringFormat='0.###'}" />
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
                         <hc:UniformSpacingPanel HorizontalAlignment="Left"
                                                 VerticalAlignment="Top"
                                                 Spacing="10">
@@ -100,46 +147,88 @@
         </Grid>
         <GridSplitter Grid.Column="1" Width="5" />
         <GroupBox Grid.Column="2" Header="History">
-            <TabControl>
-                <TabItem Header="IsReverse Plots">
-                    <Border Margin="5" Style="{StaticResource BorderRegion}">
-                        <v2:PlotControl DataSource="{Binding CalibratingItem.IsReversePlotDataSource}" />
-                    </Border>
-                </TabItem>
-                <TabItem Header="Mapping Plots">
-                    <Border Margin="5" Style="{StaticResource BorderRegion}">
-                        <v2:PlotControl DataSource="{Binding CalibratingItem.MappingPlotDataSource}" />
-                    </Border>
-                </TabItem>
-                <TabItem Header="Mapping Details">
-                    <ListView Style="{StaticResource ListView.Small}" ItemsSource="{Binding CalibratingItem.Mappings}">
-                        <ListView.ItemContainerStyle>
-                            <Style BasedOn="{StaticResource ListViewItemBaseStyle.Small}" TargetType="ListViewItem">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsNotLinearSpline}" Value="True">
-                                        <Setter Property="FontWeight" Value="Bold" />
-                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ListView.ItemContainerStyle>
-                        <ListView.View>
-                            <GridView>
-                                <GridViewColumn Header="ImageHorizontalProjectIndex" DisplayMemberBinding="{Binding ImageHorizontalProjectIndex}" />
-                                <GridViewColumn Header="LinearSplinePrescanAODWaveformProfileIndex" DisplayMemberBinding="{Binding LinearSplineMappingIndex, StringFormat='0.###'}" />
-                                <GridViewColumn Header="PrescanAODWaveformProfileIndex" DisplayMemberBinding="{Binding MappingIndex}" />
-                                <GridViewColumn Header="PrescanAODWaveformProfileIndices">
-                                    <GridViewColumn.CellTemplate>
-                                        <DataTemplate DataType="{x:Type uniformity:AODUniformityDTO+Mapping}">
-                                            <TextBlock Text="{Binding MappingIndices, Converter={StaticResource IntsToStringConverter}}" TextWrapping="Wrap" />
-                                        </DataTemplate>
-                                    </GridViewColumn.CellTemplate>
-                                </GridViewColumn>
-                            </GridView>
-                        </ListView.View>
-                    </ListView>
-                </TabItem>
-            </TabControl>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="0.3*" />
+                    <RowDefinition Height="5" />
+                    <RowDefinition Height="0.7*" />
+                </Grid.RowDefinitions>
+                <DataGrid hc:DataGridAttach.ShowRowNumber="True"
+                          RowHeaderWidth="60"
+                          HeadersVisibility="All"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          Style="{StaticResource DataGrid.Small}"
+                          ItemsSource="{Binding CalibratingItem.SaturationScanItems}"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                    <i:Interaction.Behaviors>
+                        <behaviors:DataGridScrollToCurrentBehavior />
+                    </i:Interaction.Behaviors>
+                    <DataGrid.ColumnHeaderStyle>
+                        <Style BasedOn="{StaticResource DataGridColumnHeaderStyle.Small}" TargetType="DataGridColumnHeader">
+                            <Setter Property="HorizontalContentAlignment" Value="Center" />
+                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                        </Style>
+                    </DataGrid.ColumnHeaderStyle>
+                    <DataGrid.CellStyle>
+                        <Style BasedOn="{StaticResource DataGridCellStyle.Small}" TargetType="DataGridCell">
+                            <Setter Property="HorizontalContentAlignment" Value="Center" />
+                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Style.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="Foreground" Value="White" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.CellStyle>
+                    <DataGrid.RowStyle>
+                        <Style BasedOn="{StaticResource DataGridRowStyle.Small}" TargetType="DataGridRow">
+                            <Setter Property="HorizontalContentAlignment" Value="Center" />
+                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                            <Style.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Width="160"
+                                            Header="Coefficient"
+                                            Binding="{Binding Coefficient, Mode=OneWay, StringFormat='0.###'}" />
+                        <DataGridTemplateColumn Width="800" Header="Image File Path">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock TextWrapping="Wrap"
+                                               HorizontalAlignment="Left"
+                                               VerticalAlignment="Center"
+                                               ToolTip="{Binding RawImageFilePath}">
+                                        <Hyperlink Command="{x:Static cmd:Commands.OpenFilePathCommand}" CommandParameter="{Binding RawImageFilePath}">
+                                            <Hyperlink.Style>
+                                                <Style BasedOn="{StaticResource {x:Type Hyperlink}}" TargetType="Hyperlink">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
+                                                            <Setter Property="Foreground" Value="White" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Hyperlink.Style>
+                                            <Run Text="{Binding RawImageFilePath, Mode=OneWay}" />
+                                        </Hyperlink>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <GridSplitter Grid.Row="1" Height="5" />
+                <Border Grid.Row="2" Style="{StaticResource BorderRegion}">
+                    <v2:PlotControl DataSource="{Binding CalibratingItem.SaturationPlotDataSource}" />
+                </Border>
+            </Grid>
         </GroupBox>
     </Grid>
 </UserControl>

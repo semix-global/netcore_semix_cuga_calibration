@@ -8,7 +8,7 @@
              xmlns:viewModels="clr-namespace:CugaCalibration.ViewModels.AOD"
              xmlns:behaviors="clr-namespace:Net.Utilities.WPF.Behaviors.ItemsControlBehaviors;assembly=Net.Utilities.WPF.Behaviors"
              xmlns:uniformity="clr-namespace:Core.Models.Models.AOD.Uniformity;assembly=Core.Models"
-             xmlns:controls="clr-namespace:Net.Utilities.ScottPlot.WPF.V2.Controls;assembly=Net.Utilities.ScottPlot.WPF.V2"
+             xmlns:v2="clr-namespace:Net.Utilities.ScottPlot.WPF.V2;assembly=Net.Utilities.ScottPlot.WPF.V2"
              d:DataContext="{d:DesignInstance Type=viewModels:AODUniformityViewModel}"
              d:DesignWidth="1920"
              d:DesignHeight="1080"
@@ -40,27 +40,12 @@
                                        FontWeight="Bold"
                                        Style="{StaticResource TextBlockDefaultInfo}" />
                         </StackPanel>
-                        <hc:NumericUpDown hc:TitleElement.Title="Review Rate Threshold: "
+                        <hc:NumericUpDown hc:TitleElement.Title="Verify Flatness Threshold: "
                                           hc:TitleElement.TitleWidth="200"
                                           hc:TitleElement.TitlePlacement="Left"
                                           Minimum="0"
-                                          Maximum="1"
                                           Style="{StaticResource NumericUpDownExtend}"
-                                          Value="{Binding Cache.CalibrateThreshold}" />
-                        <TextBox Text="{Binding Cache.CalibrateThresholdMin, Mode=OneWay, StringFormat='0.###'}"
-                                 hc:TitleElement.Title="Review Rate Threshold Min: "
-                                 hc:TitleElement.TitleWidth="200"
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
-                        <TextBox Text="{Binding Cache.CalibrateThresholdMax, Mode=OneWay, StringFormat='0.###'}"
-                                 hc:TitleElement.Title="Review Rate Threshold Max: "
-                                 hc:TitleElement.TitleWidth="200"
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 IsReadOnly="True"
-                                 Background="{StaticResource SecondaryRegionBrush}"
-                                 Style="{StaticResource TextBoxExtend}" />
+                                          Value="{Binding Cache.VerifyFlatnessThreshold}" />
                         <hc:UniformSpacingPanel HorizontalAlignment="Left"
                                                 VerticalAlignment="Top"
                                                 Spacing="10">
@@ -83,7 +68,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="2*" />
+                    <RowDefinition Height="4*" />
                 </Grid.RowDefinitions>
                 <ListView ItemsSource="{Binding Reviews}"
                           Style="{StaticResource ListView.Small}"
@@ -98,9 +83,6 @@
                             <Setter Property="HorizontalContentAlignment" Value="Center" />
                             <Setter Property="VerticalContentAlignment" Value="Center" />
                             <Style.Triggers>
-                                <Trigger Property="IsSelected" Value="True">
-                                    <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
-                                </Trigger>
                                 <DataTrigger Binding="{Binding IsCalibrated}" Value="False">
                                     <Setter Property="FontSize" Value="{StaticResource SubHeadFontSize}" />
                                     <Setter Property="FontWeight" Value="Bold" />
@@ -112,6 +94,10 @@
                                 <DataTrigger Binding="{Binding IsVerified}" Value="False">
                                     <Setter Property="Foreground" Value="{StaticResource DarkDangerBrush}" />
                                 </DataTrigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
+                                    <Setter Property="Foreground" Value="White" />
+                                </Trigger>
                             </Style.Triggers>
                         </Style>
                     </ListView.ItemContainerStyle>
@@ -124,9 +110,10 @@
                                 </Style>
                             </GridView.ColumnHeaderContainerStyle>
                             <GridViewColumn Header="Productivity" DisplayMemberBinding="{Binding ProductivityInformation}" />
-                            <GridViewColumn Header="Laser Light" DisplayMemberBinding="{Binding LaserLightInformation}" />
-                            <GridViewColumn Header="Min Rate" DisplayMemberBinding="{Binding Item.VerifyMinRate, StringFormat='0.###'}" />
-                            <GridViewColumn Header="MaxRate" DisplayMemberBinding="{Binding Item.VerifyMaxRate, StringFormat='0.###'}" />
+                            <GridViewColumn Header="Saturation" DisplayMemberBinding="{Binding SaturationCoefficient, StringFormat='0.###'}" />
+                            <GridViewColumn Header="Target" DisplayMemberBinding="{Binding Item.TargetPMTValue, StringFormat='0.###'}" />
+                            <GridViewColumn Header="Flatness" DisplayMemberBinding="{Binding Item.Flatness, StringFormat='0.###'}" />
+                            <GridViewColumn Header="Coarse" DisplayMemberBinding="{Binding Item.IsCoarseConverged}" />
                         </GridView>
                     </ListView.View>
                 </ListView>
@@ -138,54 +125,72 @@
                         </i:Interaction.Behaviors>
                         <TabControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type uniformity:AODUniformityDTO}">
-                                <TextBlock>
-                                    <TextBlock.Text>
-                                        <MultiBinding StringFormat="{}{0}, {1}">
-                                            <Binding Path="ProductivityInformation" />
-                                            <Binding Path="LaserLightInformation" />
-                                        </MultiBinding>
-                                    </TextBlock.Text>
-                                </TextBlock>
+                                <TextBlock Text="{Binding ProductivityInformation}" />
                             </DataTemplate>
                         </TabControl.ItemTemplate>
                         <TabControl.ContentTemplate>
                             <DataTemplate DataType="{x:Type uniformity:AODUniformityDTO}">
                                 <Border Margin="5" Style="{StaticResource BorderRegion}">
                                     <TabControl>
-                                        <TabItem Header="Plots">
-                                            <Grid Margin="5">
+                                        <TabItem Header="Verify">
+                                            <Grid Margin="10">
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <controls:ScatterMultiPlotControl Grid.Column="0"
-                                                                                  Title="Window"
-                                                                                  ScatterLine0Points="{Binding Item.Window, Converter={StaticResource DoublesToPointsConverter}}" />
-                                                <controls:ScatterMultiPlotControl Grid.Column="1" ScatterLine0Points="{Binding Item.VerifyImageHorizontalProjects, Converter={StaticResource DoublesToPointsConverter}}">
-                                                    <controls:ScatterMultiPlotControl.Title>
-                                                        <MultiBinding StringFormat="{}{0} Optics Polarization {1}: [{2:0.###}, {3:0.###}]">
-                                                            <Binding Path="Item.CIBInformation" />
-                                                            <Binding Path="Item.OpticsPolarizationModeEnum" />
-                                                            <Binding Path="Item.VerifyMinRate" />
-                                                            <Binding Path="Item.VerifyMaxRate" />
-                                                        </MultiBinding>
-                                                    </controls:ScatterMultiPlotControl.Title>
-                                                </controls:ScatterMultiPlotControl>
+                                                <DataGrid hc:DataGridAttach.ShowRowNumber="True"
+                                                          Style="{StaticResource DataGrid.Small}"
+                                                          HeadersVisibility="All"
+                                                          RowHeaderWidth="60"
+                                                          AutoGenerateColumns="False"
+                                                          IsReadOnly="True"
+                                                          SelectedItem="{Binding VerifyItem}"
+                                                          ItemsSource="{Binding VerifyItems}">
+                                                    <DataGrid.Columns>
+                                                        <DataGridTextColumn Header="Level Pair" Binding="{Binding LevelPair}" />
+                                                        <DataGridTextColumn Header="Middle Coefficient" Binding="{Binding MiddleCoefficient, StringFormat='0.###'}" />
+                                                        <DataGridTextColumn Header="Flatness" Binding="{Binding Flatness, StringFormat='0.###'}" />
+                                                        <DataGridTextColumn Header="IsPassed" Binding="{Binding IsPassed}" />
+                                                    </DataGrid.Columns>
+                                                    <DataGrid.CellStyle>
+                                                        <Style BasedOn="{StaticResource DataGridCellStyle.Small}" TargetType="DataGridCell">
+                                                            <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                                                            <Setter Property="Background" Value="Transparent" />
+                                                            <Style.Triggers>
+                                                                <Trigger Property="IsSelected" Value="True">
+                                                                    <Setter Property="Background" Value="Transparent" />
+                                                                    <Setter Property="Foreground" Value="White" />
+                                                                </Trigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </DataGrid.CellStyle>
+                                                    <DataGrid.RowStyle>
+                                                        <Style BasedOn="{StaticResource DataGridRowStyle.Small}" TargetType="DataGridRow">
+                                                            <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsPassed}" Value="False">
+                                                                    <Setter Property="FontSize" Value="{StaticResource SubHeadFontSize}" />
+                                                                    <Setter Property="FontWeight" Value="Bold" />
+                                                                    <Setter Property="Foreground" Value="{StaticResource DarkDangerBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsPassed}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource DarkSuccessBrush}" />
+                                                                </DataTrigger>
+                                                                <Trigger Property="IsSelected" Value="True">
+                                                                    <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
+                                                                </Trigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </DataGrid.RowStyle>
+                                                </DataGrid>
+                                                <GridSplitter Grid.Column="1" Width="5" />
+                                                <Border Grid.Column="2" Style="{StaticResource BorderRegion}">
+                                                    <v2:PlotControl DataSource="{Binding VerifyPlotDataSource}" />
+                                                </Border>
                                             </Grid>
-                                        </TabItem>
-                                        <TabItem Header="Status">
-                                            <DataGrid Margin="5"
-                                                      hc:DataGridAttach.ShowRowNumber="True"
-                                                      Style="{StaticResource DataGrid.Small}"
-                                                      HeadersVisibility="All"
-                                                      RowHeaderWidth="60"
-                                                      AutoGenerateColumns="False"
-                                                      IsReadOnly="True"
-                                                      ItemsSource="{Binding Item.VerifyMappingStatuses}">
-                                                <DataGrid.Columns>
-                                                    <DataGridTextColumn Header="Value" Binding="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
-                                                </DataGrid.Columns>
-                                            </DataGrid>
                                         </TabItem>
                                     </TabControl>
                                 </Border>

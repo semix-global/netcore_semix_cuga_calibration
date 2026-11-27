@@ -27,6 +27,8 @@
             <converts:MultiOpticsIlluminationModeAndProductivityInformationStatusesToProductivityInformationsCalibrationStatusesConvert x:Key="MultiOpticsIlluminationModeAndProductivityInformationStatusesToProductivityInformationsCalibrationStatusesConvert" />
             <converts:MultiProductivityInformationAndLaserLightInformationStatusConvert x:Key="MultiProductivityInformationAndLaserLightInformationStatusConvert" />
             <converts:MultiProductivityInformationToOpticsApodizationsCalibrationStatusesConvert x:Key="MultiProductivityInformationToOpticsApodizationsCalibrationStatusesConvert" />
+            <converts:MultiLaserLightInformationStatusConvert x:Key="MultiLaserLightInformationStatusConvert" />
+            <converts:MultiLaserLightInformationStatusIsEnableConvert x:Key="MultiLaserLightInformationStatusIsEnableConvert" />
             <darkField:DarkFieldRawScanImageDTOToBitmapImageDrawableConverter x:Key="DarkFieldRawScanImageDTOToBitmapImageDrawableConverter" />
             <darkField:DarkFieldImageDTOToBitmapImageDrawableConverter x:Key="DarkFieldImageDTOToBitmapImageDrawableConverter" />
             <valueConverters:ValueConverterGroup x:Key="IntIs0ToVisibilityConverter">
