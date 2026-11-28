@@ -389,7 +389,9 @@ public sealed partial class OpticsINCViewModel : CalibrationViewModelBase<Optics
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task AlgorithmAsync(CancellationToken cancellationToken)
     {
-        if (SelectedReviewItems.Count == 0) return;
+        var selectedReviewItems = SelectedReviewItems.ToList();
+
+        if (selectedReviewItems.Count == 0) return;
 
         await InvokeVerifyAsync(async () =>
         {
@@ -398,7 +400,7 @@ public sealed partial class OpticsINCViewModel : CalibrationViewModelBase<Optics
                 Cache.SmoothWindowSize
             }), HtmlLogUniqueId.LoggingHtml());
 
-            await Task.WhenAll(SelectedReviewItems.Select(inc => Task.Run(() =>
+            await Task.WhenAll(selectedReviewItems.Select(inc => Task.Run(() =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -413,7 +415,7 @@ public sealed partial class OpticsINCViewModel : CalibrationViewModelBase<Optics
                 }), HtmlLogUniqueId.LoggingHtml());
             }, cancellationToken)));
 
-            var result = SelectedReviewItems.All(t => t.IsCalibrated);
+            var result = selectedReviewItems.All(t => t.IsCalibrated);
 
             DialogWindowProvider.ShowDialog($"Algorithm {(result ? "OK" : "Failed")}",
                 DialogButtonsEnum.OK,
@@ -426,7 +428,9 @@ public sealed partial class OpticsINCViewModel : CalibrationViewModelBase<Optics
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task VerifyAsync(CancellationToken cancellationToken)
     {
-        if (SelectedReviewItems.Count == 0)
+        var selectedReviewItems = SelectedReviewItems.ToList();
+
+        if (selectedReviewItems.Count == 0)
         {
             DialogWindowProvider.ShowDialog("Please select a review item!", DialogButtonsEnum.OK, DialogIconEnum.Warning);
             return;
@@ -436,7 +440,7 @@ public sealed partial class OpticsINCViewModel : CalibrationViewModelBase<Optics
         {
             var errorMessageStringBuilder = new StringBuilder();
 
-            foreach (var selectedReviewItem in SelectedReviewItems.OrderBy(t => t.ProductivityInformation))
+            foreach (var selectedReviewItem in selectedReviewItems.OrderBy(t => t.ProductivityInformation))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -474,9 +478,9 @@ public sealed partial class OpticsINCViewModel : CalibrationViewModelBase<Optics
                 }
             }
 
-            Guard.IsTrue(Save(SelectedReviewItems, cancellationToken));
+            Guard.IsTrue(Save(selectedReviewItems, cancellationToken));
 
-            var result = SelectedReviewItems.All(t => t.IsOk);
+            var result = selectedReviewItems.All(t => t.IsOk);
 
             DialogWindowProvider.ShowDialog($"""
                                              Verify : {(result ? "OK" : "Failed")}

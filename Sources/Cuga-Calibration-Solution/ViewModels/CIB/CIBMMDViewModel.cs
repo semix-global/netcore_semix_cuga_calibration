@@ -117,6 +117,9 @@ public sealed partial class CIBMMDViewModel : CalibrationViewModelBase<CIBMMDCac
         LaserOpticalPowerMeters = ApplicationCookieService.GetCalibrations<LaserOpticalPowerMeterDTO>(cancellationToken);
 
         Cache = ApplicationCookieService.GetCache<CIBMMDCache>(cancellationToken);
+
+        if (Cache.CIBInformations.All(ApplicationCookie.CIBInformations.Contains) == false) Cache.CIBInformations = [];
+
         Calibrations = ApplicationCookieService.GetCalibrations<CIBMMDDTO>(cancellationToken);
 
         UpdateEntryStatus(Unsafe.As<CalibrationDTOBase[]>(Calibrations), cancellationToken);
@@ -726,7 +729,9 @@ public sealed partial class CIBMMDViewModel : CalibrationViewModelBase<CIBMMDCac
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task SaveAgingTemplateAsync(CancellationToken cancellationToken)
     {
-        if (SelectedReviewItems.Count == 0) return;
+        var selectedReviewItems = SelectedReviewItems.ToList();
+
+        if (selectedReviewItems.Count == 0) return;
 
         await InvokeVerifyAsync(() =>
         {
@@ -741,7 +746,7 @@ public sealed partial class CIBMMDViewModel : CalibrationViewModelBase<CIBMMDCac
             cibAgingResult.Id = 0;
             cibAgingResult.Items =
             [
-                .. SelectedReviewItems
+                .. selectedReviewItems
                     .OrderBy(t => t.CIBInformation)
                     .Select(t => new CIBAgingItem
                     {
@@ -757,7 +762,7 @@ public sealed partial class CIBMMDViewModel : CalibrationViewModelBase<CIBMMDCac
             ApplicationCookieService.Set(cibAgingCache, false, cancellationToken);
             ApplicationCookieService.Set(cibAgingResult, false, cancellationToken);
 
-            var message = string.Join(", ", SelectedReviewItems.OrderBy(t => t.CIBInformation).Select(t => t.CIBInformation));
+            var message = string.Join(", ", selectedReviewItems.OrderBy(t => t.CIBInformation).Select(t => t.CIBInformation));
 
             Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlComment(message), HtmlLogUniqueId.LoggingHtml());
 
@@ -814,7 +819,9 @@ public sealed partial class CIBMMDViewModel : CalibrationViewModelBase<CIBMMDCac
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task AlgorithmAsync(CancellationToken cancellationToken)
     {
-        if (SelectedReviewItems.Count == 0) return;
+        var selectedReviewItems = SelectedReviewItems.ToList();
+
+        if (selectedReviewItems.Count == 0) return;
 
         await InvokeVerifyAsync(async () =>
         {
@@ -834,14 +841,14 @@ public sealed partial class CIBMMDViewModel : CalibrationViewModelBase<CIBMMDCac
 
             Logger.LogHtmlInformation("Details", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
 
-            await Task.WhenAll(SelectedReviewItems.Select(t => Task.Run(() =>
+            await Task.WhenAll(selectedReviewItems.Select(t => Task.Run(() =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
                 Algorithm(t);
             }, cancellationToken)));
 
-            var result = SelectedReviewItems.All(t => t.IsCalibrated);
+            var result = selectedReviewItems.All(t => t.IsCalibrated);
 
             DialogWindowProvider.ShowDialog($"Algorithm {(result ? "OK" : "Failed")}",
                 DialogButtonsEnum.OK,
@@ -981,7 +988,9 @@ public sealed partial class CIBMMDViewModel : CalibrationViewModelBase<CIBMMDCac
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task VerifyAsync(CancellationToken cancellationToken)
     {
-        if (SelectedReviewItems.Count == 0)
+        var selectedReviewItems = SelectedReviewItems.ToList();
+
+        if (selectedReviewItems.Count == 0)
         {
             DialogWindowProvider.ShowDialog("Please select a review item!", DialogButtonsEnum.OK, DialogIconEnum.Warning);
             return;
@@ -991,7 +1000,7 @@ public sealed partial class CIBMMDViewModel : CalibrationViewModelBase<CIBMMDCac
         {
             var errorMessageStringBuilder = new StringBuilder();
 
-            foreach (var selectedReviewItem in SelectedReviewItems.OrderBy(t => t.CIBInformation))
+            foreach (var selectedReviewItem in selectedReviewItems.OrderBy(t => t.CIBInformation))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -1023,9 +1032,9 @@ public sealed partial class CIBMMDViewModel : CalibrationViewModelBase<CIBMMDCac
                 }
             }
 
-            Guard.IsTrue(Save(SelectedReviewItems, cancellationToken));
+            Guard.IsTrue(Save(selectedReviewItems, cancellationToken));
 
-            var result = SelectedReviewItems.All(t => t.IsOk);
+            var result = selectedReviewItems.All(t => t.IsOk);
 
             DialogWindowProvider.ShowDialog($"""
                                              Verify : {(result ? "OK" : "Failed")}

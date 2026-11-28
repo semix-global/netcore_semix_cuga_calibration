@@ -4,8 +4,11 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:viewModels="clr-namespace:CugaCalibration.ViewModels.Microscope"
+             xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
              xmlns:hc="https://handyorg.github.io/handycontrol"
              xmlns:stage="clr-namespace:Core.Models.Enums.Stage;assembly=Core.Models"
+             xmlns:behaviors="clr-namespace:Net.Utilities.WPF.Behaviors.ItemsControlBehaviors;assembly=Net.Utilities.WPF.Behaviors"
+             xmlns:pattern="clr-namespace:Core.Models.Models.Common.Pattern;assembly=Core.Models"
              d:DataContext="{d:DesignInstance Type=viewModels:MicroscopeCalChipViewModel}"
              d:DesignWidth="430"
              d:DesignHeight="1080"
@@ -34,15 +37,21 @@
                          hc:TitleElement.TitleWidth="250"
                          hc:TitleElement.TitlePlacement="Left"
                          hc:TitleElement.Title="Low Magnification: "
-                         SelectedItem="{Binding Cache.LowMicroscopeLensInformation, UpdateSourceTrigger=PropertyChanged}"
-                         ItemsSource="{Binding ApplicationCookie.MicroscopeLensInformations}" />
+                         ItemsSource="{Binding ApplicationCookie.MicroscopeLensInformations}">
+                <i:Interaction.Behaviors>
+                    <behaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.LowMicroscopeLensInformation}" FallbackSelectItem="{x:Static pattern:MicroscopeLensInformation.Default}" />
+                </i:Interaction.Behaviors>
+            </hc:ComboBox>
             <hc:ComboBox x:Name="HighMagCombobox"
                          HorizontalAlignment="Left"
                          hc:TitleElement.TitlePlacement="Left"
                          hc:TitleElement.Title="High Magnification: "
                          hc:TitleElement.TitleWidth="250"
-                         SelectedItem="{Binding Cache.HighMicroscopeLensInformation, UpdateSourceTrigger=PropertyChanged}"
-                         ItemsSource="{Binding ApplicationCookie.MicroscopeLensInformations}" />
+                         ItemsSource="{Binding ApplicationCookie.MicroscopeLensInformations}">
+                <i:Interaction.Behaviors>
+                    <behaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.HighMicroscopeLensInformation}" FallbackSelectItem="{x:Static pattern:MicroscopeLensInformation.Default}" />
+                </i:Interaction.Behaviors>
+            </hc:ComboBox>
         </hc:UniformSpacingPanel>
 
         <StackPanel>

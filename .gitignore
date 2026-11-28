@@ -376,3 +376,5 @@ dist-ssr
 *.local
 
 .workbuddy/
+
+.trae/

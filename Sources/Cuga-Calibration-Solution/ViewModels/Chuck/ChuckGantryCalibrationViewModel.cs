@@ -7,8 +7,6 @@ using Core.Models.Helper;
 using Core.Models.Models;
 using Core.Models.Models.Chuck.Gantry;
 using Core.Models.Models.Microscope.PixelSize;
-using CugaCalibration.Core.Services.Implements;
-using CugaCalibration.Core.Services.Interfaces;
 using CugaCalibration.ViewModels.Common.Windows.Tools.Alignment;
 using Net.Utilities.Attributes;
 using Net.Utilities.Enums;
@@ -31,18 +29,6 @@ public sealed partial class ChuckGantryCalibrationViewModel : CalibrationViewMod
     /// 校准明场StageY轴长度
     /// </summary>
     public const double CalibrationGantryHLength = 1130000;
-
-    private readonly ControllerGuard<double> _gantryGuard;
-
-    public ChuckGantryCalibrationViewModel()
-    {
-        _gantryGuard = new ControllerGuard<double>(
-            "GantryOffset",
-            () => StageViewModel.GetGantryOffset(),
-            value => StageViewModel.SetGantryOffset(value, HtmlLogUniqueId),
-            Logger,
-            message => DialogWindowProvider.ShowDialog(message, DialogButtonsEnum.OK, DialogIconEnum.Warning));
-    }
 
     #region 属性
 
@@ -104,8 +90,6 @@ public sealed partial class ChuckGantryCalibrationViewModel : CalibrationViewMod
     {
         await Task.CompletedTask.ConfigureAwait(false);
 
-        _gantryGuard.RestoreControllerIfNotClean();
-
         MicroscopePixelSizeItems = ApplicationCookieService.GetCalibrations<MicroscopePixelSizeDTO>(cancellationToken);
 
         Cache = ApplicationCookieService.GetCache<ChuckGantryCache>(cancellationToken);
@@ -134,8 +118,6 @@ public sealed partial class ChuckGantryCalibrationViewModel : CalibrationViewMod
 
     protected override async Task<bool> CancelingAsync()
     {
-        _gantryGuard.RestoreControllerIfNotClean();
-
         return await base.CancelingAsync().ConfigureAwait(false);
     }
 
@@ -159,7 +141,6 @@ public sealed partial class ChuckGantryCalibrationViewModel : CalibrationViewMod
                 return true;
 
             case 5:
-                _gantryGuard.WriteController();
                 await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.LowMicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(Cache.LowBottomPosition, CalChipSiteModelEnum.ChuckModel);
                 return true;
@@ -212,7 +193,7 @@ public sealed partial class ChuckGantryCalibrationViewModel : CalibrationViewMod
     {
         return InvokeCalibrateAsync(async () =>
         {
-            _gantryGuard.WriteController(0d);
+            StageViewModel.SetGantryOffset(0d);
 
             AlignmentUserControlViewModel.CalChipSiteModelEnum = CalChipSiteModelEnum.ChuckModel;
             AlignmentUserControlViewModel.IsDarkFieldAlignment = false;
@@ -382,68 +363,63 @@ public sealed partial class ChuckGantryCalibrationViewModel : CalibrationViewMod
     {
         return InvokeCalibrateAsync(async () =>
         {
-            _gantryGuard.WriteController();
+            var detectImageDirectory = ImageFileDirectory;
 
-            return await ControllerGuardScope.RunAsync([_gantryGuard], async _ =>
+            var (reviewCamTemperature, cibTemperature, xAxisTemperature, yAxisTemperature) = MonitorViewModel.GetHardwareTemperature();
+            Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
             {
-                var detectImageDirectory = ImageFileDirectory;
-
-                var (reviewCamTemperature, cibTemperature, xAxisTemperature, yAxisTemperature) = MonitorViewModel.GetHardwareTemperature();
-                Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
+                xAxisTemperature,
+                yAxisTemperature,
+                reviewCamTemperature,
+                cibTemperature,
+                HtmlTab = new HtmlTab(new
                 {
-                    xAxisTemperature,
-                    yAxisTemperature,
-                    reviewCamTemperature,
-                    cibTemperature,
-                    HtmlTab = new HtmlTab(new
-                    {
-                        LowBaseTemplateImage = new HtmlImage(Cache.LowBaseTemplateImageFilePath, htmlImageOverlays: [new HtmlImageCrossOverlay(true)]),
-                        HighBaseTemplateImage = new HtmlImage(Cache.HighBaseTemplateImageFilePath, htmlImageOverlays: [new HtmlImageCrossOverlay(true)])
-                    }),
-                    ImageFileDirectory = detectImageDirectory
-                }), HtmlLogUniqueId.LoggingHtml());
+                    LowBaseTemplateImage = new HtmlImage(Cache.LowBaseTemplateImageFilePath, htmlImageOverlays: [new HtmlImageCrossOverlay(true)]),
+                    HighBaseTemplateImage = new HtmlImage(Cache.HighBaseTemplateImageFilePath, htmlImageOverlays: [new HtmlImageCrossOverlay(true)])
+                }),
+                ImageFileDirectory = detectImageDirectory
+            }), HtmlLogUniqueId.LoggingHtml());
 
-                var chuckGantryObjDto = new ChuckGantryDto
+            var chuckGantryObjDto = new ChuckGantryDto
+            {
+                FilePath1 = detectImageDirectory,
+                FilePath2 = detectImageDirectory,
+                H = CalibrationGantryHLength
+            };
+
+            MatchTemplate(chuckGantryObjDto);
+
+            ResultChuckGantryDto = chuckGantryObjDto.Clone();
+
+            (reviewCamTemperature, cibTemperature, xAxisTemperature, yAxisTemperature) = MonitorViewModel.GetHardwareTemperature();
+
+            Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
+            {
+                xAxisTemperature,
+                yAxisTemperature,
+                reviewCamTemperature,
+                cibTemperature,
+                Cache.HighMicroscopeLensInformation.LensName,
+                ResultChuckGantryDto.Position1,
+                ResultChuckGantryDto.Position2,
+                Score1 = ResultChuckGantryDto.TemplateScore1,
+                Score2 = ResultChuckGantryDto.TemplateScore2,
+                Angle1 = ResultChuckGantryDto.TemplateAngle1,
+                Angle2 = ResultChuckGantryDto.TemplateAngle2,
+                ResultChuckGantryDto.Offset,
+                ResultChuckGantryDto.H,
+                HtmlTab = new HtmlTab(new
                 {
-                    FilePath1 = detectImageDirectory,
-                    FilePath2 = detectImageDirectory,
-                    H = CalibrationGantryHLength
-                };
+                    ResultImage1 = new HtmlImage(ResultChuckGantryDto.FilePath1, htmlImageOverlays: [new HtmlImageCrossOverlay(true)]),
+                    ResultImage2 = new HtmlImage(ResultChuckGantryDto.FilePath2, htmlImageOverlays: [new HtmlImageCrossOverlay(true)])
+                })
+            }), HtmlLogUniqueId.LoggingHtml());
 
-                MatchTemplate(chuckGantryObjDto);
+            ResultChuckGantryDto.IsCalibrated = true;
 
-                ResultChuckGantryDto = chuckGantryObjDto.Clone();
+            Guard.IsTrue(Save(ResultChuckGantryDto, cancellationToken));
 
-                (reviewCamTemperature, cibTemperature, xAxisTemperature, yAxisTemperature) = MonitorViewModel.GetHardwareTemperature();
-
-                Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
-                {
-                    xAxisTemperature,
-                    yAxisTemperature,
-                    reviewCamTemperature,
-                    cibTemperature,
-                    Cache.HighMicroscopeLensInformation.LensName,
-                    ResultChuckGantryDto.Position1,
-                    ResultChuckGantryDto.Position2,
-                    Score1 = ResultChuckGantryDto.TemplateScore1,
-                    Score2 = ResultChuckGantryDto.TemplateScore2,
-                    Angle1 = ResultChuckGantryDto.TemplateAngle1,
-                    Angle2 = ResultChuckGantryDto.TemplateAngle2,
-                    ResultChuckGantryDto.Offset,
-                    ResultChuckGantryDto.H,
-                    HtmlTab = new HtmlTab(new
-                    {
-                        ResultImage1 = new HtmlImage(ResultChuckGantryDto.FilePath1, htmlImageOverlays: [new HtmlImageCrossOverlay(true)]),
-                        ResultImage2 = new HtmlImage(ResultChuckGantryDto.FilePath2, htmlImageOverlays: [new HtmlImageCrossOverlay(true)])
-                    })
-                }), HtmlLogUniqueId.LoggingHtml());
-
-                ResultChuckGantryDto.IsCalibrated = true;
-
-                Guard.IsTrue(Save(ResultChuckGantryDto, cancellationToken));
-
-                return true;
-            }, ControllerGuardMode.AlwaysRestore, recordCache: false);
+            return true;
         });
     }
 
@@ -459,99 +435,96 @@ public sealed partial class ChuckGantryCalibrationViewModel : CalibrationViewMod
         await InvokeVerifyAsync(async () => await VerifyCalibrationAsync(ReviewDto, cancellationToken)).ConfigureAwait(false);
     }
 
-    private Task<bool> VerifyCalibrationAsync(ChuckGantryDto selectReviewItemDto, CancellationToken cancellationToken)
+    private async Task<bool> VerifyCalibrationAsync(ChuckGantryDto selectReviewItemDto, CancellationToken cancellationToken)
     {
-        return ControllerGuardScope.RunAsync([_gantryGuard], async context =>
+        var detectImageDirectory = ImageFileDirectory;
+        var (reviewCamTemperature, cibTemperature, xAxisTemperature, yAxisTemperature) = MonitorViewModel.GetHardwareTemperature();
+
+        selectReviewItemDto.IsVerified = false;
+
+        StageViewModel.SetGantryOffset(selectReviewItemDto.Offset);
+
+        Logger.LogHtmlInformation("P5 Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
         {
-            var detectImageDirectory = ImageFileDirectory;
-            var (reviewCamTemperature, cibTemperature, xAxisTemperature, yAxisTemperature) = MonitorViewModel.GetHardwareTemperature();
-
-            selectReviewItemDto.IsVerified = false;
-
-            StageViewModel.SetGantryOffset(selectReviewItemDto.Offset, HtmlLogUniqueId);
-
-            Logger.LogHtmlInformation("P5 Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
+            xAxisTemperature,
+            yAxisTemperature,
+            reviewCamTemperature,
+            cibTemperature,
+            LowMagnification = Cache.LowMicroscopeLensInformation.LensName,
+            HighMagnification = Cache.HighMicroscopeLensInformation.LensName,
+            TemplateMatchSetting = Cache.TemplateMatchSetting.ToHtmlAnonymous(CalibrationSetting.SettingTemplateMatchParam.AlgorithmEngineTypeEnum),
+            Cache.LowTopPosition,
+            Cache.LowBottomPosition,
+            Cache.WaferRadius,
+            Cache.DiePitchHeight,
+            HtmlTab = new HtmlTab(new
             {
-                xAxisTemperature,
-                yAxisTemperature,
-                reviewCamTemperature,
-                cibTemperature,
-                LowMagnification = Cache.LowMicroscopeLensInformation.LensName,
-                HighMagnification = Cache.HighMicroscopeLensInformation.LensName,
-                TemplateMatchSetting = Cache.TemplateMatchSetting.ToHtmlAnonymous(CalibrationSetting.SettingTemplateMatchParam.AlgorithmEngineTypeEnum),
-                Cache.LowTopPosition,
-                Cache.LowBottomPosition,
-                Cache.WaferRadius,
-                Cache.DiePitchHeight,
-                HtmlTab = new HtmlTab(new
-                {
-                    LowTopTemplateImage = new HtmlImage(Cache.LowBaseTemplateImageFilePath,
-                        htmlImageOverlays: [new HtmlImageCrossOverlay(true)]),
-                    HighTopTemplateImage = new HtmlImage(Cache.HighBaseTemplateImageFilePath,
-                        htmlImageOverlays: [new HtmlImageCrossOverlay(true)])
-                }),
-                ImageFileDirectory = detectImageDirectory
-            }), HtmlLogUniqueId.LoggingHtml());
+                LowTopTemplateImage = new HtmlImage(Cache.LowBaseTemplateImageFilePath,
+                    htmlImageOverlays: [new HtmlImageCrossOverlay(true)]),
+                HighTopTemplateImage = new HtmlImage(Cache.HighBaseTemplateImageFilePath,
+                    htmlImageOverlays: [new HtmlImageCrossOverlay(true)])
+            }),
+            ImageFileDirectory = detectImageDirectory
+        }), HtmlLogUniqueId.LoggingHtml());
 
-            AlignmentUserControlViewModel.CalChipSiteModelEnum = CalChipSiteModelEnum.ChuckModel;
-            AlignmentUserControlViewModel.IsDarkFieldAlignment = false;
-            await AlignmentUserControlViewModel.AlignmentAsync(cancellationToken).ConfigureAwait(false);
+        AlignmentUserControlViewModel.CalChipSiteModelEnum = CalChipSiteModelEnum.ChuckModel;
+        AlignmentUserControlViewModel.IsDarkFieldAlignment = false;
+        await AlignmentUserControlViewModel.AlignmentAsync(cancellationToken).ConfigureAwait(false);
 
-            var alignmentResult = AlignmentUserControlViewModel.AlignmentResult;
-            Cache.P5Angle = alignmentResult.Degrees;
+        var alignmentResult = AlignmentUserControlViewModel.AlignmentResult;
+        Cache.P5Angle = alignmentResult.Degrees;
 
-            Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
+        Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
+        {
+            AlignmentUserControlViewModel.IsDarkFieldAlignment,
+            AlignmentResult = new HtmlQuote(alignmentResult.ToHtmlAnonymous())
+        }), HtmlLogUniqueId.LoggingHtml());
+
+        var chuckGantryObjDto = new ChuckGantryDto
+        {
+            FilePath1 = detectImageDirectory,
+            FilePath2 = detectImageDirectory,
+            H = CalibrationGantryHLength
+        };
+
+        MatchTemplate(chuckGantryObjDto);
+
+        Cache.VerifyResultOffset = chuckGantryObjDto.Offset;
+        var result = Math.Abs(chuckGantryObjDto.Offset) < Cache.Threshold;
+        (reviewCamTemperature, cibTemperature, xAxisTemperature, yAxisTemperature) = MonitorViewModel.GetHardwareTemperature();
+
+        Logger.LogHtmlInformation($"Verify {(result ? "OK" : "Failed")}", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
+        {
+            xAxisTemperature,
+            yAxisTemperature,
+            reviewCamTemperature,
+            cibTemperature,
+            NewOffset = chuckGantryObjDto.Offset,
+            OldOffset = selectReviewItemDto.Offset,
+            Cache.Threshold,
+            Cache.HighMicroscopeLensInformation.LensName,
+            chuckGantryObjDto.Position1,
+            chuckGantryObjDto.Position2,
+            Score1 = chuckGantryObjDto.TemplateScore1,
+            Score2 = chuckGantryObjDto.TemplateScore2,
+            Angle1 = chuckGantryObjDto.TemplateAngle1,
+            Angle2 = chuckGantryObjDto.TemplateAngle2,
+            chuckGantryObjDto.H,
+            HtmlTab = new HtmlTab(new
             {
-                AlignmentUserControlViewModel.IsDarkFieldAlignment,
-                AlignmentResult = new HtmlQuote(alignmentResult.ToHtmlAnonymous())
-            }), HtmlLogUniqueId.LoggingHtml());
+                ResultImage1 = new HtmlImage(chuckGantryObjDto.FilePath1, htmlImageOverlays: [new HtmlImageCrossOverlay(true)]),
+                ResultImage2 = new HtmlImage(chuckGantryObjDto.FilePath2, htmlImageOverlays: [new HtmlImageCrossOverlay(true)])
+            })
+        }), HtmlLogUniqueId.LoggingHtml());
 
-            var chuckGantryObjDto = new ChuckGantryDto
-            {
-                FilePath1 = detectImageDirectory,
-                FilePath2 = detectImageDirectory,
-                H = CalibrationGantryHLength
-            };
+        selectReviewItemDto.IsVerified = result;
 
-            MatchTemplate(chuckGantryObjDto);
+        Guard.IsTrue(Save(selectReviewItemDto, cancellationToken));
 
-            Cache.VerifyResultOffset = chuckGantryObjDto.Offset;
-            var result = Math.Abs(chuckGantryObjDto.Offset) < Cache.Threshold;
-            (reviewCamTemperature, cibTemperature, xAxisTemperature, yAxisTemperature) = MonitorViewModel.GetHardwareTemperature();
+        DialogWindowProvider.ShowDialog($"Verify {(result ? "OK" : "Failed")}, New Offset: ({chuckGantryObjDto.Offset:f3}) Old Offset: ({selectReviewItemDto.Offset:f3})", DialogButtonsEnum.OK,
+            result ? DialogIconEnum.Information : DialogIconEnum.Warning);
 
-            Logger.LogHtmlInformation($"Verify {(result ? "OK" : "Failed")}", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
-            {
-                xAxisTemperature,
-                yAxisTemperature,
-                reviewCamTemperature,
-                cibTemperature,
-                NewOffset = chuckGantryObjDto.Offset,
-                OldOffset = selectReviewItemDto.Offset,
-                Cache.Threshold,
-                Cache.HighMicroscopeLensInformation.LensName,
-                chuckGantryObjDto.Position1,
-                chuckGantryObjDto.Position2,
-                Score1 = chuckGantryObjDto.TemplateScore1,
-                Score2 = chuckGantryObjDto.TemplateScore2,
-                Angle1 = chuckGantryObjDto.TemplateAngle1,
-                Angle2 = chuckGantryObjDto.TemplateAngle2,
-                chuckGantryObjDto.H,
-                HtmlTab = new HtmlTab(new
-                {
-                    ResultImage1 = new HtmlImage(chuckGantryObjDto.FilePath1, htmlImageOverlays: [new HtmlImageCrossOverlay(true)]),
-                    ResultImage2 = new HtmlImage(chuckGantryObjDto.FilePath2, htmlImageOverlays: [new HtmlImageCrossOverlay(true)])
-                })
-            }), HtmlLogUniqueId.LoggingHtml());
-
-            selectReviewItemDto.IsVerified = result;
-
-            Guard.IsTrue(Save(selectReviewItemDto, cancellationToken));
-
-            context.Defer(() => DialogWindowProvider.ShowDialog($"Verify {(result ? "OK" : "Failed")}, New Offset: ({chuckGantryObjDto.Offset:f3}) Old Offset: ({selectReviewItemDto.Offset:f3})", DialogButtonsEnum.OK,
-                result ? DialogIconEnum.Information : DialogIconEnum.Warning));
-
-            return result;
-        }, ControllerGuardMode.RestoreOnFailure);
+        return result;
     }
 
     private void MatchTemplate(ChuckGantryDto chuckGantryDto)

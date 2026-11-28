@@ -7,6 +7,8 @@
              xmlns:viewModels="clr-namespace:CugaCalibration.ViewModels.Chuck"
              xmlns:behaviors="clr-namespace:Net.Utilities.WPF.HandyControl.Behaviors;assembly=Net.Utilities.WPF.HandyControl"
              xmlns:hc="https://handyorg.github.io/handycontrol"
+             xmlns:itemsControlBehaviors="clr-namespace:Net.Utilities.WPF.Behaviors.ItemsControlBehaviors;assembly=Net.Utilities.WPF.Behaviors"
+             xmlns:pattern="clr-namespace:Core.Models.Models.Common.Pattern;assembly=Core.Models"
              d:DataContext="{d:DesignInstance Type=viewModels:ChuckPrealignerCalibrationViewModel}"
              d:DesignHeight="700"
              d:DesignWidth="1500"
@@ -34,20 +36,24 @@
                                    FontWeight="Bold"
                                    Style="{StaticResource TextBlockDefaultInfo}" />
                     </StackPanel>
-                    <hc:ComboBox x:Name="LowMagCombobox"
-                                 HorizontalAlignment="Left"
-                                 hc:TitleElement.TitleWidth="190"
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 hc:TitleElement.Title="Low Magnification: "
-                                 SelectedItem="{Binding Cache.LowMicroscopeLensInformation, UpdateSourceTrigger=PropertyChanged}"
-                                 ItemsSource="{Binding ApplicationCookie.MicroscopeLensInformations}" />
-                    <hc:ComboBox x:Name="HighMagCombobox"
-                                 HorizontalAlignment="Left"
-                                 hc:TitleElement.TitlePlacement="Left"
-                                 hc:TitleElement.Title="High Magnification: "
-                                 hc:TitleElement.TitleWidth="190"
-                                 SelectedItem="{Binding Cache.HighMicroscopeLensInformation, UpdateSourceTrigger=PropertyChanged}"
-                                 ItemsSource="{Binding ApplicationCookie.MicroscopeLensInformations}" />
+                    <ComboBox hc:TitleElement.Title="Low Magnification: "
+                              hc:TitleElement.TitlePlacement="Left"
+                              hc:TitleElement.TitleWidth="190"
+                              ItemsSource="{Binding ApplicationCookie.MicroscopeLensInformations}"
+                              Style="{StaticResource ComboBoxExtend}">
+                        <i:Interaction.Behaviors>
+                            <itemsControlBehaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.LowMicroscopeLensInformation}" FallbackSelectItem="{x:Static pattern:MicroscopeLensInformation.Default}" />
+                        </i:Interaction.Behaviors>
+                    </ComboBox>
+                    <ComboBox hc:TitleElement.Title="High Magnification: "
+                              hc:TitleElement.TitlePlacement="Left"
+                              hc:TitleElement.TitleWidth="190"
+                              ItemsSource="{Binding ApplicationCookie.MicroscopeLensInformations}"
+                              Style="{StaticResource ComboBoxExtend}">
+                        <i:Interaction.Behaviors>
+                            <itemsControlBehaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.HighMicroscopeLensInformation}" FallbackSelectItem="{x:Static pattern:MicroscopeLensInformation.Default}" />
+                        </i:Interaction.Behaviors>
+                    </ComboBox>
                     <hc:NumericUpDown x:Name="PositionThresholdNumeric"
                                       hc:TitleElement.TitleWidth="190"
                                       hc:TitleElement.Title="Teaching Offset Threshold(um):"

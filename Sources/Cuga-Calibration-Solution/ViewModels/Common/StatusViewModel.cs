@@ -2,6 +2,7 @@ using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Core.Models;
+using Core.Models.Models.Common.Config;
 using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Common.Pattern;
 using Microsoft.Extensions.Hosting;
@@ -13,6 +14,7 @@ using Net.Utilities.Models.Geometries;
 using Net.Utilities.WPF.Enums;
 using Net.Utilities.WPF.MVVM.Providers;
 using Net.Utilities.WPF.MVVM.ViewModels.Bases;
+using Newtonsoft.Json;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 
@@ -39,6 +41,21 @@ public sealed partial class StatusViewModel(
 
     private CancellationTokenSource? _cancellationTokenSource;
     private Task? _disposable;
+
+    // cookie 属性监控项: cookie 当前值与上位机最新值不一致时, 提示用户刷新 cookie
+    private readonly (string Name, Func<object?> CookieValue, Func<object?> LatestValue)[] _cookieMonitors =
+    [
+        (nameof(ApplicationCookie.MicroscopeLensInformations), () => applicationCookie.MicroscopeLensInformations, () => microscopeViewModel.GetMicroscopeLensInformations()),
+        (nameof(ApplicationCookie.BFCenterMachinePosition), () => applicationCookie.BFCenterMachinePosition, () => stageViewModel.BrightFieldToMachinePosition(Point.Origin)),
+        (nameof(ApplicationCookie.DFCenterMachinePosition), () => applicationCookie.DFCenterMachinePosition, () => stageViewModel.DarkFieldToMachinePosition(Point.Origin)),
+        (nameof(ApplicationCookie.LaserLightInformations), () => applicationCookie.LaserLightInformations, () => laserViewModel.GetLaserLightInformations()),
+        (nameof(ApplicationCookie.ProductivityInformations), () => applicationCookie.ProductivityInformations, () => opticsViewModel.GetProductivityInformations()),
+        (nameof(ApplicationCookie.CIBInformations), () => applicationCookie.CIBInformations, () => cibViewModel.GetCIBInformations()),
+        (nameof(ApplicationCookie.HardwareStateConfig), () => applicationCookie.HardwareStateConfig, () => configViewModel.GetHardwareConfigs()),
+        (nameof(ApplicationCookie.PMTInterval), () => applicationCookie.PMTInterval, () => opticsViewModel.GetPMTInterval()),
+        (nameof(ApplicationCookie.AlgorithmWaferType), () => applicationCookie.AlgorithmWaferType, () => stageViewModel.GetAlgorithmWaferType()),
+        (nameof(ApplicationCookie.AppliedCalibrateResultFilePath), () => applicationCookie.AppliedCalibrateResultFilePath, () => configViewModel.GetAppliedCalibrateResultFilePath())
+    ];
 
     public int IsSwitchMicroscopeLensInformationRunning;
 
@@ -90,6 +107,53 @@ public sealed partial class StatusViewModel(
 #pragma warning restore IDE0079
     }
 
+    // cookie 中保存的是克隆对象, 与接口返回的实例不同. MicroscopeLens / Productivity / HardwareStateConfig 按内存全属性比较, 其余仍按序列化结果比较
+    private static bool IsCookieValueEqual(object? cookieValue, object? latestValue)
+    {
+        return (cookieValue, latestValue) switch
+        {
+            (IReadOnlyList<MicroscopeLensInformation> cookie, IReadOnlyList<MicroscopeLensInformation> latest) => cookie.Count == latest.Count && cookie.Index().All(t => t.Item.IsStrictlyEqual(latest[t.Index])),
+            (IReadOnlyList<ProductivityInformation> cookie, IReadOnlyList<ProductivityInformation> latest) => cookie.Count == latest.Count && cookie.Index().All(t => t.Item.IsStrictlyEqual(latest[t.Index])),
+            (HardwareStateConfig cookie, HardwareStateConfig latest) => cookie.IsStrictlyEqual(latest),
+            _ => JsonConvert.SerializeObject(cookieValue, Formatting.Indented) == JsonConvert.SerializeObject(latestValue, Formatting.Indented)
+        };
+    }
+
+    private bool IsCookieExpired()
+    {
+        // 默认波形改变时, 使当前缓存失效, 提示用户刷新 cookie
+        foreach (var productivityInformation in applicationCookie.ProductivityInformations)
+        {
+            if (applicationCookie.PrescanAODWaveProfiles.TryGetValue(productivityInformation, out var cookiePrescan) == false
+                || cookiePrescan.SequenceEqual(configViewModel.GetPrescanAODWaveProfiles(productivityInformation)) == false)
+            {
+                logger.LogWarning("The current cache of cuga has expired: {Name}", nameof(ApplicationCookie.PrescanAODWaveProfiles));
+
+                return true;
+            }
+
+            if (applicationCookie.ChirpAODWaveProfiles.TryGetValue(productivityInformation, out var cookieChirp) == false
+                || cookieChirp.SequenceEqual(configViewModel.GetChirpAODWaveProfiles(productivityInformation)) == false)
+            {
+                logger.LogWarning("The current cache of cuga has expired: {Name}", nameof(ApplicationCookie.ChirpAODWaveProfiles));
+
+                return true;
+            }
+        }
+
+        foreach (var (name, cookieValue, latestValue) in _cookieMonitors)
+        {
+            if (IsCookieValueEqual(cookieValue(), latestValue())) continue;
+
+            // 上位机修改 cookie 对应的配置时, 使当前缓存失效, 提示用户刷新 cookie
+            logger.LogWarning("The current cache of cuga has expired: {Name}", name);
+
+            return true;
+        }
+
+        return false;
+    }
+
     public void Monitor(bool isEnable)
     {
         RefreshToken();
@@ -110,10 +174,8 @@ public sealed partial class StatusViewModel(
 
                     Thread.Sleep(MonitorMilliseconds);
 
-                    if (IsEnable == false)
+                    if (IsEnable == false && _manualResetEvent.IsSet == false)
                     {
-                        _manualResetEvent.Reset();
-
                         dialogWindowProvider.ShowDialog("The current cache of cuga has expired. Please refresh the cookie and restart the current calibration item!", DialogButtonsEnum.OK, DialogIconEnum.Error);
 
                         _manualResetEvent.Wait(token);
@@ -136,7 +198,15 @@ public sealed partial class StatusViewModel(
                         logger.LogWarning(ex, "Get Status Failed");
                     }
 
-                    IsEnable = applicationCookie.CIBInformations.SequenceEqual(cibViewModel.GetCIBInformations());
+                    if (IsCookieExpired())
+                    {
+                        IsEnable = false;
+                        _manualResetEvent.Reset();
+                    }
+                    else
+                    {
+                        IsEnable = true;
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -144,7 +214,6 @@ public sealed partial class StatusViewModel(
 
                     if (ex is OperationCanceledException) return;
 
-                    IsEnable = false;
                     logger.LogWarning(ex, "Get Status Failed");
                 }
             }
@@ -165,16 +234,27 @@ public sealed partial class StatusViewModel(
             var cibInformations = cibViewModel.GetCIBInformations();
             var pmtInterval = opticsViewModel.GetPMTInterval();
 
+            var algorithmWaferType = stageViewModel.GetAlgorithmWaferType();
+            var appliedCalibrateResultFilePath = configViewModel.GetAppliedCalibrateResultFilePath();
+
+            var clonedProductivityInformations = productivityInformations.Select(t => t.Clone()).ToArray();
+            var prescanAODWaveProfiles = clonedProductivityInformations.ToDictionary(t => t, configViewModel.GetPrescanAODWaveProfiles);
+            var chirpAODWaveProfiles = clonedProductivityInformations.ToDictionary(t => t, configViewModel.GetChirpAODWaveProfiles);
+
             applicationCookie.DeviceCode = deviceCode;
             applicationCookie.DeviceCUGAVersion = deviceCUGAVersion;
             applicationCookie.MicroscopeLensInformations = [.. microscopeLensInformations.Select(t => t.Clone())];
             applicationCookie.BFCenterMachinePosition = stageViewModel.BrightFieldToMachinePosition(Point.Origin);
             applicationCookie.DFCenterMachinePosition = stageViewModel.DarkFieldToMachinePosition(Point.Origin);
             applicationCookie.LaserLightInformations = [.. laserLightInformations.Select(t => t.Clone())];
-            applicationCookie.ProductivityInformations = [.. productivityInformations.Select(t => t.Clone())];
+            applicationCookie.ProductivityInformations = clonedProductivityInformations;
             applicationCookie.CIBInformations = [.. cibInformations.Select(t => t.Clone())];
             applicationCookie.HardwareStateConfig = configViewModel.GetHardwareConfigs();
             applicationCookie.PMTInterval = pmtInterval;
+            applicationCookie.AlgorithmWaferType = algorithmWaferType;
+            applicationCookie.PrescanAODWaveProfiles = prescanAODWaveProfiles;
+            applicationCookie.ChirpAODWaveProfiles = chirpAODWaveProfiles;
+            applicationCookie.AppliedCalibrateResultFilePath = appliedCalibrateResultFilePath;
 
             if (hostEnvironment.IsDevelopment())
             {

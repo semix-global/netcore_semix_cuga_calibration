@@ -1,6 +1,7 @@
 using Core.Models.Enums.Optics;
 using Core.Models.Exceptions;
 using Core.Models.Models.Common.AODWaveform;
+using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Common.Pattern;
 using Core.Services.Interfaces;
 using Net.Utilities.Attributes;
@@ -12,7 +13,9 @@ namespace CugaCalibration.ViewModels.Common;
 
 [IOCAppService(ServiceType = typeof(LaserViewModel), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton)]
 public sealed class LaserViewModel(
-    ICalibrationLaserService calibrationLaserService) : ViewModelBase
+    ICalibrationLaserService calibrationLaserService,
+    ConfigViewModel configViewModel,
+    ApplicationCookie applicationCookie) : ViewModelBase
 {
     #region 服务
 

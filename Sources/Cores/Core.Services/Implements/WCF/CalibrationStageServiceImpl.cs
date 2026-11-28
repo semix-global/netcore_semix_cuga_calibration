@@ -12,6 +12,7 @@ using Cuga.Engine.Interface;
 using Microsoft.Extensions.Logging;
 using Net.Utilities.Attributes;
 using Net.Utilities.Enums;
+using Net.Utilities.Models;
 using Net.Utilities.Models.Geometries;
 using Semix.CoreLib;
 using Semix.WcfTransfer.DTO;
@@ -473,10 +474,15 @@ public sealed partial class CalibrationStageServiceImpl(
     public SxExecuteRet<bool> SetGantryOffset(double gantryOffset)
     {
         var sxExecuteRet = Invoke(() => Service!.SetGantry(gantryOffset));
+        if (sxExecuteRet.IsSuccess == false) return SxExecuteRetHelper.CreateError(sxExecuteRet.Msg, false);
 
-        return sxExecuteRet.IsSuccess == false
-            ? SxExecuteRetHelper.CreateError(sxExecuteRet.Msg, false)
-            : SxExecuteRetHelper.CreateSuccess(true);
+        var reReadRet = GetGantryOffset();
+
+        return ReadBackValidationHelper.ValidateReadBack(
+            reReadRet,
+            gantryOffset,
+            (apply, read) => Math.Abs(apply - read) <= 0.1d,
+            "GantryOffset");
     }
 
     public SxExecuteRet<double> GetGantryOffset()
@@ -491,10 +497,15 @@ public sealed partial class CalibrationStageServiceImpl(
     public SxExecuteRet<bool> SetBrightFieldCenterMachinePositionValue(Point position)
     {
         var sxExecuteRet = Invoke(() => Service!.UpdateChuckCenter(position.ToCgPoint()));
+        if (sxExecuteRet.IsSuccess == false) return SxExecuteRetHelper.CreateError(sxExecuteRet.Msg, false);
 
-        return sxExecuteRet.IsSuccess == false
-            ? SxExecuteRetHelper.CreateError(sxExecuteRet.Msg, false)
-            : SxExecuteRetHelper.CreateSuccess(true);
+        var reReadRet = GetBrightFieldCenterMachinePositionValue();
+
+        return ReadBackValidationHelper.ValidateReadBack(
+            reReadRet,
+            position,
+            (apply, read) => Math.Abs(apply.X - read.X) < Constants.Tolerance && Math.Abs(apply.Y - read.Y) < Constants.Tolerance,
+            "BFCenterMachinePosition");
     }
 
     public SxExecuteRet<bool> SetDarkFieldCenterMachinePositionValue(Point position)
@@ -525,7 +536,14 @@ public sealed partial class CalibrationStageServiceImpl(
         if (sxExecuteRet.IsSuccess == false)
             return SxExecuteRetHelper.CreateError(sxExecuteRet.Msg, false);
 
-        return SxExecuteRetHelper.CreateSuccess(true);
+        var reReadRet = GetXYGlobalScale();
+
+        return ReadBackValidationHelper.ValidateReadBack(
+            reReadRet,
+            (X: xScale, Y: yScale),
+            (apply, read) => Math.Abs(apply.X - read.X) < Constants.Tolerance && Math.Abs(apply.Y - read.Y) < Constants.Tolerance,
+            "XYScale",
+            value => $"({value.X},{value.Y})");
     }
 
     public SxExecuteRet<(double X, double Y)> GetXYGlobalScale()
@@ -540,10 +558,15 @@ public sealed partial class CalibrationStageServiceImpl(
     public SxExecuteRet<bool> SetTScale(double tScale)
     {
         var sxExecuteRet = Invoke(() => Service!.UpdateScale(ESxAxisEnum.T, tScale));
+        if (sxExecuteRet.IsSuccess == false) return SxExecuteRetHelper.CreateError(sxExecuteRet.Msg, false);
 
-        return sxExecuteRet.IsSuccess
-            ? SxExecuteRetHelper.CreateSuccess(true)
-            : SxExecuteRetHelper.CreateError(sxExecuteRet.Msg, false);
+        var reReadRet = GetTScale();
+
+        return ReadBackValidationHelper.ValidateReadBack(
+            reReadRet,
+            tScale,
+            (apply, read) => Math.Abs(apply - read) < Constants.Tolerance,
+            "TScale");
     }
 
     public SxExecuteRet<double> GetTScale()
