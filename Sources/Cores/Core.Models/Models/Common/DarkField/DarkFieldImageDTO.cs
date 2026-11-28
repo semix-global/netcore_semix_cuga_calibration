@@ -156,7 +156,6 @@ public sealed class DarkFieldImageDTO :
 #pragma warning disable IDISP005
 #pragma warning disable IDISP008
 
-    [System.Text.Json.Serialization.JsonIgnore]
     [Newtonsoft.Json.JsonIgnore]
     public BitmapImage Image { get; private set; } = BitmapImage;
 
