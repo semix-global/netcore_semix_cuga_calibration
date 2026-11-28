@@ -79,6 +79,12 @@ public sealed partial class FourierCenterChannelCommands(
     [ObservableProperty]
     public partial FourierCenterChannelFlexibleApertureDTOItem? SelectedXReflectionPushItem { get; set; } = null;
 
+    [ObservableProperty]
+    public partial KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>[] XDiffractionPushItems { get; set; } = [];
+
+    [ObservableProperty]
+    public partial FourierCenterChannelFlexibleApertureDTOItem? SelectedXDiffractionPushItem { get; set; } = null;
+
     #endregion
 
     public void Initialize()
@@ -97,6 +103,11 @@ public sealed partial class FourierCenterChannelCommands(
             new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>("None", null),
             new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>($"Coarse {FourierCenterChannelFlexibleAperture.XReflectionCoarsePushItem.Step0ROI.ImageROI.Width:0.###}px", FourierCenterChannelFlexibleAperture.XReflectionCoarsePushItem),
             new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>($"Fine {FourierCenterChannelFlexibleAperture.XReflectionFinePushItem.Step0ROI.ImageROI.Width:0.###}px", FourierCenterChannelFlexibleAperture.XReflectionFinePushItem)
+        ];
+        XDiffractionPushItems =
+        [
+            new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>("None", null),
+            new KeyValuePair<string, FourierCenterChannelFlexibleApertureDTOItem?>($"Diffraction {FourierCenterChannelFlexibleAperture.XDiffractionPushItem.Step0ROI.ImageROI.Width:0.###}px", FourierCenterChannelFlexibleAperture.XDiffractionPushItem)
         ];
     }
 
@@ -143,11 +154,24 @@ public sealed partial class FourierCenterChannelCommands(
         bool isHome,
         bool isBlocker,
         Guid htmlLogUniqueId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool isDiagnosis = false)
     {
         Guard.IsTrue(isHome || isBlocker, $"At least one of {nameof(isHome)} or {nameof(isBlocker)} must be true.");
 
-        if (isBlocker) Guard.IsTrue(SelectedXReflectionPushItem is not null || SelectedYRodItem is not null, "Select at least one X reflection push or Y rod.");
+        if (isBlocker)
+        {
+            if (isDiagnosis)
+            {
+                Guard.IsTrue(SelectedXReflectionPushItem is not null || SelectedXDiffractionPushItem is not null || SelectedYRodItem is not null, "Select at least one X reflection push, X diffraction push or Y rod.");
+            }
+            else
+            {
+                Guard.IsTrue(SelectedXReflectionPushItem is not null || SelectedYRodItem is not null, "Select at least one X reflection push or Y rod.");
+            }
+        }
+
+        if (isDiagnosis == false) Guard.IsNull(SelectedXDiffractionPushItem);
 
         var detectImageDirectory = ImageFileDirectory;
 
@@ -166,8 +190,11 @@ public sealed partial class FourierCenterChannelCommands(
             fourierPupilCameraAlignmentItem.ROI.ImageROI,
             YRodAngle = SelectedYRodItem?.AngleMotorAbsoluteValue,
             XReflectionPushKind = SelectedXReflectionPushItem?.CenterChannelMotionKindEnum,
+            XDiffractionPushKind = SelectedXDiffractionPushItem?.CenterChannelMotionKindEnum,
             configuration.CenterReflectionPushMinMotorAbsoluteValue,
             configuration.CenterReflectionPushMaxMotorAbsoluteValue,
+            configuration.CenterDiffractionPushMinMotorAbsoluteValue,
+            configuration.CenterDiffractionPushMaxMotorAbsoluteValue,
             configuration.CenterXMinMotorAbsoluteValue,
             configuration.CenterXMaxMotorAbsoluteValue,
             detectImageDirectory
@@ -219,12 +246,23 @@ public sealed partial class FourierCenterChannelCommands(
                 {
                     await item.CalibratingAsync(
                         SelectedXReflectionPushItem,
+                        SelectedXDiffractionPushItem,
                         SelectedYRodItem,
                         (configuration.CenterReflectionPushMinMotorAbsoluteValue, configuration.CenterReflectionPushMaxMotorAbsoluteValue),
+                        (configuration.CenterDiffractionPushMinMotorAbsoluteValue, configuration.CenterDiffractionPushMaxMotorAbsoluteValue),
                         (configuration.CenterXMinMotorAbsoluteValue, configuration.CenterXMaxMotorAbsoluteValue),
                         cancellationToken).ConfigureAwait(false);
 
-                    fourierViewModel.SetChannel3XDiffractionPush(0d);
+                    if (isDiagnosis == false)
+                    {
+                        Guard.IsFalse(item.XDiffractionPushROI.IsSelected);
+                        Guard.IsEqualTo(item.XDiffractionPushROI.MotorAbsoluteValue, 0d);
+                    }
+
+                    Guard.IsEqualTo(item.XDiffractionPushROI.IsSelected, SelectedXDiffractionPushItem is not null);
+                    fourierViewModel.SetChannel3XDiffractionPush(item.XDiffractionPushROI.IsSelected
+                        ? item.XDiffractionPushROI.MotorAbsoluteValue
+                        : 0d);
 
                     Guard.IsEqualTo(item.XReflectionPushROI.IsSelected, SelectedXReflectionPushItem is not null);
                     fourierViewModel.SetChannel3XReflectionPush(item.XReflectionPushROI.IsSelected
@@ -301,13 +339,24 @@ public sealed partial class FourierCenterChannelCommands(
         bool isBlocker,
         Guid htmlLogUniqueId,
         CancellationToken cancellationToken,
-        bool isMoveRods = false)
+        bool isMoveRods = false,
+        bool isDiagnosis = false)
     {
         Guard.IsTrue(isHome || isBlocker, $"At least one of {nameof(isHome)} or {nameof(isBlocker)} must be true.");
 
         if (isBlocker)
         {
-            foreach (var item in items) Guard.IsTrue(item.YRodROI.IsSelected || item.XReflectionPushROI.IsSelected, "Select at least one X reflection push or Y rod.");
+            foreach (var item in items)
+            {
+                if (isDiagnosis)
+                {
+                    Guard.IsTrue(item.YRodROI.IsSelected || item.XReflectionPushROI.IsSelected || item.XDiffractionPushROI.IsSelected, "Select at least one X reflection push, X diffraction push or Y rod.");
+                }
+                else
+                {
+                    Guard.IsTrue(item.YRodROI.IsSelected || item.XReflectionPushROI.IsSelected, "Select at least one X reflection push or Y rod.");
+                }
+            }
         }
 
         var detectImageDirectory = ImageFileDirectory;
@@ -381,7 +430,16 @@ public sealed partial class FourierCenterChannelCommands(
                     {
                         foreach (var item in items)
                         {
-                            fourierViewModel.SetChannel3XDiffractionPush(0d);
+                            if (isDiagnosis == false)
+                            {
+                                Guard.IsFalse(item.XDiffractionPushROI.IsSelected);
+                                Guard.IsEqualTo(item.XDiffractionPushROI.MotorAbsoluteValue, 0d);
+                            }
+
+                            fourierViewModel.SetChannel3XDiffractionPush(item.XDiffractionPushROI.IsSelected
+                                ? item.XDiffractionPushROI.MotorAbsoluteValue
+                                : 0d);
+
                             fourierViewModel.SetChannel3XReflectionPush(item.XReflectionPushROI.IsSelected
                                 ? item.XReflectionPushROI.MotorAbsoluteValue
                                 : 0d);

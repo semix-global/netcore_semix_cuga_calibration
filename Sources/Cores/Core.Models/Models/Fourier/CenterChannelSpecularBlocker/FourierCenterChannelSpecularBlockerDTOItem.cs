@@ -18,12 +18,13 @@ namespace Core.Models.Models.Fourier.CenterChannelSpecularBlocker;
 
 public sealed partial class FourierCenterChannelSpecularBlockerDTOItem : ObservableObject, ICloneable<FourierCenterChannelSpecularBlockerDTOItem>, IDisposable
 {
-    private const string StepsComment = "Step0: Move Y rod and X reflection push home; Step1: move them to the calibrated positions. Grab Fourier images during calibration and CIB images during verification";
+    private const string StepsComment = "Step0: Move Y rod, X reflection push and X diffraction push home; Step1: move them to the calibrated positions. Grab Fourier images during calibration and CIB images during verification";
 
     private readonly BitmapImageDrawable _step0FourierBitmapImageDrawable = new();
     private readonly BitmapImageDrawable _step1FourierBitmapImageDrawable = new();
     private readonly BitmapImageROIDrawable _step1YRodBitmapImageROIDrawable;
     private readonly BitmapImageROIDrawable _step1XReflectionPushBitmapImageROIDrawable;
+    private readonly BitmapImageROIDrawable _step1XDiffractionPushBitmapImageROIDrawable;
 
     private readonly BitmapImageDrawable _step0CIBBitmapImageDrawable = new();
     private readonly BitmapImageDrawable _step1CIBBitmapImageDrawable = new();
@@ -37,6 +38,8 @@ public sealed partial class FourierCenterChannelSpecularBlockerDTOItem : Observa
     public FourierCenterChannelSpecularBlockerDTO.ROI YRodROI { get; }
 
     public FourierCenterChannelSpecularBlockerDTO.ROI XReflectionPushROI { get; }
+
+    public FourierCenterChannelSpecularBlockerDTO.ROI XDiffractionPushROI { get; }
 
     [ObservableProperty]
     public partial string RawStep0CIBImageFilePath { get; set; } = string.Empty;
@@ -75,13 +78,18 @@ public sealed partial class FourierCenterChannelSpecularBlockerDTOItem : Observa
         {
             BitmapImageROIDrawable = { ResizeJoystickStateEnum = BitmapImageROIResizeJoystickStateEnum.None }
         };
+        XDiffractionPushROI = new FourierCenterChannelSpecularBlockerDTO.ROI(_step0FourierBitmapImageDrawable)
+        {
+            BitmapImageROIDrawable = { ResizeJoystickStateEnum = BitmapImageROIResizeJoystickStateEnum.None }
+        };
         _step1YRodBitmapImageROIDrawable = new BitmapImageROIDrawable(_step1FourierBitmapImageDrawable);
         _step1XReflectionPushBitmapImageROIDrawable = new BitmapImageROIDrawable(_step1FourierBitmapImageDrawable);
+        _step1XDiffractionPushBitmapImageROIDrawable = new BitmapImageROIDrawable(_step1FourierBitmapImageDrawable);
 
         Document.RunDesign(() =>
         {
             Document.ImageModel.AddRange([_step0FourierBitmapImageDrawable, _step1FourierBitmapImageDrawable]);
-            Document.ROIModel.AddRange([YRodROI.BitmapImageROIDrawable, XReflectionPushROI.BitmapImageROIDrawable, _step1YRodBitmapImageROIDrawable, _step1XReflectionPushBitmapImageROIDrawable]);
+            Document.ROIModel.AddRange([YRodROI.BitmapImageROIDrawable, XReflectionPushROI.BitmapImageROIDrawable, XDiffractionPushROI.BitmapImageROIDrawable, _step1YRodBitmapImageROIDrawable, _step1XReflectionPushBitmapImageROIDrawable, _step1XDiffractionPushBitmapImageROIDrawable]);
         });
 
         CIBDocument.RunDesign(() => CIBDocument.ImageModel.AddRange([_step0CIBBitmapImageDrawable, _step1CIBBitmapImageDrawable]));
@@ -93,11 +101,13 @@ public sealed partial class FourierCenterChannelSpecularBlockerDTOItem : Observa
     [Newtonsoft.Json.JsonConstructor]
     private FourierCenterChannelSpecularBlockerDTOItem(
         FourierCenterChannelSpecularBlockerDTO.ROI yRodROI,
-        FourierCenterChannelSpecularBlockerDTO.ROI xReflectionPushROI)
+        FourierCenterChannelSpecularBlockerDTO.ROI xReflectionPushROI,
+        FourierCenterChannelSpecularBlockerDTO.ROI? xDiffractionPushROI)
         : this()
     {
         YRodROI.AdaptIn(yRodROI);
         XReflectionPushROI.AdaptIn(xReflectionPushROI);
+        if (xDiffractionPushROI is not null) XDiffractionPushROI.AdaptIn(xDiffractionPushROI);
     }
 
     #region Mapper
@@ -121,6 +131,7 @@ public sealed partial class FourierCenterChannelSpecularBlockerDTOItem : Observa
 
         item.YRodROI.AdaptIn(YRodROI);
         item.XReflectionPushROI.AdaptIn(XReflectionPushROI);
+        item.XDiffractionPushROI.AdaptIn(XDiffractionPushROI);
 
         return item;
     }
@@ -138,6 +149,7 @@ public sealed partial class FourierCenterChannelSpecularBlockerDTOItem : Observa
 
         YRodROI.Reset();
         XReflectionPushROI.Reset();
+        XDiffractionPushROI.Reset();
 
         Document.Reset();
 
@@ -159,12 +171,14 @@ public sealed partial class FourierCenterChannelSpecularBlockerDTOItem : Observa
 
     public async Task CalibratingAsync(
         FourierCenterChannelFlexibleApertureDTOItem? xReflectionPushItem,
+        FourierCenterChannelFlexibleApertureDTOItem? xDiffractionPushItem,
         FourierCenterChannelFlexibleApertureDTOItem? yRodItem,
         (double Min, double Max) xReflectionPushMotorRange,
+        (double Min, double Max) xDiffractionPushMotorRange,
         (double Min, double Max) yMotorRange,
         CancellationToken cancellationToken)
     {
-        Guard.IsTrue(xReflectionPushItem is not null || yRodItem is not null, "Select at least one X reflection push or Y rod.");
+        Guard.IsTrue(xReflectionPushItem is not null || xDiffractionPushItem is not null || yRodItem is not null, "Select at least one X reflection push, X diffraction push or Y rod.");
 
         try
         {
@@ -241,12 +255,12 @@ public sealed partial class FourierCenterChannelSpecularBlockerDTOItem : Observa
                 XReflectionPushROI.IsSelected = false;
             }
 
-            if (yRodItem is not null)
+            if (xDiffractionPushItem is not null)
             {
-                Guard.IsTrue(yRodItem.CenterChannelMotionKindEnum == CenterChannelMotionKindEnum.YRod);
-                Guard.IsTrue(double.IsFinite(yRodItem.PixelSize) && yRodItem.PixelSize != 0d);
+                Guard.IsTrue(xDiffractionPushItem.CenterChannelMotionKindEnum == CenterChannelMotionKindEnum.XDiffractionPush);
+                Guard.IsTrue(double.IsFinite(xDiffractionPushItem.PixelSize) && xDiffractionPushItem.PixelSize != 0d);
 
-                YRodROI.BitmapImageROIDrawable.Rect = _step0FourierBitmapImageDrawable.ImageCoordinateToCartesianCoordinate(yRodItem.Step0ROI.ImageROI);
+                XDiffractionPushROI.BitmapImageROIDrawable.Rect = _step0FourierBitmapImageDrawable.ImageCoordinateToCartesianCoordinate(xDiffractionPushItem.Step0ROI.ImageROI);
 
                 while (true)
                 {
@@ -254,7 +268,7 @@ public sealed partial class FourierCenterChannelSpecularBlockerDTOItem : Observa
 
                     var outputResult = await ModifyBitmapImageROIDrawableGetterEditor.RunAsync<ModifyBitmapImageROIDrawableGetterEditor>(Document.Edit, new ModifyBitmapImageROIDrawableInputOptions(_step0FourierBitmapImageDrawable)
                     {
-                        Title = "Adjust y-rod on the Channel3 Fourier image.",
+                        Title = "Adjust x-diffraction-push on the Channel3 Fourier image.",
                         BitmapImageROIDragMoveTypeEnum = BitmapImageROIDragMoveTypeEnum.X,
                         IsOutsideImageAllowed = true,
                         IsDeleteEnabled = false,
@@ -283,6 +297,72 @@ public sealed partial class FourierCenterChannelSpecularBlockerDTOItem : Observa
                 }
 
             OuterLoop1:
+
+                XDiffractionPushROI.BitmapImageROIDrawable.IsFixed = true;
+                XDiffractionPushROI.ImageROI = _step0FourierBitmapImageDrawable.CartesianCoordinateToImageCoordinate(XDiffractionPushROI.BitmapImageROIDrawable.Rect);
+                XDiffractionPushROI.AngleMotorAbsoluteValue = xDiffractionPushItem.AngleMotorAbsoluteValue;
+                XDiffractionPushROI.MotorAbsoluteValue = Math.Clamp(
+                    xDiffractionPushItem.Step0MotorAbsoluteValue + (XDiffractionPushROI.ImageROI.Center - xDiffractionPushItem.Step0ROI.ImageROI.Center).X * xDiffractionPushItem.PixelSize,
+                    xDiffractionPushMotorRange.Min,
+                    xDiffractionPushMotorRange.Max);
+
+                // 根据限位后的电机位置反算图像中心, 保持 ROI 尺寸并同步显示.
+                var xDiffractionPushCenterX = xDiffractionPushItem.Step0ROI.ImageROI.Center.X + (XDiffractionPushROI.MotorAbsoluteValue - xDiffractionPushItem.Step0MotorAbsoluteValue) / xDiffractionPushItem.PixelSize;
+                XDiffractionPushROI.ImageROI = (XDiffractionPushROI.ImageROI + new Vector(xDiffractionPushCenterX - XDiffractionPushROI.ImageROI.Center.X, 0d)).ImageCoordinateRound();
+                XDiffractionPushROI.BitmapImageROIDrawable.Rect = _step0FourierBitmapImageDrawable.ImageCoordinateToCartesianCoordinate(XDiffractionPushROI.ImageROI);
+                XDiffractionPushROI.IsSelected = true;
+            }
+            else
+            {
+                XDiffractionPushROI.BitmapImageROIDrawable.IsVisible = false;
+                XDiffractionPushROI.ImageROI = Rect.Empty;
+                XDiffractionPushROI.AngleMotorAbsoluteValue = 0d;
+                XDiffractionPushROI.MotorAbsoluteValue = 0d;
+                XDiffractionPushROI.IsSelected = false;
+            }
+
+            if (yRodItem is not null)
+            {
+                Guard.IsTrue(yRodItem.CenterChannelMotionKindEnum == CenterChannelMotionKindEnum.YRod);
+                Guard.IsTrue(double.IsFinite(yRodItem.PixelSize) && yRodItem.PixelSize != 0d);
+
+                YRodROI.BitmapImageROIDrawable.Rect = _step0FourierBitmapImageDrawable.ImageCoordinateToCartesianCoordinate(yRodItem.Step0ROI.ImageROI);
+
+                while (true)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    var outputResult = await ModifyBitmapImageROIDrawableGetterEditor.RunAsync<ModifyBitmapImageROIDrawableGetterEditor>(Document.Edit, new ModifyBitmapImageROIDrawableInputOptions(_step0FourierBitmapImageDrawable)
+                    {
+                        Title = "Adjust y-rod on the Channel3 Fourier image.",
+                        BitmapImageROIDragMoveTypeEnum = BitmapImageROIDragMoveTypeEnum.X,
+                        IsOutsideImageAllowed = true,
+                        IsDeleteEnabled = false,
+                        CancellationToken = cancellationToken
+                    });
+
+                    switch (outputResult)
+                    {
+                        case { OutputResultModeEnum: OutputResultModeEnum.Ok }:
+                            goto OuterLoop2;
+
+                        case { OutputResultModeEnum: OutputResultModeEnum.Cancel, CancelReason: CancelReasonEnum.Escape }:
+
+                            continue;
+
+                        case { OutputResultModeEnum: OutputResultModeEnum.Cancel, CancelReason: CancelReasonEnum.OperationCanceledException }:
+                            ThrowHelper.ThrowOperationCanceledException(cancellationToken);
+
+                            break;
+
+                        default:
+                            ThrowHelper.ThrowInvalidOperationException($"{nameof(outputResult.CancelReason)}: {outputResult.CancelReason}, {nameof(outputResult.ErrorMessage)}: {outputResult.ErrorMessage}");
+
+                            break;
+                    }
+                }
+
+            OuterLoop2:
 
                 YRodROI.BitmapImageROIDrawable.IsFixed = true;
                 YRodROI.ImageROI = _step0FourierBitmapImageDrawable.CartesianCoordinateToImageCoordinate(YRodROI.BitmapImageROIDrawable.Rect);
@@ -337,6 +417,11 @@ public sealed partial class FourierCenterChannelSpecularBlockerDTOItem : Observa
             XReflectionPushROI.BitmapImageROIDrawable.Rect = _step0FourierBitmapImageDrawable.ImageCoordinateToCartesianCoordinate(XReflectionPushROI.ImageROI);
             _step1XReflectionPushBitmapImageROIDrawable.Rect = _step1FourierBitmapImageDrawable.ImageCoordinateToCartesianCoordinate(XReflectionPushROI.ImageROI);
             XReflectionPushROI.BitmapImageROIDrawable.IsVisible = _step1XReflectionPushBitmapImageROIDrawable.IsVisible = XReflectionPushROI.IsSelected;
+
+            XDiffractionPushROI.BitmapImageROIDrawable.IsFixed = _step1XDiffractionPushBitmapImageROIDrawable.IsFixed = true;
+            XDiffractionPushROI.BitmapImageROIDrawable.Rect = _step0FourierBitmapImageDrawable.ImageCoordinateToCartesianCoordinate(XDiffractionPushROI.ImageROI);
+            _step1XDiffractionPushBitmapImageROIDrawable.Rect = _step1FourierBitmapImageDrawable.ImageCoordinateToCartesianCoordinate(XDiffractionPushROI.ImageROI);
+            XDiffractionPushROI.BitmapImageROIDrawable.IsVisible = _step1XDiffractionPushBitmapImageROIDrawable.IsVisible = XDiffractionPushROI.IsSelected;
         }
         finally
         {
@@ -393,15 +478,23 @@ public sealed partial class FourierCenterChannelSpecularBlockerDTOItem : Observa
             XReflectionPushROI.MotorAbsoluteValue,
             XReflectionPushROI.IsSelected
         }),
+        XDiffractionPush = new HtmlQuote(new
+        {
+            XDiffractionPushROI.ImageROI,
+            XDiffractionPushROI.MotorAbsoluteValue,
+            XDiffractionPushROI.IsSelected
+        }),
         Step0FourierImage = new HtmlImage(Step0FourierImageFilePath, htmlImageOverlays:
         [
             new HtmlImageRectangleOverlay(YRodROI.ImageROI),
-            new HtmlImageRectangleOverlay(XReflectionPushROI.ImageROI)
+            new HtmlImageRectangleOverlay(XReflectionPushROI.ImageROI),
+            new HtmlImageRectangleOverlay(XDiffractionPushROI.ImageROI)
         ]),
         Step1FourierImage = new HtmlImage(Step1FourierImageFilePath, htmlImageOverlays:
         [
             new HtmlImageRectangleOverlay(YRodROI.ImageROI),
-            new HtmlImageRectangleOverlay(XReflectionPushROI.ImageROI)
+            new HtmlImageRectangleOverlay(XReflectionPushROI.ImageROI),
+            new HtmlImageRectangleOverlay(XDiffractionPushROI.ImageROI)
         ])
     };
 

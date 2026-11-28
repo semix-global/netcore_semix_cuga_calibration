@@ -187,6 +187,14 @@
                                                           DisplayMemberPath="Key"
                                                           SelectedValuePath="Value"
                                                           SelectedValue="{Binding FourierCenterChannelCommands.SelectedXReflectionPushItem}" />
+                                                <ComboBox hc:TitleElement.Title="X Diffraction Push: "
+                                                          hc:TitleElement.TitlePlacement="Left"
+                                                          hc:TitleElement.TitleWidth="230"
+                                                          Style="{StaticResource ComboBoxExtend}"
+                                                          ItemsSource="{Binding FourierCenterChannelCommands.XDiffractionPushItems}"
+                                                          DisplayMemberPath="Key"
+                                                          SelectedValuePath="Value"
+                                                          SelectedValue="{Binding FourierCenterChannelCommands.SelectedXDiffractionPushItem}" />
                                                 <ComboBox hc:TitleElement.Title="Verify Laser Light: "
                                                           hc:TitleElement.TitlePlacement="Left"
                                                           hc:TitleElement.TitleWidth="230"
@@ -396,6 +404,27 @@
                                                      Style="{StaticResource TextBoxExtend}" />
                                             <TextBox Text="{Binding Cache.Item.XReflectionPushROI.IsSelected, Mode=OneWay}"
                                                      hc:TitleElement.Title="X Reflection Push Selected: "
+                                                     hc:TitleElement.TitlePlacement="Left"
+                                                     hc:TitleElement.TitleWidth="230"
+                                                     IsReadOnly="True"
+                                                     Background="{StaticResource SecondaryRegionBrush}"
+                                                     Style="{StaticResource TextBoxExtend}" />
+                                            <TextBox Text="{Binding Cache.Item.XDiffractionPushROI.ImageROI, Mode=OneWay, Converter={StaticResource RectToStringConverter}}"
+                                                     hc:TitleElement.Title="X Diffraction Push ROI(px): "
+                                                     hc:TitleElement.TitlePlacement="Left"
+                                                     hc:TitleElement.TitleWidth="230"
+                                                     IsReadOnly="True"
+                                                     Background="{StaticResource SecondaryRegionBrush}"
+                                                     Style="{StaticResource TextBoxExtend}" />
+                                            <TextBox Text="{Binding Cache.Item.XDiffractionPushROI.MotorAbsoluteValue, Mode=OneWay}"
+                                                     hc:TitleElement.Title="X Diffraction Push Position(mm): "
+                                                     hc:TitleElement.TitlePlacement="Left"
+                                                     hc:TitleElement.TitleWidth="230"
+                                                     IsReadOnly="True"
+                                                     Background="{StaticResource SecondaryRegionBrush}"
+                                                     Style="{StaticResource TextBoxExtend}" />
+                                            <TextBox Text="{Binding Cache.Item.XDiffractionPushROI.IsSelected, Mode=OneWay}"
+                                                     hc:TitleElement.Title="X Diffraction Push Selected: "
                                                      hc:TitleElement.TitlePlacement="Left"
                                                      hc:TitleElement.TitleWidth="230"
                                                      IsReadOnly="True"

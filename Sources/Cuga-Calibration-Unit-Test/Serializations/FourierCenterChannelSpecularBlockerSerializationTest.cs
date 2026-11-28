@@ -28,6 +28,7 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
         "_step1FourierBitmapImageDrawable",
         "_step1YRodBitmapImageROIDrawable",
         "_step1XReflectionPushBitmapImageROIDrawable",
+        "_step1XDiffractionPushBitmapImageROIDrawable",
         "_step0CIBBitmapImageDrawable",
         "_step1CIBBitmapImageDrawable",
         "BitmapImageROIDrawable",
@@ -107,6 +108,7 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
 
             AssertROIMatchesJson(actual.YRodROI, expected[nameof(actual.YRodROI)].Should().NotBeNull().And.BeAssignableTo<JToken>().Which);
             AssertROIMatchesJson(actual.XReflectionPushROI, expected[nameof(actual.XReflectionPushROI)].Should().NotBeNull().And.BeAssignableTo<JToken>().Which);
+            AssertROIMatchesJson(actual.XDiffractionPushROI, expected[nameof(actual.XDiffractionPushROI)].Should().NotBeNull().And.BeAssignableTo<JToken>().Which);
         }
 
         static void AssertROIMatchesJson(FourierCenterChannelSpecularBlockerDTO.ROI actual, JToken expected)
@@ -231,6 +233,10 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
             channel.XReflectionPushROI.AngleMotorAbsoluteValue = 0d;
             channel.XReflectionPushROI.MotorAbsoluteValue = Math.Round((random.NextDouble() - 0.5) * 40d, 3);
             channel.XReflectionPushROI.IsSelected = true;
+            channel.XDiffractionPushROI.ImageROI = new Rect(Math.Round(random.NextDouble() * 100d, 3), Math.Round(random.NextDouble() * 100d, 3), Math.Round(random.NextDouble() * 40d + 1d, 3), Math.Round(random.NextDouble() * 80d + 1d, 3));
+            channel.XDiffractionPushROI.AngleMotorAbsoluteValue = 0d;
+            channel.XDiffractionPushROI.MotorAbsoluteValue = Math.Round((random.NextDouble() - 0.5) * 40d, 3);
+            channel.XDiffractionPushROI.IsSelected = true;
 
             return dto;
         }
@@ -242,6 +248,8 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
             actual.YRodROI.BitmapImageROIDrawable.Should().NotBeSameAs(expected.YRodROI.BitmapImageROIDrawable);
             actual.XReflectionPushROI.Should().NotBeSameAs(expected.XReflectionPushROI);
             actual.XReflectionPushROI.BitmapImageROIDrawable.Should().NotBeSameAs(expected.XReflectionPushROI.BitmapImageROIDrawable);
+            actual.XDiffractionPushROI.Should().NotBeSameAs(expected.XDiffractionPushROI);
+            actual.XDiffractionPushROI.BitmapImageROIDrawable.Should().NotBeSameAs(expected.XDiffractionPushROI.BitmapImageROIDrawable);
             actual.Document.Should().NotBeSameAs(expected.Document);
             actual.CIBDocument.Should().NotBeSameAs(expected.CIBDocument);
         }
@@ -295,6 +303,10 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
             actual.XReflectionPushROI.AngleMotorAbsoluteValue.Should().Be(expected.XReflectionPushROI.AngleMotorAbsoluteValue);
             actual.XReflectionPushROI.MotorAbsoluteValue.Should().Be(expected.XReflectionPushROI.MotorAbsoluteValue);
             actual.XReflectionPushROI.IsSelected.Should().Be(expected.XReflectionPushROI.IsSelected);
+            actual.XDiffractionPushROI.ImageROI.Should().Be(expected.XDiffractionPushROI.ImageROI);
+            actual.XDiffractionPushROI.AngleMotorAbsoluteValue.Should().Be(expected.XDiffractionPushROI.AngleMotorAbsoluteValue);
+            actual.XDiffractionPushROI.MotorAbsoluteValue.Should().Be(expected.XDiffractionPushROI.MotorAbsoluteValue);
+            actual.XDiffractionPushROI.IsSelected.Should().Be(expected.XDiffractionPushROI.IsSelected);
         }
     }
 
