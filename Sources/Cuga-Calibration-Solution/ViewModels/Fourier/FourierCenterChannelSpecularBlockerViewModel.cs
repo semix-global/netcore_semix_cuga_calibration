@@ -338,6 +338,8 @@ public sealed partial class FourierCenterChannelSpecularBlockerViewModel(Fourier
         {
             Guard.IsTrue(ApplicationCookie.LaserLightInformations.Contains(Cache.VerifyLaserLightInformation));
 
+            StageViewModel.SetAbsoluteStageTheta(0d);
+
             var errorMessageStringBuilder = new StringBuilder();
             foreach (var selectedReviewItem in selectedReviewItems.OrderBy(t => t.ProductivityInformation))
             {

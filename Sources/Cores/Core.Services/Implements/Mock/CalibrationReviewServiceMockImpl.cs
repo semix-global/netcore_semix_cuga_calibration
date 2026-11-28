@@ -48,11 +48,11 @@ public sealed class CalibrationReviewServiceMockImpl : ICalibrationReviewService
         using var bitmapImage = CreateImage();
         using var memorySteam = new MemoryStream();
 
+        if (ReferenceEquals(bitmapImage, BitmapImage)) return SxExecuteRetHelper.CreateError<byte[]>("Simulator review image file not found.", []);
+
         bitmapImage.Save(memorySteam, ImageTypeEnum.Bmp);
 
-        return ReferenceEquals(bitmapImage, BitmapImage)
-            ? SxExecuteRetHelper.CreateError<byte[]>("Simulator review image file not found.", [])
-            : SxExecuteRetHelper.CreateSuccess(memorySteam.ToArray());
+        return SxExecuteRetHelper.CreateSuccess(memorySteam.ToArray());
     }
 
     public SxExecuteRet<Size> GetBrightFieldImagePixelSize()

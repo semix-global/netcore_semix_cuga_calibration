@@ -74,34 +74,45 @@ public sealed partial class FourierSideChannelWindowViewModel(
     {
         await Task.Run(() =>
         {
-            Cache = cacheProvider.GetOrDefault<FourierSideChannelCache>();
-
-            FourierPupilCameraAlignment = applicationCookieCacheProvider.GetCalibration<FourierPupilCameraAlignmentDTO>();
-            FourierSideChannelFlexibleAperture = applicationCookieCacheProvider.GetCalibration<FourierSideChannelFlexibleApertureDTO>();
-            MicroscopeCalChip = applicationCookieCacheProvider.GetCalibration<MicroscopeCalChipDTO>();
-
-            if (FourierSideChannelCommands.IsDevelopment && ApplicationCookie.SimulatorDirectoryInformations.Length > 0) FourierSideChannelCommands.SimulatorDirectoryInformation = ApplicationCookie.SimulatorDirectoryInformations[0];
-
-            FourierSideChannelCommands.Logger = logger;
-            FourierSideChannelCommands.ImageFileDirectory = ImageFileDirectory;
-            FourierSideChannelCommands.FourierPupilCameraAlignment = FourierPupilCameraAlignment;
-            FourierSideChannelCommands.FourierSideChannelFlexibleAperture = FourierSideChannelFlexibleAperture;
-            FourierSideChannelCommands.MicroscopeCalChip = MicroscopeCalChip;
-            FourierSideChannelCommands.Cache = Cache.FourierSideChannelSpecularBlockerCache;
-
-            FourierSideChannelCommands.Initialize();
-
-            if (Cache.FourierSideChannelSpecularBlocker.Channel1Item.Rods.Length != FourierSideChannelFlexibleAperture.Channel1Item.RodResults.Length
-                || Cache.FourierSideChannelSpecularBlocker.Channel2Item.Rods.Length != FourierSideChannelFlexibleAperture.Channel2Item.RodResults.Length)
+            try
             {
-                Cache.FourierSideChannelSpecularBlocker.Dispose();
-                Cache.FourierSideChannelSpecularBlocker = new FourierSideChannelSpecularBlockerDTO(FourierSideChannelFlexibleAperture.Channel1Item.RodResults.Length);
-            }
+                Cache = cacheProvider.GetOrDefault<FourierSideChannelCache>();
 
-            Cache.FourierSideChannelSpecularBlocker.Channel1Item.Review();
-            Cache.FourierSideChannelSpecularBlocker.Channel2Item.Review();
-            Cache.FourierSideChannelSpecularBlocker.Channel1Item.ReviewCIB();
-            Cache.FourierSideChannelSpecularBlocker.Channel2Item.ReviewCIB();
+                FourierPupilCameraAlignment = applicationCookieCacheProvider.GetCalibration<FourierPupilCameraAlignmentDTO>();
+                FourierSideChannelFlexibleAperture = applicationCookieCacheProvider.GetCalibration<FourierSideChannelFlexibleApertureDTO>();
+                MicroscopeCalChip = applicationCookieCacheProvider.GetCalibration<MicroscopeCalChipDTO>();
+
+                if (FourierSideChannelCommands.IsDevelopment && ApplicationCookie.SimulatorDirectoryInformations.Length > 0) FourierSideChannelCommands.SimulatorDirectoryInformation = ApplicationCookie.SimulatorDirectoryInformations[0];
+
+                FourierSideChannelCommands.Logger = logger;
+                FourierSideChannelCommands.ImageFileDirectory = ImageFileDirectory;
+                FourierSideChannelCommands.FourierPupilCameraAlignment = FourierPupilCameraAlignment;
+                FourierSideChannelCommands.FourierSideChannelFlexibleAperture = FourierSideChannelFlexibleAperture;
+                FourierSideChannelCommands.MicroscopeCalChip = MicroscopeCalChip;
+                FourierSideChannelCommands.Cache = Cache.FourierSideChannelSpecularBlockerCache;
+
+                FourierSideChannelCommands.Initialize();
+
+                if (Cache.FourierSideChannelSpecularBlocker.Channel1Item.Rods.Length != FourierSideChannelFlexibleAperture.Channel1Item.RodResults.Length
+                    || Cache.FourierSideChannelSpecularBlocker.Channel2Item.Rods.Length != FourierSideChannelFlexibleAperture.Channel2Item.RodResults.Length)
+                {
+                    Cache.FourierSideChannelSpecularBlocker.Dispose();
+                    Cache.FourierSideChannelSpecularBlocker = new FourierSideChannelSpecularBlockerDTO(FourierSideChannelFlexibleAperture.Channel1Item.RodResults.Length);
+                }
+
+                Cache.FourierSideChannelSpecularBlocker.Channel1Item.Review();
+                Cache.FourierSideChannelSpecularBlocker.Channel2Item.Review();
+                Cache.FourierSideChannelSpecularBlocker.Channel1Item.ReviewCIB();
+                Cache.FourierSideChannelSpecularBlocker.Channel2Item.ReviewCIB();
+            }
+            catch (Exception ex)
+            {
+                dialogWindowProvider.ShowDialog($"""
+                                                 {Name}: Load Cache Failed
+                                                 {ex.Message}
+                                                 """, DialogButtonsEnum.OK, DialogIconEnum.Warning);
+                logger.LogError(ex, "{Name}: Load Cache Failed", Name);
+            }
         }).ConfigureAwait(true);
     }
 
@@ -131,12 +142,16 @@ public sealed partial class FourierSideChannelWindowViewModel(
 
         Cache.FourierSideChannelSpecularBlocker.ProductivityInformation = Cache.FourierSideChannelSpecularBlockerCache.ProductivityInformation;
 
+        await FourierSideChannelCommands.InitializeOpticsAsync(cancellationToken).ConfigureAwait(false);
+
         return true;
     }, isSilent, cancellationToken).ConfigureAwait(false);
 
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task<bool> Step1Async(bool isSilent, CancellationToken cancellationToken) => await InvokeAsync(1, async () =>
     {
+        await FourierSideChannelCommands.InitializeOpticsAsync(cancellationToken).ConfigureAwait(false);
+
         logger.LogHtmlInformation("Get Home Fourier Image", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
 
         var isSuccessCalibrate = await FourierSideChannelCommands.InvokeCalibrateAsync(
@@ -161,6 +176,8 @@ public sealed partial class FourierSideChannelWindowViewModel(
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task<bool> Step2Async(bool isSilent, CancellationToken cancellationToken) => await InvokeAsync(2, async () =>
     {
+        await FourierSideChannelCommands.InitializeOpticsAsync(cancellationToken).ConfigureAwait(false);
+
         logger.LogHtmlInformation("Get Blocker Fourier Image", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
 
         var isSuccessCalibrate = await FourierSideChannelCommands.InvokeCalibrateAsync(

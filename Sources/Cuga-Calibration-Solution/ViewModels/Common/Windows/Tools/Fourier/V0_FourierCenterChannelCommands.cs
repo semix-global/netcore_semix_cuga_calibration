@@ -111,6 +111,13 @@ public sealed partial class V0FourierCenterChannelCommands(
         ];
     }
 
+    public async Task InitializeOpticsAsync(CancellationToken cancellationToken)
+    {
+        laserViewModel.ToggleOpticsMagType(Cache.ProductivityInformation);
+        opticsViewModel.SetOpticsConfiguration(Cache.Item.OpticsConfiguration);
+        await microscopeViewModel.SwitchMicroscopeLensInformationNotAutoFocusAsync(Cache.Item.MicroscopeLensInformation, isMoveToMicroscopeCenter: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task AlignmentAsync(
         Guid htmlLogUniqueId,
         CancellationToken cancellationToken)
@@ -131,10 +138,6 @@ public sealed partial class V0FourierCenterChannelCommands(
             else AlignmentUserControlViewModel.IsDarkFieldAlignment = false;
 
             await AlignmentUserControlViewModel.AlignmentAsync(cancellationToken).ConfigureAwait(false);
-
-            laserViewModel.ToggleOpticsMagType(Cache.ProductivityInformation);
-            opticsViewModel.SetOpticsConfiguration(Cache.Item.OpticsConfiguration);
-            await microscopeViewModel.SwitchMicroscopeLensInformationNotAutoFocusAsync(Cache.Item.MicroscopeLensInformation, isMoveToMicroscopeCenter: false, cancellationToken: cancellationToken).ConfigureAwait(false);
 
             stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(
                 Cache.Item.FindBFMachinePosition != Point.Origin
