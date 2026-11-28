@@ -1,0 +1,6 @@
+outs:
+- md5: d50881d88dfcbff34fb47e22a6368ab1.dir
+  size: 41324390
+  nfiles: 16
+  hash: md5
+  path: FourierSideChannelWindowViewModel

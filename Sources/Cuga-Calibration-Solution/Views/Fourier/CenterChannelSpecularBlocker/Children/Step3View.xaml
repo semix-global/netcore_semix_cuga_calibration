@@ -36,7 +36,7 @@
                            Status="{Binding Cache.Item.LaserLightInformation}"
                            Color="{StaticResource SuccessBrush}" />
                 <hc:Shield Subject="Shiny Wafer BF Machine Position(um): "
-                           Status="{Binding Cache.Item.ShinyWaferFindBFMachinePosition, Converter={StaticResource PointToStringConverter}}"
+                           Status="{Binding Cache.Item.FindBFMachinePosition, Converter={StaticResource PointToStringConverter}}"
                            Color="{StaticResource SuccessBrush}" />
             </hc:UniformSpacingPanel>
             <Border Grid.Row="2" Style="{StaticResource BorderRegion}">
@@ -46,18 +46,18 @@
                                   hc:TitleElement.TitlePlacement="Left"
                                   hc:TitleElement.TitleWidth="190"
                                   Style="{StaticResource ComboBoxExtend}"
-                                  ItemsSource="{Binding YRodItems}"
+                                  ItemsSource="{Binding FourierCenterChannelCommands.YRodItems}"
                                   DisplayMemberPath="Key"
                                   SelectedValuePath="Value"
-                                  SelectedValue="{Binding SelectedYRodItem}" />
+                                  SelectedValue="{Binding FourierCenterChannelCommands.SelectedYRodItem}" />
                         <ComboBox hc:TitleElement.Title="X Reflection Push: "
                                   hc:TitleElement.TitlePlacement="Left"
                                   hc:TitleElement.TitleWidth="190"
                                   Style="{StaticResource ComboBoxExtend}"
-                                  ItemsSource="{Binding XReflectionPushItems}"
+                                  ItemsSource="{Binding FourierCenterChannelCommands.XReflectionPushItems}"
                                   DisplayMemberPath="Key"
                                   SelectedValuePath="Value"
-                                  SelectedValue="{Binding SelectedXReflectionPushItem}" />
+                                  SelectedValue="{Binding FourierCenterChannelCommands.SelectedXReflectionPushItem}" />
                         <StackPanel>
                             <TextBlock Text="Result"
                                        HorizontalAlignment="Center"

@@ -23,10 +23,10 @@
     </PropertyGroup>
 
     <PropertyGroup>
-        <Version>2.2026.1128-preview.0</Version>
-        <AssemblyVersion>2.2026.1128.0</AssemblyVersion>
-        <FileVersion>2.2026.1128.0</FileVersion>
-        <InformationalVersion>2.2026.1128-preview.0</InformationalVersion>
+        <Version>2.2026.1128-preview.1</Version>
+        <AssemblyVersion>2.2026.1128.1</AssemblyVersion>
+        <FileVersion>2.2026.1128.1</FileVersion>
+        <InformationalVersion>2.2026.1128-preview.1</InformationalVersion>
     </PropertyGroup>
 
 </Project>

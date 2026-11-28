@@ -3,6 +3,7 @@ using Core.Models.Enums.Optics;
 using Core.Models.Helper;
 using Core.Models.Models.Common.Pattern;
 using Core.Services.Interfaces;
+using Microsoft.Extensions.Configuration;
 using Net.Utilities.Attributes;
 using Net.Utilities.Enums;
 using Semix.CoreLib;
@@ -13,10 +14,8 @@ using System.IO;
 namespace Core.Services.Implements.Mock;
 
 [IOCAppService(ServiceType = typeof(ICalibrationOpticsService), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton, IOCEnvironmentEnum = IOCEnvironmentEnum.Development)]
-public sealed class CalibrationOpticsServiceMockImpl : ICalibrationOpticsService
+public sealed class CalibrationOpticsServiceMockImpl(IConfiguration configuration) : ICalibrationOpticsService
 {
-    public string? SimulatorProductivityInformationsFilePath { get; set; }
-
     private double _currentDOEMotorValue;
     private double _currentRelayMotorValue;
     private double _currentINCMotorValue;
@@ -37,7 +36,9 @@ public sealed class CalibrationOpticsServiceMockImpl : ICalibrationOpticsService
 
     public SxExecuteRet<IReadOnlyList<ProductivityInformation>> GetProductivityInformations()
     {
-        ProductivityInformation[] productivityInformations = SimulatorProductivityInformationsFilePath is null
+        var simulatorProductivityInformationsFilePath = configuration["CalibrationOptics:SimulatorProductivityInformationsFilePath"];
+
+        ProductivityInformation[] productivityInformations = simulatorProductivityInformationsFilePath is null
             ?
             [
                 ProductivityInformation.Default.Clone().AdaptIn(
@@ -171,7 +172,7 @@ public sealed class CalibrationOpticsServiceMockImpl : ICalibrationOpticsService
             ]
             :
             [
-                .. Newtonsoft.Json.Linq.JArray.Parse(File.ReadAllText(SimulatorProductivityInformationsFilePath))
+                .. Newtonsoft.Json.Linq.JArray.Parse(File.ReadAllText(simulatorProductivityInformationsFilePath))
                     .Select(t =>
                         ProductivityInformation.Default.Clone().AdaptIn(
                             new C2MProductivityInfo

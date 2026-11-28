@@ -1,5 +1,4 @@
 using Net.Utilities.Mapper.Interfaces;
-using System.Text.Json.Serialization;
 
 namespace Core.Utilities.WPF.Assembly.Model;
 
@@ -11,13 +10,13 @@ public class VersionInfo : ICloneable<VersionInfo>
     /// <summary>
     /// 元数据信息
     /// </summary>
-    [JsonPropertyOrder(0)]
+    [Newtonsoft.Json.JsonProperty(Order = 0)]
     public Metadata Metadata { get; set; } = new();
 
     /// <summary>
     /// 程序集信息列表
     /// </summary>
-    [JsonPropertyOrder(1)]
+    [Newtonsoft.Json.JsonProperty(Order = 1)]
     public List<AssemblyInfo> Assemblies { get; set; } = [];
 
     public VersionInfo Clone() => new()
