@@ -300,7 +300,7 @@ public sealed partial class V0FourierCenterChannelCommands(
 
             using var bitmapImage = fourierViewModel.GetImage(
                 Cache.ProductivityInformation,
-                bfPosition,
+                startCurrentBFPosition,
                 Cache.Item.ScanLength,
                 3,
                 (false, Cache.Item.LaserLightInformation),
@@ -488,7 +488,7 @@ public sealed partial class V0FourierCenterChannelCommands(
                 var darkFieldImages = await cibViewModel.GetPMTImagesAsync(
                     Cache.ProductivityInformation,
                     StageCoordinateSystemEnum.Dark,
-                    bfPosition,
+                    startCurrentBFPosition,
                     Cache.VerifyImageWidth,
                     cibInformations,
                     (false, Cache.Item.CalChipSiteModelEnum),

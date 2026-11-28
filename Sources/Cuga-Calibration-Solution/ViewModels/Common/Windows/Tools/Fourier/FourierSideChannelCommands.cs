@@ -225,7 +225,7 @@ public sealed partial class FourierSideChannelCommands(
 
             using var bitmapImage = fourierViewModel.GetImage(
                 Cache.ProductivityInformation,
-                bfPosition,
+                startCurrentBFPosition,
                 Cache.Item.ScanLength,
                 item.ChannelId,
                 (false, Cache.Item.LaserLightInformation),
@@ -390,7 +390,7 @@ public sealed partial class FourierSideChannelCommands(
                 var darkFieldImages = await cibViewModel.GetPMTImagesAsync(
                     Cache.ProductivityInformation,
                     StageCoordinateSystemEnum.Dark,
-                    bfPosition,
+                    startCurrentBFPosition,
                     Cache.VerifyImageWidth,
                     cibInformations,
                     (false, Cache.Item.CalChipSiteModelEnum),
