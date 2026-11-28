@@ -82,6 +82,7 @@ public sealed partial class FourierSideChannelCommands(
             dialogWindowProvider.ShowDialog($"Current Productivity: {Cache.ProductivityInformation}, CalChip: {Cache.Item.CalChipSiteModelEnum}. Do you want to align?", DialogButtonsEnum.OK, DialogIconEnum.Question);
 
             AlignmentUserControlViewModel.CalChipSiteModelEnum = Cache.Item.CalChipSiteModelEnum;
+            AlignmentUserControlViewModel.ProductivityInformation = Cache.ProductivityInformation;
 
             if (dialogWindowProvider.TryShowDialog("Yes: use dark field alignment? No: to use bright field alignment?",
                     out var dialogResult,
