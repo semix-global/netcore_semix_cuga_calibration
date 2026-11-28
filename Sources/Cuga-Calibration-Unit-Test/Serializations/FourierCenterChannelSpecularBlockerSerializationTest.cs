@@ -3,6 +3,7 @@ using AwesomeAssertions.Execution;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Core.Models.Enums.CIB;
 using Core.Models.Enums.Optics;
+using Core.Models.Enums.Stage;
 using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Common.Pattern;
 using Core.Models.Models.Fourier.CenterChannelFlexibleAperture;
@@ -27,6 +28,7 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
         "_step1FourierBitmapImageDrawable",
         "_step1YRodBitmapImageROIDrawable",
         "_step1XReflectionPushBitmapImageROIDrawable",
+        "_step1XDiffractionPushBitmapImageROIDrawable",
         "_step0CIBBitmapImageDrawable",
         "_step1CIBBitmapImageDrawable",
         "BitmapImageROIDrawable",
@@ -106,6 +108,7 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
 
             AssertROIMatchesJson(actual.YRodROI, expected[nameof(actual.YRodROI)].Should().NotBeNull().And.BeAssignableTo<JToken>().Which);
             AssertROIMatchesJson(actual.XReflectionPushROI, expected[nameof(actual.XReflectionPushROI)].Should().NotBeNull().And.BeAssignableTo<JToken>().Which);
+            AssertROIMatchesJson(actual.XDiffractionPushROI, expected[nameof(actual.XDiffractionPushROI)].Should().NotBeNull().And.BeAssignableTo<JToken>().Which);
         }
 
         static void AssertROIMatchesJson(FourierCenterChannelSpecularBlockerDTO.ROI actual, JToken expected)
@@ -230,6 +233,10 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
             channel.XReflectionPushROI.AngleMotorAbsoluteValue = 0d;
             channel.XReflectionPushROI.MotorAbsoluteValue = Math.Round((random.NextDouble() - 0.5) * 40d, 3);
             channel.XReflectionPushROI.IsSelected = true;
+            channel.XDiffractionPushROI.ImageROI = new Rect(Math.Round(random.NextDouble() * 100d, 3), Math.Round(random.NextDouble() * 100d, 3), Math.Round(random.NextDouble() * 40d + 1d, 3), Math.Round(random.NextDouble() * 80d + 1d, 3));
+            channel.XDiffractionPushROI.AngleMotorAbsoluteValue = 0d;
+            channel.XDiffractionPushROI.MotorAbsoluteValue = Math.Round((random.NextDouble() - 0.5) * 40d, 3);
+            channel.XDiffractionPushROI.IsSelected = true;
 
             return dto;
         }
@@ -241,6 +248,8 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
             actual.YRodROI.BitmapImageROIDrawable.Should().NotBeSameAs(expected.YRodROI.BitmapImageROIDrawable);
             actual.XReflectionPushROI.Should().NotBeSameAs(expected.XReflectionPushROI);
             actual.XReflectionPushROI.BitmapImageROIDrawable.Should().NotBeSameAs(expected.XReflectionPushROI.BitmapImageROIDrawable);
+            actual.XDiffractionPushROI.Should().NotBeSameAs(expected.XDiffractionPushROI);
+            actual.XDiffractionPushROI.BitmapImageROIDrawable.Should().NotBeSameAs(expected.XDiffractionPushROI.BitmapImageROIDrawable);
             actual.Document.Should().NotBeSameAs(expected.Document);
             actual.CIBDocument.Should().NotBeSameAs(expected.CIBDocument);
         }
@@ -294,6 +303,10 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
             actual.XReflectionPushROI.AngleMotorAbsoluteValue.Should().Be(expected.XReflectionPushROI.AngleMotorAbsoluteValue);
             actual.XReflectionPushROI.MotorAbsoluteValue.Should().Be(expected.XReflectionPushROI.MotorAbsoluteValue);
             actual.XReflectionPushROI.IsSelected.Should().Be(expected.XReflectionPushROI.IsSelected);
+            actual.XDiffractionPushROI.ImageROI.Should().Be(expected.XDiffractionPushROI.ImageROI);
+            actual.XDiffractionPushROI.AngleMotorAbsoluteValue.Should().Be(expected.XDiffractionPushROI.AngleMotorAbsoluteValue);
+            actual.XDiffractionPushROI.MotorAbsoluteValue.Should().Be(expected.XDiffractionPushROI.MotorAbsoluteValue);
+            actual.XDiffractionPushROI.IsSelected.Should().Be(expected.XDiffractionPushROI.IsSelected);
         }
     }
 
@@ -316,7 +329,8 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
                 OpticsCollectorPolarizationModeEnum = OpticsCollectorPolarizationModeEnum.N
             },
             ScanLength = 510.5,
-            ShinyWaferFindBFMachinePosition = new Point(3.5, 4.5),
+            CalChipSiteModelEnum = CalChipSiteModelEnum.HazeModel,
+            FindBFMachinePosition = new Point(3.5, 4.5),
             Id = 51,
             Expiration = 52,
             IsDeleted = false,
@@ -339,7 +353,8 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
                 OpticsCollectorPolarizationModeEnum = OpticsCollectorPolarizationModeEnum.None
             },
             ScanLength = 720.25,
-            ShinyWaferFindBFMachinePosition = new Point(13.5, 14.5),
+            CalChipSiteModelEnum = CalChipSiteModelEnum.DswModel,
+            FindBFMachinePosition = new Point(13.5, 14.5),
             Id = 53,
             Expiration = 54,
             IsDeleted = true,
@@ -363,6 +378,7 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
                 CIBProfileMode = CIBProfileModeEnum.PMTLog,
                 IsKeepRawImageCIBProfileModeEnum = true
             },
+            VerifyCIBPMTId = 12,
             VerifyImageWidth = 2048,
             ExtinctionRatioThreshold = 0.35,
             Items = new ConcurrentDictionary<ProductivityInformation, FourierCenterChannelSpecularBlockerCacheItem>
@@ -394,6 +410,7 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
         actual.VerifyCIBConfiguration.IsL0K.Should().Be(expected.VerifyCIBConfiguration.IsL0K);
         actual.VerifyCIBConfiguration.CIBProfileMode.Should().Be(expected.VerifyCIBConfiguration.CIBProfileMode);
         actual.VerifyCIBConfiguration.IsKeepRawImageCIBProfileModeEnum.Should().Be(expected.VerifyCIBConfiguration.IsKeepRawImageCIBProfileModeEnum);
+        actual.VerifyCIBPMTId.Should().Be(expected.VerifyCIBPMTId);
         actual.VerifyImageWidth.Should().Be(expected.VerifyImageWidth);
         actual.ExtinctionRatioThreshold.Should().Be(expected.ExtinctionRatioThreshold);
 
@@ -424,7 +441,8 @@ public sealed class FourierCenterChannelSpecularBlockerSerializationTest(HostFix
             actualItem.OpticsConfiguration.OpticsPolarizationModeEnum.Should().Be(expectedItem.OpticsConfiguration.OpticsPolarizationModeEnum);
             actualItem.OpticsConfiguration.OpticsCollectorPolarizationModeEnum.Should().Be(expectedItem.OpticsConfiguration.OpticsCollectorPolarizationModeEnum);
             actualItem.ScanLength.Should().Be(expectedItem.ScanLength);
-            actualItem.ShinyWaferFindBFMachinePosition.Should().Be(expectedItem.ShinyWaferFindBFMachinePosition);
+            actualItem.CalChipSiteModelEnum.Should().Be(expectedItem.CalChipSiteModelEnum);
+            actualItem.FindBFMachinePosition.Should().Be(expectedItem.FindBFMachinePosition);
 
             actualItem.Id.Should().Be(isUseCacheSettings ? 0L : expectedItem.Id);
             actualItem.Expiration.Should().Be(isUseCacheSettings ? 0L : expectedItem.Expiration);

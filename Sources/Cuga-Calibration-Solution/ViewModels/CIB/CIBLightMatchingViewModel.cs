@@ -687,7 +687,7 @@ public sealed partial class CIBLightMatchingViewModel : CalibrationViewModelBase
                             var itemItem = item.Items[index];
 
                             var imageFilePath = Path.Combine(detectImageDirectory, itemItem.CIBInformation.ToString(), $"{DateTimeHelper.DateTime2String(DateTime.Now, Constants.LongFileDateTimeFormat)}.png");
-                            darkFieldImage.Image.SaveImage(imageFilePath);// 长图存jpg会报错
+                            darkFieldImage.Image.SaveImage(imageFilePath); // 长图存jpg会报错
 
                             // 失败不立即中断: 先记录原因, 本轮全部打印完毕后统一抛出
                             string? failureMessage = null;

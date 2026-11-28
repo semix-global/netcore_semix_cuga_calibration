@@ -23,7 +23,6 @@ public sealed partial class LightMatchingSetting : ObservableObject
     public AlgoCSharpLightMatchingSetting AlgoCSharp { get; set; } = new();
 
     /// <summary>Halcon 算法库本次不实现，暂不设子对象</summary>
-
     public LightMatchingSetting() => Restore(true);
 
     /// <summary>按属性声明顺序写回默认值；isSilent 为 false 时弹 Restored Ok</summary>

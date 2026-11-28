@@ -6,6 +6,7 @@ using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Common.Pattern;
 using Core.Services.Interfaces;
 using CugaCalibration.Core.Services.Interfaces;
+using CugaCalibration.ViewModels.Common.Windows.Tools.Fourier;
 using CugaCalibration.ViewModels.Fourier;
 using Local.SQL.Cache.Providers.Services.Interfaces;
 using Local.SQL.DB.Providers.Models.Entities.DTO;
@@ -53,10 +54,12 @@ public sealed partial class ApplicationCookieServiceImpl(
         {
 #if B3
             return sysMenuDTO.Component != typeof(FourierCenterChannelFlexibleApertureViewModel).FullName
-                   && sysMenuDTO.Component != typeof(FourierCenterChannelSpecularBlockerViewModel).FullName;
+                   && sysMenuDTO.Component != typeof(FourierCenterChannelSpecularBlockerViewModel).FullName
+                   && sysMenuDTO.Component != typeof(FourierCenterChannelWindowViewModel).FullName;
 #elif B4
             return sysMenuDTO.Component != typeof(V0FourierCenterChannelFlexibleApertureViewModel).FullName
-                   && sysMenuDTO.Component != typeof(V0FourierCenterChannelSpecularBlockerViewModel).FullName;
+                   && sysMenuDTO.Component != typeof(V0FourierCenterChannelSpecularBlockerViewModel).FullName
+                   && sysMenuDTO.Component != typeof(V0FourierCenterChannelWindowViewModel).FullName;
 #else
             return true;
 #endif

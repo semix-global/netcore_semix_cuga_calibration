@@ -1,9 +1,7 @@
-using CommunityToolkit.Diagnostics;
 using Core.Models.Enums.Optics;
 using Core.Models.Exceptions;
 using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Common.Pattern;
-using Core.Services.Implements.Mock;
 using Core.Services.Interfaces;
 using Microsoft.Extensions.Hosting;
 using Net.Utilities.Attributes;
@@ -218,20 +216,5 @@ public sealed class OpticsViewModel(
         var ret = calibrationOpticsService.SetROOSMotorAbsoluteValue(value);
 
         if (ret.IsSuccess == false) throw new CugaException(ret.ErrorMsg);
-    }
-
-    public void UseSimulatorProductivityInformations(string? simulatorProductivityInformationsFilePath)
-    {
-        Guard.IsTrue(hostEnvironment.IsDevelopment(), "Simulator productivity informations can only be used in development environment.");
-
-        var mock = Guard.IsAssignableToTypeAndReturn<CalibrationOpticsServiceMockImpl>(calibrationOpticsService);
-
-        mock.SimulatorProductivityInformationsFilePath = simulatorProductivityInformationsFilePath;
-
-        var productivityInformations = GetProductivityInformations();
-
-        applicationCookie.ProductivityInformations = [.. productivityInformations.Select(t => t.Clone())];
-
-        Guard.IsNotEmpty(applicationCookie.ProductivityInformations);
     }
 }

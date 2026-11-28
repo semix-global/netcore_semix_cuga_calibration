@@ -332,40 +332,30 @@ public static class AODWaveformGenerator1
         /// AOD波形信号
         ///</summary>
         [Newtonsoft.Json.JsonIgnore]
-        [System.Text.Json.Serialization.JsonIgnore]
-        [System.Xml.Serialization.XmlIgnore]
         public IReadOnlyList<Point> Signals { get; internal set; } = [];
 
         /// <summary>
         /// AOD波形信号FFT分析
         ///</summary>
         [Newtonsoft.Json.JsonIgnore]
-        [System.Text.Json.Serialization.JsonIgnore]
-        [System.Xml.Serialization.XmlIgnore]
         public IReadOnlyList<Point> FFTSignals { get; internal set; } = [];
 
         /// <summary>
         /// AOD波形频率补偿信号
         ///</summary>
         [Newtonsoft.Json.JsonIgnore]
-        [System.Text.Json.Serialization.JsonIgnore]
-        [System.Xml.Serialization.XmlIgnore]
         public IReadOnlyList<Point> FrequencyCoefficients { get; internal set; } = [];
 
         /// <summary>
         /// AOD波形线性频率信号
         ///</summary>
         [Newtonsoft.Json.JsonIgnore]
-        [System.Text.Json.Serialization.JsonIgnore]
-        [System.Xml.Serialization.XmlIgnore]
         public IReadOnlyList<Point> FlatnessFrequencySignals { get; internal set; } = [];
 
         /// <summary>
         /// AOD波形线性相位信号
         ///</summary>
         [Newtonsoft.Json.JsonIgnore]
-        [System.Text.Json.Serialization.JsonIgnore]
-        [System.Xml.Serialization.XmlIgnore]
         public IReadOnlyList<Point> FlatnessPhaseSignals { get; internal set; } = [];
     }
 

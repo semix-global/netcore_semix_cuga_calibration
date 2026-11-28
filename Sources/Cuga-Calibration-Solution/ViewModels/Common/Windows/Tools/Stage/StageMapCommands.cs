@@ -188,7 +188,7 @@ public sealed partial class StageMapCommands(
                 if (IsDevelopment)
                 {
                     double x, y;
-                    var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "Template", $"Index{CacheItem.StageMapTemplates.Length}.json"), cancellationToken));
+                    var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "Template", $"Index{CacheItem.StageMapTemplates.Length}.json"), cancellationToken).ConfigureAwait(false));
                     x = jObject.Value<double>(nameof(x));
                     y = jObject.Value<double>(nameof(y));
                     stageMapTemplatePoint.FindBFMachinePosition = new Point(x, y);
@@ -446,7 +446,8 @@ public sealed partial class StageMapCommands(
 
             AlignmentResult = newAlignmentResult;
 
-            stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum)), CalChipSiteModelEnum);
+            stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(
+                CacheItem.StageMapTemplates.FirstOrDefault()?.FindBFMachinePosition ?? MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum)), CalChipSiteModelEnum);
 
             Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
             {
@@ -464,7 +465,7 @@ public sealed partial class StageMapCommands(
             if (IsDevelopment)
             {
                 double waferRadius, diePitchWidth, diePitchHeight;
-                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "WaferMap.json"), cancellationToken));
+                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "WaferMap.json"), cancellationToken).ConfigureAwait(false));
                 waferRadius = jObject.Value<double>(nameof(waferRadius));
                 diePitchWidth = jObject.Value<double>(nameof(diePitchWidth));
                 diePitchHeight = jObject.Value<double>(nameof(diePitchHeight));
@@ -853,7 +854,7 @@ public sealed partial class StageMapCommands(
         var scaleCache = applicationCookieService.GetCache<ChuckGlobalScaleErrorCache>(cancellationToken);
 
         Guard.IsTrue(gantryCache.Threshold > 0d, "Chuck Gantry Error Threshold is not set. Run Chuck Gantry calibration first.");
-        Guard.IsTrue(scaleCache.Threshold.X > 0d && scaleCache.Threshold.Y > 0d, "Chuck Global Scale Error Threshold is not set. Run Chuck Global Scale Error calibration first.");
+        Guard.IsTrue(scaleCache.Threshold is { X: > 0d, Y: > 0d }, "Chuck Global Scale Error Threshold is not set. Run Chuck Global Scale Error calibration first.");
 
         var gantryError = ChuckGantryCalibrationViewModel.CalibrationGantryHLength * Math.Tan(stageMap.GantryErrorAngle * Math.PI / 180d);
         var diameter = scaleCache.WaferRadius * 2d;
@@ -911,7 +912,7 @@ public sealed partial class StageMapCommands(
                                                                                                                            && t.PmtId == cacheDFItem.CIBInformation.PMTId);
             if (IsDevelopment)
             {
-                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "PixelSize.json"), cancellationToken));
+                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "PixelSize.json"), cancellationToken).ConfigureAwait(false));
                 xPixelSize = jObject.Value<double>(nameof(xPixelSize));
                 yPixelSize = jObject.Value<double>(nameof(yPixelSize));
 
@@ -944,7 +945,7 @@ public sealed partial class StageMapCommands(
             var size = applicationCookieService.GetCalibrations<MicroscopePixelSizeDTO>(cancellationToken).SingleOrDefault(t => t.MicroscopeLensInformation == Cache.MicroscopeLensInformation);
             if (IsDevelopment)
             {
-                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "PixelSize.json"), cancellationToken));
+                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "PixelSize.json"), cancellationToken).ConfigureAwait(false));
                 xPixelSize = jObject.Value<double>(nameof(xPixelSize));
                 yPixelSize = jObject.Value<double>(nameof(yPixelSize));
 

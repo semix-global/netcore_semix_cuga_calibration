@@ -16,6 +16,7 @@ using Net.Utilities.Enums;
 using Net.Utilities.Helpers.Helpers.Files;
 using Net.Utilities.Models.Geometries;
 using Net.Utilities.WPF.MVVM.ViewModels.Bases;
+using System.IO;
 
 namespace CugaCalibration.ViewModels.Common;
 
@@ -471,9 +472,13 @@ public sealed class StageViewModel(
 
         var mock = Guard.IsAssignableToTypeAndReturn<CalibrationStageServiceMockImpl>(calibrationStageService);
 
-        mock.SimulatorBFMachinePosition = simulatorBFMachinePositionFilePath is not null
-            ? FileHelper.DeserializeOperate<Point>(simulatorBFMachinePositionFilePath)
-            : null;
+        if (simulatorBFMachinePositionFilePath is not null)
+        {
+            Guard.IsTrue(File.Exists(simulatorBFMachinePositionFilePath));
+
+            mock.SimulatorBFMachinePosition = FileHelper.DeserializeOperate<Point>(simulatorBFMachinePositionFilePath);
+        }
+        else mock.SimulatorBFMachinePosition = null;
 
         applicationCookie.BFCenterMachinePosition = BrightFieldToMachinePosition(Point.Origin);
     }
@@ -484,9 +489,13 @@ public sealed class StageViewModel(
 
         var mock = Guard.IsAssignableToTypeAndReturn<CalibrationStageServiceMockImpl>(calibrationStageService);
 
-        mock.SimulatorDFMachinePosition = simulatorDFMachinePositionFilePath is not null
-            ? FileHelper.DeserializeOperate<Point>(simulatorDFMachinePositionFilePath)
-            : null;
+        if (simulatorDFMachinePositionFilePath is not null)
+        {
+            Guard.IsTrue(File.Exists(simulatorDFMachinePositionFilePath));
+
+            mock.SimulatorDFMachinePosition = FileHelper.DeserializeOperate<Point>(simulatorDFMachinePositionFilePath);
+        }
+        else mock.SimulatorDFMachinePosition = null;
 
         applicationCookie.DFCenterMachinePosition = DarkFieldToMachinePosition(Point.Origin);
     }
