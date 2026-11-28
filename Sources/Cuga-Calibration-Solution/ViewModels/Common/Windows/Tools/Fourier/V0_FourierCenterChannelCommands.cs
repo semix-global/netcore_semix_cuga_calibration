@@ -253,6 +253,11 @@ public sealed partial class V0FourierCenterChannelCommands(
                         (configuration.CenterYMinMotorAbsoluteValue, configuration.CenterYMaxMotorAbsoluteValue),
                         cancellationToken).ConfigureAwait(false);
 
+                    Guard.IsEqualTo(item.XPushROI.IsSelected, SelectedXPushItem is not null);
+                    fourierViewModel.SetChannel3XPush(item.XPushROI.IsSelected
+                        ? item.XPushROI.MotorAbsoluteValue
+                        : 0d);
+
                     if (isDiagnosis == false)
                     {
                         Guard.IsFalse(item.XRodROI.IsSelected);
@@ -263,11 +268,6 @@ public sealed partial class V0FourierCenterChannelCommands(
                     fourierViewModel.SetChannel3XTurntable(
                         item.XRodROI.IsSelected ? item.XRodROI.AngleMotorAbsoluteValue : 0d,
                         item.XRodROI.IsSelected ? item.XRodROI.MotorAbsoluteValue : 0d);
-
-                    Guard.IsEqualTo(item.XPushROI.IsSelected, SelectedXPushItem is not null);
-                    fourierViewModel.SetChannel3XPush(item.XPushROI.IsSelected
-                        ? item.XPushROI.MotorAbsoluteValue
-                        : 0d);
 
                     Guard.IsEqualTo(item.YRodROI.IsSelected, SelectedYRodItem is not null);
                     fourierViewModel.SetChannel3YTurntable(
@@ -430,6 +430,10 @@ public sealed partial class V0FourierCenterChannelCommands(
                     {
                         foreach (var item in items)
                         {
+                            fourierViewModel.SetChannel3XPush(item.XPushROI.IsSelected
+                                ? item.XPushROI.MotorAbsoluteValue
+                                : 0d);
+
                             if (isDiagnosis == false)
                             {
                                 Guard.IsFalse(item.XRodROI.IsSelected);
@@ -439,9 +443,6 @@ public sealed partial class V0FourierCenterChannelCommands(
                             fourierViewModel.SetChannel3XTurntable(
                                 item.XRodROI.IsSelected ? item.XRodROI.AngleMotorAbsoluteValue : 0d,
                                 item.XRodROI.IsSelected ? item.XRodROI.MotorAbsoluteValue : 0d);
-                            fourierViewModel.SetChannel3XPush(item.XPushROI.IsSelected
-                                ? item.XPushROI.MotorAbsoluteValue
-                                : 0d);
 
                             fourierViewModel.SetChannel3YTurntable(
                                 item.YRodROI.IsSelected ? item.YRodROI.AngleMotorAbsoluteValue : 0d,
