@@ -87,7 +87,7 @@ public sealed partial class SettingCalibrateItemsStatusViewModel : SettingViewMo
         {
             try
             {
-                var appliedFilePath = _configViewModel.GetAppliedCalibrateResultFilePath();
+                var appliedFilePath = _applicationCookie.AppliedCalibrateResultFilePath;
                 _getResultFileService.SetResultFilePath(appliedFilePath);
 
                 // 每次切换都重新加载
@@ -293,7 +293,7 @@ public sealed partial class SettingCalibrateItemsStatusViewModel : SettingViewMo
             }
 
             // 序列化覆盖原先的result
-            var appliedFilePath = _configViewModel.GetAppliedCalibrateResultFilePath();
+            var appliedFilePath = _applicationCookie.AppliedCalibrateResultFilePath;
 
             var calibrationVersionDTO = _calibrationVersionFactory.CreateInstanceFromCurrentDatabase(Path.GetFileName(appliedFilePath));
 

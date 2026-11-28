@@ -63,6 +63,11 @@ public sealed partial class MicroscopeLensInformation :
 
     public override bool Equals(object? obj) => obj is MicroscopeLensInformation other && Equals(other);
 
+    /// <summary>
+    /// 用于监控属性是否有变更
+    /// </summary>
+    public bool IsStrictlyEqual(MicroscopeLensInformation? other) => other is not null && CompareTo(other) == 0;
+
     // ReSharper disable NonReadonlyMemberInGetHashCode
     public override int GetHashCode() => HashCode.Combine(LensCode);
     // ReSharper restore NonReadonlyMemberInGetHashCode

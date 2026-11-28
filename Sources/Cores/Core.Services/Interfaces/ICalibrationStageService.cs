@@ -333,7 +333,7 @@ public partial interface ICalibrationStageService
     #region Gantry
 
     /// <summary>
-    /// 设置gantry
+    /// 设置gantry, 下发后自动回读并校验, 不一致时返回失败
     /// </summary>
     /// <param name="gantryOffset">gantry offset</param>
     /// <returns>是否成功</returns>
@@ -348,7 +348,7 @@ public partial interface ICalibrationStageService
     #endregion
 
     /// <summary>
-    /// 设置明场中心的机械位置
+    /// 设置明场中心的机械位置, 下发后自动回读并校验, 不一致时返回失败
     /// </summary>
     /// <param name="position">新的明场中心Stage物理坐标</param>
     /// <returns>是否成功</returns>
@@ -362,7 +362,7 @@ public partial interface ICalibrationStageService
     SxExecuteRet<bool> SetDarkFieldCenterMachinePositionValue(Point position);
 
     /// <summary>
-    /// 设置全局比例误差系数
+    /// 设置全局比例误差系数, 下发后自动回读并校验, 不一致时返回失败
     /// </summary>
     /// <param name="xScale">X轴比例系数</param>
     /// <param name="yScale">Y轴比例系数</param>
@@ -376,7 +376,7 @@ public partial interface ICalibrationStageService
     SxExecuteRet<(double X, double Y)> GetXYGlobalScale();
 
     /// <summary>
-    /// 设置旋转比例误差系数
+    /// 设置旋转比例误差系数, 下发后自动回读并校验, 不一致时返回失败
     /// </summary>
     /// <param name="tScale">T轴比例系数</param>
     /// <returns>是否成功</returns>

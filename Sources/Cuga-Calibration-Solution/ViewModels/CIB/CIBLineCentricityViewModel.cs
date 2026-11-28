@@ -197,7 +197,6 @@ public sealed partial class CIBLineCentricityViewModel(IApplicationCookieService
                 return true;
 
             case 2:
-                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(
                     Cache.Item.FindBFMachinePosition == Point.Origin
                         ? MicroscopeCalChip.GetBFMachinePosition(Cache.CalChipSiteModelEnum)
@@ -206,6 +205,7 @@ public sealed partial class CIBLineCentricityViewModel(IApplicationCookieService
                 return true;
 
             case 3:
+                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(
                     Cache.Item.FindBFMachinePosition == Point.Origin
                         ? MicroscopeCalChip.GetBFMachinePosition(Cache.CalChipSiteModelEnum)
@@ -250,14 +250,13 @@ public sealed partial class CIBLineCentricityViewModel(IApplicationCookieService
             Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
             {
                 Cache.ProductivityInformation,
-                Cache.Item.MicroscopeLensInformation,
                 Cache.Item.LaserLightInformation,
+                Cache.Item.CIBInformation,
                 OpticsConfiguration = new HtmlQuote(Cache.Item.OpticsConfiguration.ToHtmlAnonymous()),
                 CIBConfiguration = new HtmlQuote(Cache.Item.CIBConfiguration.ToHtmlAnonymous())
             }), HtmlLogUniqueId.LoggingHtml());
 
-            return ApplicationCookie.MicroscopeLensInformations.Contains(Cache.Item.MicroscopeLensInformation)
-                   && ApplicationCookie.LaserLightInformations.Contains(Cache.Item.LaserLightInformation)
+            return ApplicationCookie.LaserLightInformations.Contains(Cache.Item.LaserLightInformation)
                    && ApplicationCookie.CIBInformations.Contains(Cache.Item.CIBInformation);
         });
     }
@@ -297,6 +296,7 @@ public sealed partial class CIBLineCentricityViewModel(IApplicationCookieService
     {
         return InvokeCalibrateAsync(async () =>
         {
+            Guard.IsTrue(ApplicationCookie.MicroscopeLensInformations.Contains(Cache.Item.MicroscopeLensInformation));
             Guard.IsEqualTo(Cache.Item.MicroscopeLensInformation, MicroscopeViewModel.GetCurrentMicroscopeLensInformation());
 
             Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
@@ -399,7 +399,7 @@ public sealed partial class CIBLineCentricityViewModel(IApplicationCookieService
 
             Guard.IsNotEqualTo(ChuckCenter.NewBFCenterStagePosition, Point.Origin);
             Guard.IsEqualTo(ChuckCenter.IsOk, true);
-            StageViewModel.SetBrightFieldCenterMachinePositionValue(ChuckCenter.NewBFCenterStagePosition, HtmlLogUniqueId);
+            StageViewModel.SetBrightFieldCenterMachinePositionValue(ChuckCenter.NewBFCenterStagePosition);
 
             var xPixelSize = CIBXPixelSizes.Single(t => t.ProductivityInformation == Cache.ProductivityInformation);
             Guard.IsGreaterThan(xPixelSize.XPixelSize, 0);
@@ -447,13 +447,16 @@ public sealed partial class CIBLineCentricityViewModel(IApplicationCookieService
     {
         await InvokeVerifyAsync(async () =>
         {
-            if (SelectedReviewItems.Count == 0)
+            // 快照开始时的选择, 避免 verify 过程中界面选择改变影响后续遍历, 保存和结果判断
+            var selectedReviewItems = SelectedReviewItems.ToList();
+
+            if (selectedReviewItems.Count == 0)
             {
                 DialogWindowProvider.ShowDialog("Please select a review item!", DialogButtonsEnum.OK, DialogIconEnum.Warning);
                 return false;
             }
 
-            var productiveGroups = SelectedReviewItems.GroupBy(t => t.ProductivityInformation).ToList();
+            var productiveGroups = selectedReviewItems.GroupBy(t => t.ProductivityInformation).ToList();
             if (productiveGroups.Count > 1)
             {
                 DialogWindowProvider.ShowDialog("Please select same optics mag items!", DialogButtonsEnum.OK, DialogIconEnum.Warning);
@@ -464,7 +467,7 @@ public sealed partial class CIBLineCentricityViewModel(IApplicationCookieService
 
             Guard.IsNotEqualTo(ChuckCenter.NewBFCenterStagePosition, Point.Origin);
             Guard.IsEqualTo(ChuckCenter.IsOk, true);
-            StageViewModel.SetBrightFieldCenterMachinePositionValue(ChuckCenter.NewBFCenterStagePosition, HtmlLogUniqueId);
+            StageViewModel.SetBrightFieldCenterMachinePositionValue(ChuckCenter.NewBFCenterStagePosition);
 
             var xPixelSize = CIBXPixelSizes.Single(t => t.ProductivityInformation == Cache.ProductivityInformation);
             Guard.IsGreaterThan(xPixelSize.XPixelSize, 0);
@@ -506,7 +509,7 @@ public sealed partial class CIBLineCentricityViewModel(IApplicationCookieService
 
             var errorMessageStringBuilder = new StringBuilder();
 
-            foreach (var selectedReviewItem in SelectedReviewItems.OrderBy(t => t.PmtId))
+            foreach (var selectedReviewItem in selectedReviewItems.OrderBy(t => t.PmtId))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -593,9 +596,9 @@ public sealed partial class CIBLineCentricityViewModel(IApplicationCookieService
                 selectedReviewItem.IsVerified = isOk;
             }
 
-            Guard.IsTrue(Save(SelectedReviewItems, cancellationToken));
+            Guard.IsTrue(Save(selectedReviewItems, cancellationToken));
 
-            var result = SelectedReviewItems.All(t => t.IsOk);
+            var result = selectedReviewItems.All(t => t.IsOk);
 
             DialogWindowProvider.ShowDialog($"""
                                              Verify : {(result ? "OK" : "Failed")}

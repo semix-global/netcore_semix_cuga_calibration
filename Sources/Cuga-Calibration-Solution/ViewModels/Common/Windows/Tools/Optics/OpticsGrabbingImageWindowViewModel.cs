@@ -75,6 +75,8 @@ public abstract partial class AbstractOpticsGrabbingImageWindowViewModel<TCache>
         Results = [];
 
         Cache = CacheProvider.GetOrDefault<TCache>();
+
+        if (Cache.CIBInformations.All(ApplicationCookie.CIBInformations.Contains) == false) Cache.CIBInformations = [];
     }).ConfigureAwait(false);
 
     protected virtual bool InvokeDarkFieldImageDTO(DarkFieldImageDTO darkFieldImage)

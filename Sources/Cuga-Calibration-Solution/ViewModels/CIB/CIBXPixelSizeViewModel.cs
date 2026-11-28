@@ -257,8 +257,8 @@ public sealed partial class CIBXPixelSizeViewModel : CalibrationViewModelBase<CI
             {
                 Cache.ProductivityInformation,
                 Cache.Item.MicroscopeLensInformation,
-                Cache.Item.CIBInformation,
                 Cache.Item.LaserLightInformation,
+                Cache.Item.CIBInformation,
                 OpticsConfiguration = new HtmlQuote(Cache.Item.OpticsConfiguration.ToHtmlAnonymous()),
                 CIBConfiguration = new HtmlQuote(Cache.Item.CIBConfiguration.ToHtmlAnonymous())
             }), HtmlLogUniqueId.LoggingHtml());
@@ -638,7 +638,9 @@ public sealed partial class CIBXPixelSizeViewModel : CalibrationViewModelBase<CI
     {
         await InvokeVerifyAsync(async () =>
         {
-            if (SelectedReviewItems.Count == 0)
+            var selectedReviewItems = SelectedReviewItems.ToList();
+
+            if (selectedReviewItems.Count == 0)
             {
                 DialogWindowProvider.ShowDialog("Please select a review item!", DialogButtonsEnum.OK, DialogIconEnum.Warning);
                 return false;
@@ -646,7 +648,7 @@ public sealed partial class CIBXPixelSizeViewModel : CalibrationViewModelBase<CI
 
             var errorMessageStringBuilder = new StringBuilder();
 
-            foreach (var selectedReviewItem in SelectedReviewItems.OrderBy(t => t.ProductivityInformation))
+            foreach (var selectedReviewItem in selectedReviewItems.OrderBy(t => t.ProductivityInformation))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -829,9 +831,9 @@ public sealed partial class CIBXPixelSizeViewModel : CalibrationViewModelBase<CI
                 selectedReviewItem.IsVerified = isOk;
             }
 
-            Guard.IsTrue(Save(SelectedReviewItems, cancellationToken));
+            Guard.IsTrue(Save(selectedReviewItems, cancellationToken));
 
-            var result = SelectedReviewItems.All(t => t.IsOk);
+            var result = selectedReviewItems.All(t => t.IsOk);
 
             DialogWindowProvider.ShowDialog($"""
                                              Verify : {(result ? "OK" : "Failed")}

@@ -44,19 +44,6 @@
                                        FontWeight="Bold"
                                        Style="{StaticResource TextBlockDefaultInfo}" />
                         </StackPanel>
-                        <hc:ComboBox x:Name="MagCombobox"
-                                     HorizontalAlignment="Left"
-                                     hc:TitleElement.TitlePlacement="Left"
-                                     hc:TitleElement.TitleWidth="160"
-                                     hc:TitleElement.Title="Magnification: "
-                                     SelectedItem="{Binding Cache.Item.MicroscopeLensInformation, UpdateSourceTrigger=PropertyChanged}"
-                                     ItemsSource="{Binding ApplicationCookie.MicroscopeLensInformations}">
-                            <hc:ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding LensName}" />
-                                </DataTemplate>
-                            </hc:ComboBox.ItemTemplate>
-                        </hc:ComboBox>
                         <hc:ComboBox HorizontalAlignment="Left"
                                      hc:TitleElement.TitlePlacement="Left"
                                      hc:TitleElement.TitleWidth="160"

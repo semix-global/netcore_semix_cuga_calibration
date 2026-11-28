@@ -465,7 +465,9 @@ public sealed partial class CIBIlluminationProfileViewModel : CalibrationViewMod
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task VerifyAsync(CancellationToken cancellationToken)
     {
-        if (SelectedReviewItems.Count == 0)
+        var selectedReviewItems = SelectedReviewItems.ToList();
+
+        if (selectedReviewItems.Count == 0)
         {
             DialogWindowProvider.ShowDialog("Please select a review item!", DialogButtonsEnum.OK, DialogIconEnum.Warning);
             return;
@@ -475,7 +477,7 @@ public sealed partial class CIBIlluminationProfileViewModel : CalibrationViewMod
         {
             var errorMessageStringBuilder = new StringBuilder();
 
-            foreach (var selectedReviewItem in SelectedReviewItems
+            foreach (var selectedReviewItem in selectedReviewItems
                          .OrderBy(t => t.ProductivityInformation)
                          .ThenBy(t => t.OpticsApodizationModeEnum)
                          .ThenBy(t => t.OpticsPolarizationModeEnum)
@@ -520,9 +522,9 @@ public sealed partial class CIBIlluminationProfileViewModel : CalibrationViewMod
                 }
             }
 
-            Guard.IsTrue(Save(SelectedReviewItems, cancellationToken));
+            Guard.IsTrue(Save(selectedReviewItems, cancellationToken));
 
-            var result = SelectedReviewItems.All(t => t.IsOk);
+            var result = selectedReviewItems.All(t => t.IsOk);
 
             DialogWindowProvider.ShowDialog($"""
                                              Verify : {(result ? "OK" : "Failed")}

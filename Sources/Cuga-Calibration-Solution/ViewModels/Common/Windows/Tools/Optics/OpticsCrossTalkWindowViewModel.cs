@@ -259,6 +259,8 @@ public sealed partial class OpticsCrossTalkWindowViewModel(
     private void Loaded()
     {
         Cache = cacheProvider.GetOrDefault<OpticsCrossTalkCache>();
+
+        if (Cache.CIBInformations.All(ApplicationCookie.CIBInformations.Contains) == false) Cache.CIBInformations = [];
     }
 
     [RelayCommand(IncludeCancelCommand = true)]

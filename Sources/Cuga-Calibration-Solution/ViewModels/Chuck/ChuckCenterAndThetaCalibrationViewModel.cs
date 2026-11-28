@@ -9,8 +9,6 @@ using Core.Models.Models.Chuck.CenterAndTheta;
 using Core.Models.Models.Chuck.Gantry;
 using Core.Models.Models.Chuck.GlobalScaleError;
 using Core.Models.Models.Microscope.PixelSize;
-using CugaCalibration.Core.Services.Implements;
-using CugaCalibration.Core.Services.Interfaces;
 using CugaCalibration.ViewModels.Common.Windows.Tools.Alignment;
 using Microsoft.Extensions.Hosting;
 using Net.Utilities.Attributes;
@@ -33,8 +31,6 @@ public sealed partial class ChuckCenterAndThetaCalibrationViewModel : Calibratio
 {
     private readonly StageDirectionTypeEnum[] _stageDirectionTypeEnums = [StageDirectionTypeEnum.Up, StageDirectionTypeEnum.Down, StageDirectionTypeEnum.Left, StageDirectionTypeEnum.Right];
     private readonly IHostEnvironment _hostEnvironment;
-    private readonly ControllerGuard<double> _tScaleGuard;
-    private readonly ControllerGuard<Point> _bfMachineCenterGuard;
 
     #region 属性
 
@@ -97,19 +93,6 @@ public sealed partial class ChuckCenterAndThetaCalibrationViewModel : Calibratio
     public ChuckCenterAndThetaCalibrationViewModel(IHostEnvironment hostEnvironment)
     {
         _hostEnvironment = hostEnvironment;
-        _tScaleGuard = new ControllerGuard<double>(
-            "TScale",
-            () => StageViewModel.GetTScale(),
-            value => StageViewModel.SetTScale(value, HtmlLogUniqueId),
-            Logger,
-            message => DialogWindowProvider.ShowDialog(message, DialogButtonsEnum.OK, DialogIconEnum.Warning));
-
-        _bfMachineCenterGuard = new ControllerGuard<Point>(
-            "BrightFieldCenterMachineStagePosition",
-            () => StageViewModel.GetBrightFieldCenterMachineStagePosition(),
-            value => StageViewModel.SetBrightFieldCenterMachinePositionValue(value, HtmlLogUniqueId),
-            Logger,
-            message => DialogWindowProvider.ShowDialog(message, DialogButtonsEnum.OK, DialogIconEnum.Warning));
     }
 
     #region 控制校准业务重载
@@ -124,8 +107,6 @@ public sealed partial class ChuckCenterAndThetaCalibrationViewModel : Calibratio
         Calibration = ApplicationCookieService.GetCalibration<ChuckCenterAndThetaItemDto>(cancellationToken);
 
         UpdateEntryStatus(Calibration, cancellationToken);
-
-        ControllerGuardScope.RestoreControllers(_tScaleGuard, _bfMachineCenterGuard);
 
         return true;
     }
@@ -150,8 +131,6 @@ public sealed partial class ChuckCenterAndThetaCalibrationViewModel : Calibratio
 
     protected override async Task<bool> CancelingAsync()
     {
-        ControllerGuardScope.RestoreControllers(_tScaleGuard, _bfMachineCenterGuard);
-
         return await base.CancelingAsync().ConfigureAwait(false);
     }
 
@@ -228,8 +207,6 @@ public sealed partial class ChuckCenterAndThetaCalibrationViewModel : Calibratio
                 break;
 
             case 7:
-                _tScaleGuard.WriteController();
-
                 Cache.SiteDirection = StageDirectionTypeEnum.Right;
 
                 StageViewModel.SetAbsoluteStageTheta(Cache.ThetaAngle);
@@ -251,7 +228,7 @@ public sealed partial class ChuckCenterAndThetaCalibrationViewModel : Calibratio
     {
         return InvokeCalibrateAsync(async () =>
         {
-            _tScaleGuard.WriteController(1d);
+            StageViewModel.SetTScale(1d);
 
             AlignmentUserControlViewModel.CalChipSiteModelEnum = CalChipSiteModelEnum.ChuckModel;
             AlignmentUserControlViewModel.IsDarkFieldAlignment = false;
@@ -439,132 +416,127 @@ public sealed partial class ChuckCenterAndThetaCalibrationViewModel : Calibratio
     {
         return await InvokeCalibrateAsync(async () =>
         {
-            _tScaleGuard.WriteController();
+            await Task.CompletedTask.ConfigureAwait(false);
 
-            return await ControllerGuardScope.RunAsync([_tScaleGuard], async context =>
+            var (isSuccess, errorMessage) = Cache.Step4Verify();
+            if (isSuccess == false)
             {
-                await Task.CompletedTask.ConfigureAwait(false);
+                Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header3, new HtmlComment($"Cache varify error:{errorMessage}"), HtmlLogUniqueId.LoggingHtml());
+                DialogWindowProvider.ShowDialog(errorMessage, DialogButtonsEnum.OK, DialogIconEnum.Warning);
 
-                var (isSuccess, errorMessage) = Cache.Step4Verify();
-                if (isSuccess == false)
+                return false;
+            }
+
+            ClearCalibrationTemp();
+
+            Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
+            {
+                Cache.RotateAngle,
+                Cache.CenterCalibrationThreshold,
+                Cache.RotateScaleThreshold,
+                Cache.BaseLowSiteFindPosition,
+                Cache.BaseHighSiteFindPosition,
+                Cache.LowToHighMagnificationOffset,
+                Cache.TopLowSitePosition,
+                Cache.BottomLowSitePosition,
+                Cache.LeftLowSitePosition,
+                Cache.RightLowSitePosition
+            }), HtmlLogUniqueId.LoggingHtml());
+
+            // 初始化
+            var calibrationItemDto = new ChuckCenterAndThetaItemDto
+            {
+                LowMicroscopeLensInformation = Cache.LowMicroscopeLensInformation,
+                HighMicroscopeLensInformation = Cache.HighMicroscopeLensInformation,
+                AppliedScaleT = 1d,
+                PositiveMatchResult = new ChuckGlobalTemplateMatchDtoItem
                 {
-                    Logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header3, new HtmlComment($"Cache varify error:{errorMessage}"), HtmlLogUniqueId.LoggingHtml());
-                    context.Defer(() => DialogWindowProvider.ShowDialog(errorMessage, DialogButtonsEnum.OK, DialogIconEnum.Warning));
+                    LensInformation = Cache.HighMicroscopeLensInformation,
+                    TopPosition = Cache.TopLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle - Cache.RotateAngle),
+                    BottomPosition = Cache.BottomLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle - Cache.RotateAngle),
+                    LeftPosition = Cache.LeftLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle - Cache.RotateAngle),
+                    RightPosition = Cache.RightLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle - Cache.RotateAngle)
+                },
+                NegativeMatchResult = new ChuckGlobalTemplateMatchDtoItem
+                {
+                    LensInformation = Cache.HighMicroscopeLensInformation,
+                    TopPosition = Cache.TopLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle + Cache.RotateAngle),
+                    BottomPosition = Cache.BottomLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle + Cache.RotateAngle),
+                    LeftPosition = Cache.LeftLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle + Cache.RotateAngle),
+                    RightPosition = Cache.RightLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle + Cache.RotateAngle)
+                }
+            };
 
-                    return false;
+            var scaleCalibrationResult = false;
+            foreach (var time in Enumerable.Range(1, Cache.Times))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                Logger.LogHtmlInformation($"Calibration Times: {time}", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
+                var selectChuckCenterAndThetaItemDto = SelectCenterAndThetaItemDto = calibrationItemDto.Clone();
+
+                SynchronizationContextProvider.Send(() => ChuckCenterAndThetaItemDtoList.Add(selectChuckCenterAndThetaItemDto));
+
+                GetChuckCenterAndThetaScaleResult(selectChuckCenterAndThetaItemDto, cancellationToken);
+
+                if (Math.Abs(selectChuckCenterAndThetaItemDto.ScaleErrorUmAverage) < Cache.RotateScaleThreshold)
+                {
+                    scaleCalibrationResult = true;
+                    break;
                 }
 
-                ClearCalibrationTemp();
+                calibrationItemDto.AppliedScaleT *= selectChuckCenterAndThetaItemDto.ResultScaleT;
+            }
 
-                Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
-                {
-                    Cache.RotateAngle,
-                    Cache.CenterCalibrationThreshold,
-                    Cache.RotateScaleThreshold,
-                    Cache.BaseLowSiteFindPosition,
-                    Cache.BaseHighSiteFindPosition,
-                    Cache.LowToHighMagnificationOffset,
-                    Cache.TopLowSitePosition,
-                    Cache.BottomLowSitePosition,
-                    Cache.LeftLowSitePosition,
-                    Cache.RightLowSitePosition
-                }), HtmlLogUniqueId.LoggingHtml());
+            var chuckCenterPosition = new Point(
+                ChuckCenterAndThetaItemDtoList.Average(t => t.ChuckCenterPosition.X),
+                ChuckCenterAndThetaItemDtoList.Average(t => t.ChuckCenterPosition.Y));
 
-                // 初始化
-                var calibrationItemDto = new ChuckCenterAndThetaItemDto
-                {
-                    LowMicroscopeLensInformation = Cache.LowMicroscopeLensInformation,
-                    HighMicroscopeLensInformation = Cache.HighMicroscopeLensInformation,
-                    AppliedScaleT = 1d,
-                    PositiveMatchResult = new ChuckGlobalTemplateMatchDtoItem
-                    {
-                        LensInformation = Cache.HighMicroscopeLensInformation,
-                        TopPosition = Cache.TopLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle - Cache.RotateAngle),
-                        BottomPosition = Cache.BottomLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle - Cache.RotateAngle),
-                        LeftPosition = Cache.LeftLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle - Cache.RotateAngle),
-                        RightPosition = Cache.RightLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle - Cache.RotateAngle)
-                    },
-                    NegativeMatchResult = new ChuckGlobalTemplateMatchDtoItem
-                    {
-                        LensInformation = Cache.HighMicroscopeLensInformation,
-                        TopPosition = Cache.TopLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle + Cache.RotateAngle),
-                        BottomPosition = Cache.BottomLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle + Cache.RotateAngle),
-                        LeftPosition = Cache.LeftLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle + Cache.RotateAngle),
-                        RightPosition = Cache.RightLowSitePosition.DegreeAngleByOrigin(Cache.ThetaAngle + Cache.RotateAngle)
-                    }
-                };
+            var bFCenterStagePosition = StageViewModel.GetBrightFieldCenterMachineStagePosition();
+            var (xDirection, yDirection) = StageViewModel.GetMachineDirection();
 
-                var scaleCalibrationResult = false;
-                foreach (var time in Enumerable.Range(1, Cache.Times))
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
+            ResultCenterAndThetaItemDto = ChuckCenterAndThetaItemDtoList.Last();
+            ResultCenterAndThetaItemDto.ChuckCenterPosition = chuckCenterPosition;
+            ResultCenterAndThetaItemDto.BFCenterStagePosition = bFCenterStagePosition;
+            ResultCenterAndThetaItemDto.NewBFCenterStagePosition = new Point(bFCenterStagePosition.X + xDirection * chuckCenterPosition.X, bFCenterStagePosition.Y + yDirection * chuckCenterPosition.Y);
 
-                    Logger.LogHtmlInformation($"Calibration Times: {time}", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
-                    var selectChuckCenterAndThetaItemDto = SelectCenterAndThetaItemDto = calibrationItemDto.Clone();
+            var chuckCenterCalibrationResult = chuckCenterPosition != Point.Origin
+                                               && Math.Abs(chuckCenterPosition.X) < Cache.CenterCalibrationThreshold
+                                               && Math.Abs(chuckCenterPosition.Y) < Cache.CenterCalibrationThreshold;
 
-                    SynchronizationContextProvider.Send(() => ChuckCenterAndThetaItemDtoList.Add(selectChuckCenterAndThetaItemDto));
+            var result = scaleCalibrationResult && chuckCenterCalibrationResult;
 
-                    GetChuckCenterAndThetaScaleResult(selectChuckCenterAndThetaItemDto, cancellationToken);
+            ResultCenterAndThetaItemDto.IsCalibrated = result;
 
-                    if (Math.Abs(selectChuckCenterAndThetaItemDto.ScaleErrorUmAverage) < Cache.RotateScaleThreshold)
-                    {
-                        scaleCalibrationResult = true;
-                        break;
-                    }
+            Guard.IsTrue(Save(ResultCenterAndThetaItemDto, cancellationToken));
 
-                    calibrationItemDto.AppliedScaleT *= selectChuckCenterAndThetaItemDto.ResultScaleT;
-                }
+            Logger.LogHtmlInformation($"Calibration Result {(result ? "OK" : "Failed")}", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
+            {
+                ChuckCenterIsOK = chuckCenterCalibrationResult,
+                ThetaScaleIsOK = scaleCalibrationResult,
+                XDirection = xDirection,
+                YDirection = yDirection,
+                ResultCenterAndThetaItemDto.ChuckCenterPosition,
+                ResultCenterAndThetaItemDto.BFCenterStagePosition,
+                ChuckCenterResult = ResultCenterAndThetaItemDto.NewBFCenterStagePosition,
+                ResultCenterAndThetaItemDto.AppliedScaleT,
+                ResultCenterAndThetaItemDto.RealAngleOffsetAverage,
+                ResultCenterAndThetaItemDto.ScaleErrorUmAverage,
+                ResultChuckCenterCurve = new HtmlPlot2DLinesChart([
+                    ("PointX-PointY", ChuckCenterAndThetaItemDtoList.Select(t => t.ChuckCenterPosition).ToList())
+                ], "ResultChuckCenterCurve"),
+                ResultScaleValueCurve = new HtmlPlot2DLinesChart([
+                    ("Times-ScaleResult", ChuckCenterAndThetaItemDtoList.Select(t => t.ResultScaleT).ToList().ToPoints())
+                ], "ResultScaleValueCurve"),
+                ResultScaleErrorUmCurve = new HtmlPlot2DLinesChart([
+                    ("Times-ScaleErrorUm", ChuckCenterAndThetaItemDtoList.Select(t => t.ScaleErrorUmAverage).ToList().ToPoints())
+                ], "ArcLengthErrorCurve"),
+                ResultAngleOffsetCurve = new HtmlPlot2DLinesChart([
+                    ("Times-RealAngleOffset", ChuckCenterAndThetaItemDtoList.Select(t => t.RealAngleOffsetAverage).ToList().ToPoints())
+                ], "RealAngleOffset")
+            }), HtmlLogUniqueId.LoggingHtml());
 
-                var chuckCenterPosition = new Point(
-                    ChuckCenterAndThetaItemDtoList.Average(t => t.ChuckCenterPosition.X),
-                    ChuckCenterAndThetaItemDtoList.Average(t => t.ChuckCenterPosition.Y));
-
-                var bFCenterStagePosition = StageViewModel.GetBrightFieldCenterMachineStagePosition();
-                var (xDirection, yDirection) = StageViewModel.GetMachineDirection();
-
-                ResultCenterAndThetaItemDto = ChuckCenterAndThetaItemDtoList.Last();
-                ResultCenterAndThetaItemDto.ChuckCenterPosition = chuckCenterPosition;
-                ResultCenterAndThetaItemDto.BFCenterStagePosition = bFCenterStagePosition;
-                ResultCenterAndThetaItemDto.NewBFCenterStagePosition = new Point(bFCenterStagePosition.X + xDirection * chuckCenterPosition.X, bFCenterStagePosition.Y + yDirection * chuckCenterPosition.Y);
-
-                var chuckCenterCalibrationResult = chuckCenterPosition != Point.Origin
-                                                   && Math.Abs(chuckCenterPosition.X) < Cache.CenterCalibrationThreshold
-                                                   && Math.Abs(chuckCenterPosition.Y) < Cache.CenterCalibrationThreshold;
-
-                var result = scaleCalibrationResult && chuckCenterCalibrationResult;
-
-                ResultCenterAndThetaItemDto.IsCalibrated = result;
-
-                Guard.IsTrue(Save(ResultCenterAndThetaItemDto, cancellationToken));
-
-                Logger.LogHtmlInformation($"Calibration Result {(result ? "OK" : "Failed")}", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
-                {
-                    ChuckCenterIsOK = chuckCenterCalibrationResult,
-                    ThetaScaleIsOK = scaleCalibrationResult,
-                    XDirection = xDirection,
-                    YDirection = yDirection,
-                    ResultCenterAndThetaItemDto.ChuckCenterPosition,
-                    ResultCenterAndThetaItemDto.BFCenterStagePosition,
-                    ChuckCenterResult = ResultCenterAndThetaItemDto.NewBFCenterStagePosition,
-                    ResultCenterAndThetaItemDto.AppliedScaleT,
-                    ResultCenterAndThetaItemDto.RealAngleOffsetAverage,
-                    ResultCenterAndThetaItemDto.ScaleErrorUmAverage,
-                    ResultChuckCenterCurve = new HtmlPlot2DLinesChart([
-                        ("PointX-PointY", ChuckCenterAndThetaItemDtoList.Select(t => t.ChuckCenterPosition).ToList())
-                    ], "ResultChuckCenterCurve"),
-                    ResultScaleValueCurve = new HtmlPlot2DLinesChart([
-                        ("Times-ScaleResult", ChuckCenterAndThetaItemDtoList.Select(t => t.ResultScaleT).ToList().ToPoints())
-                    ], "ResultScaleValueCurve"),
-                    ResultScaleErrorUmCurve = new HtmlPlot2DLinesChart([
-                        ("Times-ScaleErrorUm", ChuckCenterAndThetaItemDtoList.Select(t => t.ScaleErrorUmAverage).ToList().ToPoints())
-                    ], "ArcLengthErrorCurve"),
-                    ResultAngleOffsetCurve = new HtmlPlot2DLinesChart([
-                        ("Times-RealAngleOffset", ChuckCenterAndThetaItemDtoList.Select(t => t.RealAngleOffsetAverage).ToList().ToPoints())
-                    ], "RealAngleOffset")
-                }), HtmlLogUniqueId.LoggingHtml());
-
-                return result;
-            }, ControllerGuardMode.AlwaysRestore, recordCache: false);
+            return result;
         });
     }
 
@@ -592,71 +564,74 @@ public sealed partial class ChuckCenterAndThetaCalibrationViewModel : Calibratio
 
     private Task<bool> VerifyCalibrationAsync(ChuckCenterAndThetaItemDto chuckCenterAndThetaItemDto, CancellationToken cancellationToken)
     {
-        return ControllerGuardScope.RunAsync([_tScaleGuard, _bfMachineCenterGuard], async context =>
+        var result = false;
+        var isDialogPending = false;
+        try
         {
-            try
+            chuckCenterAndThetaItemDto.IsVerified = false;
+            // 在写入新中心前读取当前 BF 中心, 保持原 Guard 入口快照语义, 避免偏移被二次叠加
+            var initialBfCenter = StageViewModel.GetBrightFieldCenterMachineStagePosition();
+            StageViewModel.SetBrightFieldCenterMachinePositionValue(chuckCenterAndThetaItemDto.NewBFCenterStagePosition);
+
+            SelectCenterAndThetaItemDto = chuckCenterAndThetaItemDto.Clone();
+
+            ApplicationCookieService.SetCache(Cache, cancellationToken);
+
+            GetChuckCenterAndThetaScaleResult(SelectCenterAndThetaItemDto, cancellationToken);
+
+            var (xDirection, yDirection) = StageViewModel.GetMachineDirection();
+
+            var chuckCenterPosition = SelectCenterAndThetaItemDto.ChuckCenterPosition;
+            SelectCenterAndThetaItemDto.BFCenterStagePosition = initialBfCenter;
+            SelectCenterAndThetaItemDto.NewBFCenterStagePosition = new Point(initialBfCenter.X + xDirection * chuckCenterPosition.X, initialBfCenter.Y + yDirection * chuckCenterPosition.Y);
+
+            var chuckCenterResult = chuckCenterPosition != Point.Origin
+                                    && Math.Abs(chuckCenterPosition.X) < Cache.CenterVerifyThreshold
+                                    && Math.Abs(chuckCenterPosition.Y) < Cache.CenterVerifyThreshold;
+
+            var scaleResult = Math.Abs(SelectCenterAndThetaItemDto.ScaleErrorUmAverage) < Cache.RotateScaleThreshold;
+
+            result = chuckCenterResult && scaleResult;
+
+            Logger.LogHtmlInformation($"Calibration Result {(result ? "OK" : "Failed")}", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
             {
-                chuckCenterAndThetaItemDto.IsVerified = false;
-                StageViewModel.SetBrightFieldCenterMachinePositionValue(chuckCenterAndThetaItemDto.NewBFCenterStagePosition, HtmlLogUniqueId);
+                Cache.RotateAngle,
+                Cache.CenterVerifyThreshold,
+                Cache.RotateScaleThreshold,
+                ChuckCenterIsOK = chuckCenterResult,
+                ThetaScaleIsOK = scaleResult,
+                XDirection = xDirection,
+                YDirection = yDirection,
+                ChuckCenterOffset = SelectCenterAndThetaItemDto.ChuckCenterPosition,
+                OldBFCenterStagePosition = SelectCenterAndThetaItemDto.BFCenterStagePosition,
+                ChuckCenterVerifyResult = SelectCenterAndThetaItemDto.NewBFCenterStagePosition,
+                SelectCenterAndThetaItemDto.AppliedScaleT,
+                SelectCenterAndThetaItemDto.RealAngleOffsetAverage,
+                SelectCenterAndThetaItemDto.ScaleErrorUmAverage
+            }), HtmlLogUniqueId.LoggingHtml());
 
-                SelectCenterAndThetaItemDto = chuckCenterAndThetaItemDto.Clone();
+            chuckCenterAndThetaItemDto.IsVerified = result;
 
-                ApplicationCookieService.SetCache(Cache, cancellationToken);
+            Guard.IsTrue(Save(chuckCenterAndThetaItemDto, cancellationToken));
 
-                GetChuckCenterAndThetaScaleResult(SelectCenterAndThetaItemDto, cancellationToken);
+            isDialogPending = true;
 
-                var (xDirection, yDirection) = StageViewModel.GetMachineDirection();
+            return Task.FromResult(result);
+        }
+        finally
+        {
+            StageViewModel.SetAbsoluteStageTheta(0d);
+            StageViewModel.SetBrightFieldAbsoluteStageXy(new Point(0, 0), CalChipSiteModelEnum.ChuckModel);
 
-                var chuckCenterPosition = SelectCenterAndThetaItemDto.ChuckCenterPosition;
-                var initialBfCenter = _bfMachineCenterGuard.CacheValue;
-                SelectCenterAndThetaItemDto.BFCenterStagePosition = initialBfCenter;
-                SelectCenterAndThetaItemDto.NewBFCenterStagePosition = new Point(initialBfCenter.X + xDirection * chuckCenterPosition.X, initialBfCenter.Y + yDirection * chuckCenterPosition.Y);
-
-                var chuckCenterResult = chuckCenterPosition != Point.Origin
-                                        && Math.Abs(chuckCenterPosition.X) < Cache.CenterVerifyThreshold
-                                        && Math.Abs(chuckCenterPosition.Y) < Cache.CenterVerifyThreshold;
-
-                var scaleResult = Math.Abs(SelectCenterAndThetaItemDto.ScaleErrorUmAverage) < Cache.RotateScaleThreshold;
-
-                var result = chuckCenterResult && scaleResult;
-
-                Logger.LogHtmlInformation($"Calibration Result {(result ? "OK" : "Failed")}", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
-                {
-                    Cache.RotateAngle,
-                    Cache.CenterVerifyThreshold,
-                    Cache.RotateScaleThreshold,
-                    ChuckCenterIsOK = chuckCenterResult,
-                    ThetaScaleIsOK = scaleResult,
-                    XDirection = xDirection,
-                    YDirection = yDirection,
-                    ChuckCenterOffset = SelectCenterAndThetaItemDto.ChuckCenterPosition,
-                    OldBFCenterStagePosition = SelectCenterAndThetaItemDto.BFCenterStagePosition,
-                    ChuckCenterVerifyResult = SelectCenterAndThetaItemDto.NewBFCenterStagePosition,
-                    SelectCenterAndThetaItemDto.AppliedScaleT,
-                    SelectCenterAndThetaItemDto.RealAngleOffsetAverage,
-                    SelectCenterAndThetaItemDto.ScaleErrorUmAverage
-                }), HtmlLogUniqueId.LoggingHtml());
-
-                chuckCenterAndThetaItemDto.IsVerified = result;
-
-                Guard.IsTrue(Save(chuckCenterAndThetaItemDto, cancellationToken));
-
-                context.Defer(() => DialogWindowProvider.ShowDialog($"Verify {(result ? "OK" : "Failed")}, New ChuckCenter offset: ({SelectCenterAndThetaItemDto.ChuckCenterPosition})", DialogButtonsEnum.OK,
-                    result ? DialogIconEnum.Information : DialogIconEnum.Warning));
-
-                return result;
-            }
-            finally
-            {
-                StageViewModel.SetAbsoluteStageTheta(0d);
-                StageViewModel.SetBrightFieldAbsoluteStageXy(new Point(0, 0), CalChipSiteModelEnum.ChuckModel);
-            }
-        }, ControllerGuardMode.RestoreOnFailure);
+            if (isDialogPending)
+                DialogWindowProvider.ShowDialog($"Verify {(result ? "OK" : "Failed")}, New ChuckCenter offset: ({SelectCenterAndThetaItemDto.ChuckCenterPosition})", DialogButtonsEnum.OK,
+                    result ? DialogIconEnum.Information : DialogIconEnum.Warning);
+        }
     }
 
     private void GetChuckCenterAndThetaScaleResult(ChuckCenterAndThetaItemDto chuckCenterAndThetaItemDto, CancellationToken cancellationToken)
     {
-        StageViewModel.SetTScale(chuckCenterAndThetaItemDto.AppliedScaleT, HtmlLogUniqueId);
+        StageViewModel.SetTScale(chuckCenterAndThetaItemDto.AppliedScaleT);
         // 正向
         Logger.LogHtmlInformation("Positive Rotate", HtmlHeaderLevelEnum.Header4, HtmlLogUniqueId.LoggingHtml());
         StageViewModel.SetAbsoluteStageTheta(Cache.RotateAngle);

@@ -1,6 +1,8 @@
 using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Core.Models.Enums.Algorithm;
 using Core.Models.Enums.Optics;
+using Core.Models.Models.Common.AODWaveform;
 using Core.Models.Models.Common.Config;
 using Core.Models.Models.Common.Pattern;
 using Cuga.Data.DataStruct.Stage;
@@ -248,6 +250,30 @@ public sealed partial class ApplicationCookie : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial double PMTInterval { get; set; }
+
+    /// <summary>
+    /// 按照产率键控的Prescan AOD波形列表
+    /// </summary>
+    [ObservableProperty]
+    public partial IReadOnlyDictionary<ProductivityInformation, IReadOnlyList<PrescanAODWaveformProfile>> PrescanAODWaveProfiles { get; set; } = new Dictionary<ProductivityInformation, IReadOnlyList<PrescanAODWaveformProfile>>();
+
+    /// <summary>
+    /// 按照产率键控的Chirp AOD波形列表
+    /// </summary>
+    [ObservableProperty]
+    public partial IReadOnlyDictionary<ProductivityInformation, IReadOnlyList<ChirpAODWaveformProfile>> ChirpAODWaveProfiles { get; set; } = new Dictionary<ProductivityInformation, IReadOnlyList<ChirpAODWaveformProfile>>();
+
+    /// <summary>
+    /// 上位机应用的校准结果文件路径
+    /// </summary>
+    [ObservableProperty]
+    public partial string AppliedCalibrateResultFilePath { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 算法晶圆类型
+    /// </summary>
+    [ObservableProperty]
+    public partial AlgorithmWaferTypeEnum AlgorithmWaferType { get; set; }
 
     /// <summary>
     /// 仿真器的目录文件夹

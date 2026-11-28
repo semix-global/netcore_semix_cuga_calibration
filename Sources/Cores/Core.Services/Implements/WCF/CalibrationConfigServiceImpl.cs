@@ -9,7 +9,6 @@ using Core.Models.Models.Common.Config;
 using Core.Models.Models.Common.Pattern;
 using Core.Services.Interfaces;
 using Cuga.Data.DataStruct.Basic;
-using Cuga.Data.DataStruct.Config.Engines;
 using Cuga.Data.DataStruct.PMT;
 using Cuga.Engine.Interface;
 using Local.SQL.DB.Providers.Models.Entities.DTO;
@@ -33,9 +32,6 @@ public sealed class CalibrationConfigServiceImpl(
     ISysUserRepository sysUserRepository,
     ISysRoleService sysRoleService) : BaseService<ICgCalibrationService>, ICalibrationConfigService
 {
-    private IReadOnlyList<(AbstractAODWaveformProfile AODWaveformProfile, OpticsIlluminationModeEnum
-        OpticsIlluminationModeEnum, int OpticsMagType)>? _prescanChirpAODWaveConfigs;
-
     private HardwareStateConfig? _hardwareStateConfig;
 
     public SxExecuteRet<bool> Connect()
@@ -210,9 +206,6 @@ public sealed class CalibrationConfigServiceImpl(
 
     private SxExecuteRet<IReadOnlyList<(AbstractAODWaveformProfile AODWaveformProfile, OpticsIlluminationModeEnum OpticsIlluminationModeEnum, int OpticsMagType)>> GetPrescanChirpAODWaveConfigs()
     {
-        if (_prescanChirpAODWaveConfigs is not null)
-            return SxExecuteRetHelper.CreateSuccess(_prescanChirpAODWaveConfigs);
-
         var sxExecuteRet = Invoke(() => Service!.GetAWGFilePath());
         if (sxExecuteRet.IsSuccess == false)
             return SxExecuteRetHelper
@@ -270,19 +263,16 @@ public sealed class CalibrationConfigServiceImpl(
             }
         }
 
-        _prescanChirpAODWaveConfigs = results;
-
-        return SxExecuteRetHelper.CreateSuccess(_prescanChirpAODWaveConfigs);
+        return SxExecuteRetHelper.CreateSuccess(results);
     }
 
     public SxExecuteRet<HardwareStateConfig> LoadHardwareConfigs()
     {
-        if (_hardwareStateConfig is not null) return SxExecuteRetHelper.CreateSuccess(_hardwareStateConfig);
         var sxExecuteRet = Invoke(() => Service!.GetOpticConfig());
         if (sxExecuteRet.IsSuccess == false)
             return SxExecuteRetHelper.CreateError(sxExecuteRet.Msg, HardwareStateConfig.Default);
 
-        var config = new CgOpticsConfig();
+        var config = sxExecuteRet.Anything;
         var motorDict = new Dictionary<HardwareMotorTypeEnum, HardwareStateDTO>();
         var fourierDict = new Dictionary<HardwareFourierTypeEnum, HardwareStateDTO>();
         var clinderDict = new Dictionary<HardwareClinderTypeEnum, HardwareStateDTO>();
