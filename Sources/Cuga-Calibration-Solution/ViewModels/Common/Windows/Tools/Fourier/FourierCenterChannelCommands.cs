@@ -253,6 +253,11 @@ public sealed partial class FourierCenterChannelCommands(
                         (configuration.CenterXMinMotorAbsoluteValue, configuration.CenterXMaxMotorAbsoluteValue),
                         cancellationToken).ConfigureAwait(false);
 
+                    Guard.IsEqualTo(item.XReflectionPushROI.IsSelected, SelectedXReflectionPushItem is not null);
+                    fourierViewModel.SetChannel3XReflectionPush(item.XReflectionPushROI.IsSelected
+                        ? item.XReflectionPushROI.MotorAbsoluteValue
+                        : 0d);
+
                     if (isDiagnosis == false)
                     {
                         Guard.IsFalse(item.XDiffractionPushROI.IsSelected);
@@ -262,11 +267,6 @@ public sealed partial class FourierCenterChannelCommands(
                     Guard.IsEqualTo(item.XDiffractionPushROI.IsSelected, SelectedXDiffractionPushItem is not null);
                     fourierViewModel.SetChannel3XDiffractionPush(item.XDiffractionPushROI.IsSelected
                         ? item.XDiffractionPushROI.MotorAbsoluteValue
-                        : 0d);
-
-                    Guard.IsEqualTo(item.XReflectionPushROI.IsSelected, SelectedXReflectionPushItem is not null);
-                    fourierViewModel.SetChannel3XReflectionPush(item.XReflectionPushROI.IsSelected
-                        ? item.XReflectionPushROI.MotorAbsoluteValue
                         : 0d);
 
                     Guard.IsEqualTo(item.YRodROI.IsSelected, SelectedYRodItem is not null);
@@ -430,6 +430,10 @@ public sealed partial class FourierCenterChannelCommands(
                     {
                         foreach (var item in items)
                         {
+                            fourierViewModel.SetChannel3XReflectionPush(item.XReflectionPushROI.IsSelected
+                                ? item.XReflectionPushROI.MotorAbsoluteValue
+                                : 0d);
+
                             if (isDiagnosis == false)
                             {
                                 Guard.IsFalse(item.XDiffractionPushROI.IsSelected);
@@ -438,10 +442,6 @@ public sealed partial class FourierCenterChannelCommands(
 
                             fourierViewModel.SetChannel3XDiffractionPush(item.XDiffractionPushROI.IsSelected
                                 ? item.XDiffractionPushROI.MotorAbsoluteValue
-                                : 0d);
-
-                            fourierViewModel.SetChannel3XReflectionPush(item.XReflectionPushROI.IsSelected
-                                ? item.XReflectionPushROI.MotorAbsoluteValue
                                 : 0d);
 
                             fourierViewModel.SetChannel3XTurntable(
