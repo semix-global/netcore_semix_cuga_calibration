@@ -29,6 +29,17 @@
         "Height": 90.0
       }
     },
+    "XDiffractionPushROI": {
+      "AngleMotorAbsoluteValue": 0.0,
+      "MotorAbsoluteValue": 0.0,
+      "IsSelected": false,
+      "ImageROI": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Width": 0.0,
+        "Height": 0.0
+      }
+    },
     "RawStep0CIBImageFilePath": "D:\\Nano\\Cuga-Calibration\\Images\\FourierCenterChannelSpecularBlockerViewModel\\20260923\\Channel3\\RawStep0CIB.jpg",
     "RawStep1CIBImageFilePath": "D:\\Nano\\Cuga-Calibration\\Images\\FourierCenterChannelSpecularBlockerViewModel\\20260923\\Channel3\\RawStep1CIB.jpg",
     "Step0CIBImageFilePath": "D:\\Nano\\Cuga-Calibration\\Images\\FourierCenterChannelSpecularBlockerViewModel\\20260923\\Channel3\\Step0CIB.jpg",

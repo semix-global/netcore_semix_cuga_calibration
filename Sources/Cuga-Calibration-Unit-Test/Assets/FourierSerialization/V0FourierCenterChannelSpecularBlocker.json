@@ -7,6 +7,17 @@
   "Channel3Item": {
     "Step0FourierImageFilePath": "D:\\Nano\\Cuga-Calibration\\Images\\V0FourierCenterChannelSpecularBlockerViewModel\\20260923\\Channel3\\Step0Fourier.jpg",
     "Step1FourierImageFilePath": "D:\\Nano\\Cuga-Calibration\\Images\\V0FourierCenterChannelSpecularBlockerViewModel\\20260923\\Channel3\\Step1Fourier.jpg",
+    "XRodROI": {
+      "AngleMotorAbsoluteValue": 0.0,
+      "MotorAbsoluteValue": 0.0,
+      "IsSelected": false,
+      "ImageROI": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Width": 0.0,
+        "Height": 0.0
+      }
+    },
     "YRodROI": {
       "AngleMotorAbsoluteValue": 180.0,
       "MotorAbsoluteValue": 5.5,

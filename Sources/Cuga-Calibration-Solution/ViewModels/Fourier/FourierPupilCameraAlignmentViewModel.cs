@@ -105,7 +105,7 @@ public sealed partial class FourierPupilCameraAlignmentViewModel : CalibrationVi
                 return true;
 
             case 2:
-                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken);
+                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
                 StageViewModel.SetAbsoluteStageTheta(0d);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(Cache.HazeFindBFMachinePosition), CalChipSiteModelEnum.HazeModel);
 
@@ -132,7 +132,7 @@ public sealed partial class FourierPupilCameraAlignmentViewModel : CalibrationVi
                 CalibratingItem.Dispose();
                 CalibratingItem = new FourierPupilCameraAlignmentDTO();
 
-                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken);
+                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
                 StageViewModel.SetAbsoluteStageTheta(0d);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(
                     Cache.HazeFindBFMachinePosition != Point.Origin
@@ -328,7 +328,7 @@ public sealed partial class FourierPupilCameraAlignmentViewModel : CalibrationVi
             var isSuccess = false;
             try
             {
-                await item.CalibratingAsync(cancellationToken);
+                await item.CalibratingAsync(cancellationToken).ConfigureAwait(false);
 
                 isSuccess = true;
             }

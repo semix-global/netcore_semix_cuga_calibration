@@ -15,6 +15,10 @@ namespace Core.Services.Implements.Mock;
 [IOCAppService(ServiceType = typeof(ICalibrationFourierService), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton, IOCEnvironmentEnum = IOCEnvironmentEnum.Development)]
 public sealed class CalibrationFourierServiceMockImpl : ICalibrationFourierService
 {
+    private const int Width = 2856;
+    private const int Height = 2848;
+    private static readonly BitmapImage BitmapImage = BitmapImage.Empty;
+
     public string? SimulatorImageFilePath { get; set; }
 
     public SxExecuteRet<bool> Connect() => SxExecuteRetHelper.CreateSuccess(true);
@@ -29,14 +33,17 @@ public sealed class CalibrationFourierServiceMockImpl : ICalibrationFourierServi
         double scanLength,
         int channelId)
     {
-        var filePath = SimulatorImageFilePath ?? string.Empty;
+        if (SimulatorImageFilePath is not null)
+        {
+            return File.Exists(SimulatorImageFilePath)
+                ? SxExecuteRetHelper.CreateSuccess(BitmapHelper.OpenImage(SimulatorImageFilePath))
+                : SxExecuteRetHelper.CreateError("Simulator fourier image file not found.", BitmapImage);
+        }
 
 #pragma warning disable IDE0079
 #pragma warning disable IDISP004
 
-        return SxExecuteRetHelper.CreateSuccess(File.Exists(filePath)
-            ? BitmapHelper.OpenImage(filePath)
-            : BitmapImage.Random(Convert.ToInt32(scanLength), Convert.ToInt32(scanLength), 10));
+        return SxExecuteRetHelper.CreateSuccess(BitmapImage.Random(Width, Height, 10));
 
 #pragma warning restore IDISP004
 #pragma warning restore IDE0079

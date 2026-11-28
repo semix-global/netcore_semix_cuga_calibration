@@ -33,8 +33,8 @@ public sealed partial class StageMapWindowViewModel(
     IApplicationCookieService applicationCookieCacheProvider,
     IDialogWindowProvider dialogWindowProvider,
     IOptions<ApplicationSetting> options,
-    ApplicationCookie applicationCookie,
     CalibrationSetting calibrationSetting,
+    ApplicationCookie applicationCookie,
     StageMapCommands stageMapCommands,
     ILogger<StageMapWindowViewModel> logger) : ViewModelBase
 {

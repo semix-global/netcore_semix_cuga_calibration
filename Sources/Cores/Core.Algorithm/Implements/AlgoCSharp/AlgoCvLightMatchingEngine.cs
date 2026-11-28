@@ -40,20 +40,23 @@ public sealed class AlgoCvLightMatchingEngine(ILogger<AlgoCvLightMatchingEngine>
                 Corners = corners,
                 Coarse = [.. result.coarse.Select(t => new PointI(t.col, t.row))],
                 Values = [.. result.values],
-                Blocks = [.. result.blocks.Select(t => new LightMatchingBlock
-                {
-                    Start = t.start,
-                    Stop = t.stop,
-                    ColStart = t.col_start,
-                    ColStop = t.col_stop,
-                    Mean = t.mean,
-                    Std = t.std,
-                    Threshold = t.threshold,
-                    Candidates = t.candidates,
-                    Spots = t.spots,
-                    Patches = t.patches,
-                    Dropped = t.dropped
-                })],
+                Blocks =
+                [
+                    .. result.blocks.Select(t => new LightMatchingBlock
+                    {
+                        Start = t.start,
+                        Stop = t.stop,
+                        ColStart = t.col_start,
+                        ColStop = t.col_stop,
+                        Mean = t.mean,
+                        Std = t.std,
+                        Threshold = t.threshold,
+                        Candidates = t.candidates,
+                        Spots = t.spots,
+                        Patches = t.patches,
+                        Dropped = t.dropped
+                    })
+                ],
                 NCandidates = result.n_candidates,
                 NSpots = result.n_spots,
                 NDropped = result.n_dropped,

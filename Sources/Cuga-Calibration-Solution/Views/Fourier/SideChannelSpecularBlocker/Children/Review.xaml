@@ -65,6 +65,15 @@
                             </i:Interaction.Behaviors>
                         </ComboBox>
                         <pattern:CIBConfigurationUserControl DataContext="{Binding Cache.VerifyCIBConfiguration}" />
+                        <ComboBox hc:TitleElement.Title="CIB PMT Id: "
+                                  hc:TitleElement.TitlePlacement="Left"
+                                  hc:TitleElement.TitleWidth="190"
+                                  Style="{StaticResource ComboBoxExtend}"
+                                  ItemsSource="{Binding ApplicationCookie.CIBInformationPMTIds}">
+                            <i:Interaction.Behaviors>
+                                <behaviors:ComboBoxSelectedItemBehavior BindableSelectedItem="{Binding Cache.VerifyCIBPMTId}" FallbackSelectItem="-1" />
+                            </i:Interaction.Behaviors>
+                        </ComboBox>
                         <hc:NumericUpDown hc:TitleElement.Title="Image Width(px): "
                                           hc:TitleElement.TitlePlacement="Left"
                                           hc:TitleElement.TitleWidth="190"
