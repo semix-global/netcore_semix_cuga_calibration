@@ -134,7 +134,8 @@ public sealed partial class V0FourierCenterChannelWindowViewModel(
             true,
             false,
             HtmlLogUniqueId,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            isDiagnosis: true).ConfigureAwait(false);
 
         logger.LogHtmlInformation("Get Home CIB Image", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
         var isSuccessVerify = await V0FourierCenterChannelCommands.InvokeVerifyAsync(
@@ -143,7 +144,8 @@ public sealed partial class V0FourierCenterChannelWindowViewModel(
             false,
             HtmlLogUniqueId,
             cancellationToken,
-            isMoveRods: true).ConfigureAwait(false);
+            isMoveRods: true,
+            isDiagnosis: true).ConfigureAwait(false);
 
         return isSuccessCalibrate && isSuccessVerify;
     }, isSilent, cancellationToken).ConfigureAwait(false);
@@ -158,7 +160,8 @@ public sealed partial class V0FourierCenterChannelWindowViewModel(
             false,
             true,
             HtmlLogUniqueId,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            isDiagnosis: true).ConfigureAwait(false);
 
         logger.LogHtmlInformation("Get Blocker CIB Image", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
         var isSuccessVerify = await V0FourierCenterChannelCommands.InvokeVerifyAsync(
@@ -167,7 +170,8 @@ public sealed partial class V0FourierCenterChannelWindowViewModel(
             true,
             HtmlLogUniqueId,
             cancellationToken,
-            isMoveRods: true).ConfigureAwait(false);
+            isMoveRods: true,
+            isDiagnosis: true).ConfigureAwait(false);
 
         var isOk = Math.Abs(Cache.Item.ExtinctionRatio) <= Cache.V0FourierCenterChannelSpecularBlockerCache.ExtinctionRatioThreshold;
         var htmlQuote = new HtmlQuote(new

@@ -68,6 +68,12 @@ public sealed partial class V0FourierCenterChannelCommands(
     #region 界面选择挡杆
 
     [ObservableProperty]
+    public partial KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>[] XRodItems { get; set; } = [];
+
+    [ObservableProperty]
+    public partial V0FourierCenterChannelFlexibleApertureDTOItem? SelectedXRodItem { get; set; } = null;
+
+    [ObservableProperty]
     public partial KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>[] YRodItems { get; set; } = [];
 
     [ObservableProperty]
@@ -86,6 +92,12 @@ public sealed partial class V0FourierCenterChannelCommands(
         Guard.IsTrue(FourierPupilCameraAlignment.IsOk, $"{nameof(FourierPupilCameraAlignment)} is Empty or not verify.");
         Guard.IsTrue(V0FourierCenterChannelFlexibleAperture.IsOk, $"{nameof(V0FourierCenterChannelFlexibleAperture)} is Empty or not verify.");
 
+        XRodItems =
+        [
+            new KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>("None", null),
+            .. V0FourierCenterChannelFlexibleAperture.XRodItems.Select(t => new KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>(
+                $"{t.AngleMotorAbsoluteValue:0.###}° {t.Step0ROI.ImageROI.Width:0.###}px", t))
+        ];
         YRodItems =
         [
             new KeyValuePair<string, V0FourierCenterChannelFlexibleApertureDTOItem?>("None", null),
@@ -142,11 +154,24 @@ public sealed partial class V0FourierCenterChannelCommands(
         bool isHome,
         bool isBlocker,
         Guid htmlLogUniqueId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool isDiagnosis = false)
     {
         Guard.IsTrue(isHome || isBlocker, $"At least one of {nameof(isHome)} or {nameof(isBlocker)} must be true.");
 
-        if (isBlocker) Guard.IsTrue(SelectedXPushItem is not null || SelectedYRodItem is not null, "Select at least one X push or Y rod.");
+        if (isBlocker)
+        {
+            if (isDiagnosis)
+            {
+                Guard.IsTrue(SelectedXRodItem is not null || SelectedXPushItem is not null || SelectedYRodItem is not null, "Select at least one X rod, X push or Y rod.");
+            }
+            else
+            {
+                Guard.IsTrue(SelectedXPushItem is not null || SelectedYRodItem is not null, "Select at least one X push or Y rod.");
+            }
+        }
+
+        if (isDiagnosis == false) Guard.IsNull(SelectedXRodItem);
 
         var detectImageDirectory = ImageFileDirectory;
 
@@ -163,8 +188,11 @@ public sealed partial class V0FourierCenterChannelCommands(
             Cache.Item.CalChipSiteModelEnum,
             Cache.Item.FindBFMachinePosition,
             fourierPupilCameraAlignmentItem.ROI.ImageROI,
+            XRodAngle = SelectedXRodItem?.AngleMotorAbsoluteValue,
             YRodAngle = SelectedYRodItem?.AngleMotorAbsoluteValue,
             XPushKind = SelectedXPushItem?.CenterChannelMotionKindEnum,
+            configuration.CenterXMinMotorAbsoluteValue,
+            configuration.CenterXMaxMotorAbsoluteValue,
             configuration.CenterPushMinMotorAbsoluteValue,
             configuration.CenterPushMaxMotorAbsoluteValue,
             configuration.CenterYMinMotorAbsoluteValue,
@@ -218,12 +246,23 @@ public sealed partial class V0FourierCenterChannelCommands(
                 {
                     await item.CalibratingAsync(
                         SelectedXPushItem,
+                        SelectedXRodItem,
                         SelectedYRodItem,
                         (configuration.CenterPushMinMotorAbsoluteValue, configuration.CenterPushMaxMotorAbsoluteValue),
+                        (configuration.CenterXMinMotorAbsoluteValue, configuration.CenterXMaxMotorAbsoluteValue),
                         (configuration.CenterYMinMotorAbsoluteValue, configuration.CenterYMaxMotorAbsoluteValue),
                         cancellationToken).ConfigureAwait(false);
 
-                    fourierViewModel.SetChannel3XTurntable(0d, 0d);
+                    if (isDiagnosis == false)
+                    {
+                        Guard.IsFalse(item.XRodROI.IsSelected);
+                        Guard.IsEqualTo(item.XRodROI.MotorAbsoluteValue, 0d);
+                    }
+
+                    Guard.IsEqualTo(item.XRodROI.IsSelected, SelectedXRodItem is not null);
+                    fourierViewModel.SetChannel3XTurntable(
+                        item.XRodROI.IsSelected ? item.XRodROI.AngleMotorAbsoluteValue : 0d,
+                        item.XRodROI.IsSelected ? item.XRodROI.MotorAbsoluteValue : 0d);
 
                     Guard.IsEqualTo(item.XPushROI.IsSelected, SelectedXPushItem is not null);
                     fourierViewModel.SetChannel3XPush(item.XPushROI.IsSelected
@@ -300,13 +339,24 @@ public sealed partial class V0FourierCenterChannelCommands(
         bool isBlocker,
         Guid htmlLogUniqueId,
         CancellationToken cancellationToken,
-        bool isMoveRods = false)
+        bool isMoveRods = false,
+        bool isDiagnosis = false)
     {
         Guard.IsTrue(isHome || isBlocker, $"At least one of {nameof(isHome)} or {nameof(isBlocker)} must be true.");
 
         if (isBlocker)
         {
-            foreach (var item in items) Guard.IsTrue(item.YRodROI.IsSelected || item.XPushROI.IsSelected, "Select at least one X push or Y rod.");
+            foreach (var item in items)
+            {
+                if (isDiagnosis)
+                {
+                    Guard.IsTrue(item.XRodROI.IsSelected || item.YRodROI.IsSelected || item.XPushROI.IsSelected, "Select at least one X rod, X push or Y rod.");
+                }
+                else
+                {
+                    Guard.IsTrue(item.YRodROI.IsSelected || item.XPushROI.IsSelected, "Select at least one X push or Y rod.");
+                }
+            }
         }
 
         var detectImageDirectory = ImageFileDirectory;
@@ -380,7 +430,15 @@ public sealed partial class V0FourierCenterChannelCommands(
                     {
                         foreach (var item in items)
                         {
-                            fourierViewModel.SetChannel3XTurntable(0d, 0d);
+                            if (isDiagnosis == false)
+                            {
+                                Guard.IsFalse(item.XRodROI.IsSelected);
+                                Guard.IsEqualTo(item.XRodROI.MotorAbsoluteValue, 0d);
+                            }
+
+                            fourierViewModel.SetChannel3XTurntable(
+                                item.XRodROI.IsSelected ? item.XRodROI.AngleMotorAbsoluteValue : 0d,
+                                item.XRodROI.IsSelected ? item.XRodROI.MotorAbsoluteValue : 0d);
                             fourierViewModel.SetChannel3XPush(item.XPushROI.IsSelected
                                 ? item.XPushROI.MotorAbsoluteValue
                                 : 0d);

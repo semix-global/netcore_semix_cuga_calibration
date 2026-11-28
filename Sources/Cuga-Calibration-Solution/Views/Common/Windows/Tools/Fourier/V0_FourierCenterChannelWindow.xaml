@@ -171,6 +171,14 @@
                                               ExpandDirection="Down">
                                         <Border Style="{StaticResource BorderRegion}">
                                             <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
+                                                <ComboBox hc:TitleElement.Title="X Rod Angle(°): "
+                                                          hc:TitleElement.TitlePlacement="Left"
+                                                          hc:TitleElement.TitleWidth="230"
+                                                          Style="{StaticResource ComboBoxExtend}"
+                                                          ItemsSource="{Binding V0FourierCenterChannelCommands.XRodItems}"
+                                                          DisplayMemberPath="Key"
+                                                          SelectedValuePath="Value"
+                                                          SelectedValue="{Binding V0FourierCenterChannelCommands.SelectedXRodItem}" />
                                                 <ComboBox hc:TitleElement.Title="Y Rod Angle(°): "
                                                           hc:TitleElement.TitlePlacement="Left"
                                                           hc:TitleElement.TitleWidth="230"
@@ -352,6 +360,34 @@
                                 <Border Margin="5" Style="{StaticResource BorderRegion}">
                                     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                         <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
+                                            <TextBox Text="{Binding Cache.Item.XRodROI.ImageROI, Mode=OneWay, Converter={StaticResource RectToStringConverter}}"
+                                                     hc:TitleElement.Title="X Rod ROI(px): "
+                                                     hc:TitleElement.TitlePlacement="Left"
+                                                     hc:TitleElement.TitleWidth="230"
+                                                     IsReadOnly="True"
+                                                     Background="{StaticResource SecondaryRegionBrush}"
+                                                     Style="{StaticResource TextBoxExtend}" />
+                                            <TextBox Text="{Binding Cache.Item.XRodROI.AngleMotorAbsoluteValue, Mode=OneWay}"
+                                                     hc:TitleElement.Title="X Rod Angle(°): "
+                                                     hc:TitleElement.TitlePlacement="Left"
+                                                     hc:TitleElement.TitleWidth="230"
+                                                     IsReadOnly="True"
+                                                     Background="{StaticResource SecondaryRegionBrush}"
+                                                     Style="{StaticResource TextBoxExtend}" />
+                                            <TextBox Text="{Binding Cache.Item.XRodROI.MotorAbsoluteValue, Mode=OneWay}"
+                                                     hc:TitleElement.Title="X Rod Position(mm): "
+                                                     hc:TitleElement.TitlePlacement="Left"
+                                                     hc:TitleElement.TitleWidth="230"
+                                                     IsReadOnly="True"
+                                                     Background="{StaticResource SecondaryRegionBrush}"
+                                                     Style="{StaticResource TextBoxExtend}" />
+                                            <TextBox Text="{Binding Cache.Item.XRodROI.IsSelected, Mode=OneWay}"
+                                                     hc:TitleElement.Title="X Rod Selected: "
+                                                     hc:TitleElement.TitlePlacement="Left"
+                                                     hc:TitleElement.TitleWidth="230"
+                                                     IsReadOnly="True"
+                                                     Background="{StaticResource SecondaryRegionBrush}"
+                                                     Style="{StaticResource TextBoxExtend}" />
                                             <TextBox Text="{Binding Cache.Item.YRodROI.ImageROI, Mode=OneWay, Converter={StaticResource RectToStringConverter}}"
                                                      hc:TitleElement.Title="Y Rod ROI(px): "
                                                      hc:TitleElement.TitlePlacement="Left"

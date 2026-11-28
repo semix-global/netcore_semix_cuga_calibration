@@ -25,6 +25,7 @@ public sealed class V0FourierCenterChannelSpecularBlockerSerializationTest(HostF
     [
         "_step0FourierBitmapImageDrawable",
         "_step1FourierBitmapImageDrawable",
+        "_step1XRodBitmapImageROIDrawable",
         "_step1YRodBitmapImageROIDrawable",
         "_step1XPushBitmapImageROIDrawable",
         "_step0CIBBitmapImageDrawable",
@@ -104,6 +105,7 @@ public sealed class V0FourierCenterChannelSpecularBlockerSerializationTest(HostF
             actual.Step1CIBImageAverageValue.Should().Be(expected.Value<double>(nameof(actual.Step1CIBImageAverageValue)));
             actual.ExtinctionRatio.Should().Be(expected.Value<double>(nameof(actual.ExtinctionRatio)));
 
+            AssertROIMatchesJson(actual.XRodROI, expected[nameof(actual.XRodROI)].Should().NotBeNull().And.BeAssignableTo<JToken>().Which);
             AssertROIMatchesJson(actual.YRodROI, expected[nameof(actual.YRodROI)].Should().NotBeNull().And.BeAssignableTo<JToken>().Which);
             AssertROIMatchesJson(actual.XPushROI, expected[nameof(actual.XPushROI)].Should().NotBeNull().And.BeAssignableTo<JToken>().Which);
         }
@@ -222,6 +224,10 @@ public sealed class V0FourierCenterChannelSpecularBlockerSerializationTest(HostF
             channel.Step1CIBImageAverageValue = Math.Round((random.NextDouble() - 0.5) * 4000d, 3);
             channel.ExtinctionRatio = Math.Round((random.NextDouble() - 0.5) * 4000d, 3);
 
+            channel.XRodROI.ImageROI = new Rect(Math.Round(random.NextDouble() * 100d, 3), Math.Round(random.NextDouble() * 100d, 3), Math.Round(random.NextDouble() * 40d + 1d, 3), Math.Round(random.NextDouble() * 80d + 1d, 3));
+            channel.XRodROI.AngleMotorAbsoluteValue = new[] { 0d, 120d, 180d, 240d, 300d }[random.Next(5)];
+            channel.XRodROI.MotorAbsoluteValue = Math.Round((random.NextDouble() - 0.5) * 40d, 3);
+            channel.XRodROI.IsSelected = channel.XRodROI.AngleMotorAbsoluteValue != 0d;
             channel.YRodROI.ImageROI = new Rect(Math.Round(random.NextDouble() * 100d, 3), Math.Round(random.NextDouble() * 100d, 3), Math.Round(random.NextDouble() * 80d + 1d, 3), Math.Round(random.NextDouble() * 40d + 1d, 3));
             channel.YRodROI.AngleMotorAbsoluteValue = new[] { 0d, 120d, 180d, 240d, 300d }[random.Next(5)];
             channel.YRodROI.MotorAbsoluteValue = Math.Round((random.NextDouble() - 0.5) * 40d, 3);
@@ -237,6 +243,8 @@ public sealed class V0FourierCenterChannelSpecularBlockerSerializationTest(HostF
         static void AssertIndependentItem(V0FourierCenterChannelSpecularBlockerDTOItem actual, V0FourierCenterChannelSpecularBlockerDTOItem expected)
         {
             actual.Should().NotBeSameAs(expected);
+            actual.XRodROI.Should().NotBeSameAs(expected.XRodROI);
+            actual.XRodROI.BitmapImageROIDrawable.Should().NotBeSameAs(expected.XRodROI.BitmapImageROIDrawable);
             actual.YRodROI.Should().NotBeSameAs(expected.YRodROI);
             actual.YRodROI.BitmapImageROIDrawable.Should().NotBeSameAs(expected.YRodROI.BitmapImageROIDrawable);
             actual.XPushROI.Should().NotBeSameAs(expected.XPushROI);
@@ -286,6 +294,10 @@ public sealed class V0FourierCenterChannelSpecularBlockerSerializationTest(HostF
             actual.Step1CIBImageAverageValue.Should().Be(expected.Step1CIBImageAverageValue);
             actual.ExtinctionRatio.Should().Be(expected.ExtinctionRatio);
 
+            actual.XRodROI.ImageROI.Should().Be(expected.XRodROI.ImageROI);
+            actual.XRodROI.AngleMotorAbsoluteValue.Should().Be(expected.XRodROI.AngleMotorAbsoluteValue);
+            actual.XRodROI.MotorAbsoluteValue.Should().Be(expected.XRodROI.MotorAbsoluteValue);
+            actual.XRodROI.IsSelected.Should().Be(expected.XRodROI.IsSelected);
             actual.YRodROI.ImageROI.Should().Be(expected.YRodROI.ImageROI);
             actual.YRodROI.AngleMotorAbsoluteValue.Should().Be(expected.YRodROI.AngleMotorAbsoluteValue);
             actual.YRodROI.MotorAbsoluteValue.Should().Be(expected.YRodROI.MotorAbsoluteValue);
