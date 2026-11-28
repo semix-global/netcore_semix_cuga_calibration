@@ -297,7 +297,7 @@ public sealed partial class FourierSideChannelCommands(
         var startCurrentBFPosition = cibViewModel.GetCIBInformationPosition(
             StageCoordinateSystemEnum.Dark,
             Cache.ProductivityInformation,
-            cibInformations.Single(),
+            cibInformations.First(),
             bfPosition,
             Cache.Item.MicroscopeLensInformation);
 
