@@ -133,7 +133,7 @@ public sealed partial class V0FourierCenterChannelFlexibleApertureViewModel : Ca
                 return true;
 
             case 2:
-                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken);
+                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
                 StageViewModel.SetAbsoluteStageTheta(0d);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(Cache.HazeFindBFMachinePosition), CalChipSiteModelEnum.HazeModel);
 
@@ -184,7 +184,7 @@ public sealed partial class V0FourierCenterChannelFlexibleApertureViewModel : Ca
                 CalibratingItem.Dispose();
                 CalibratingItem = new V0FourierCenterChannelFlexibleApertureDTO();
 
-                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken);
+                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
                 StageViewModel.SetAbsoluteStageTheta(0d);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(
                     Cache.HazeFindBFMachinePosition != Point.Origin
@@ -465,7 +465,7 @@ public sealed partial class V0FourierCenterChannelFlexibleApertureViewModel : Ca
             var isSuccess = false;
             try
             {
-                await item.CalibratingAsync(cancellationToken);
+                await item.CalibratingAsync(cancellationToken).ConfigureAwait(false);
 
                 isSuccess = true;
             }

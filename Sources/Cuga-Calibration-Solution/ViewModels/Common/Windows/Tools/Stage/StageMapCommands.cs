@@ -188,7 +188,7 @@ public sealed partial class StageMapCommands(
                 if (IsDevelopment)
                 {
                     double x, y;
-                    var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "Template", $"Index{CacheItem.StageMapTemplates.Length}.json"), cancellationToken));
+                    var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "Template", $"Index{CacheItem.StageMapTemplates.Length}.json"), cancellationToken).ConfigureAwait(false));
                     x = jObject.Value<double>(nameof(x));
                     y = jObject.Value<double>(nameof(y));
                     stageMapTemplatePoint.FindBFMachinePosition = new Point(x, y);
@@ -465,7 +465,7 @@ public sealed partial class StageMapCommands(
             if (IsDevelopment)
             {
                 double waferRadius, diePitchWidth, diePitchHeight;
-                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "WaferMap.json"), cancellationToken));
+                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "WaferMap.json"), cancellationToken).ConfigureAwait(false));
                 waferRadius = jObject.Value<double>(nameof(waferRadius));
                 diePitchWidth = jObject.Value<double>(nameof(diePitchWidth));
                 diePitchHeight = jObject.Value<double>(nameof(diePitchHeight));
@@ -912,7 +912,7 @@ public sealed partial class StageMapCommands(
                                                                                                                            && t.PmtId == cacheDFItem.CIBInformation.PMTId);
             if (IsDevelopment)
             {
-                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "PixelSize.json"), cancellationToken));
+                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "PixelSize.json"), cancellationToken).ConfigureAwait(false));
                 xPixelSize = jObject.Value<double>(nameof(xPixelSize));
                 yPixelSize = jObject.Value<double>(nameof(yPixelSize));
 
@@ -945,7 +945,7 @@ public sealed partial class StageMapCommands(
             var size = applicationCookieService.GetCalibrations<MicroscopePixelSizeDTO>(cancellationToken).SingleOrDefault(t => t.MicroscopeLensInformation == Cache.MicroscopeLensInformation);
             if (IsDevelopment)
             {
-                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "PixelSize.json"), cancellationToken));
+                var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(GetSimulatorDirectoryPath(), "PixelSize.json"), cancellationToken).ConfigureAwait(false));
                 xPixelSize = jObject.Value<double>(nameof(xPixelSize));
                 yPixelSize = jObject.Value<double>(nameof(yPixelSize));
 

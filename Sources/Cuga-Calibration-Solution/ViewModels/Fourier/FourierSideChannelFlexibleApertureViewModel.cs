@@ -123,7 +123,7 @@ public sealed partial class FourierSideChannelFlexibleApertureViewModel : Calibr
                 return true;
 
             case 2:
-                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken);
+                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
                 StageViewModel.SetAbsoluteStageTheta(0d);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(Cache.HazeFindBFMachinePosition), CalChipSiteModelEnum.HazeModel);
 
@@ -156,7 +156,7 @@ public sealed partial class FourierSideChannelFlexibleApertureViewModel : Calibr
                     FourierPupilCameraAlignment.Channel1Item.ROIFourierImageFilePath,
                     FourierPupilCameraAlignment.Channel2Item.ROIFourierImageFilePath);
 
-                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken);
+                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
                 StageViewModel.SetAbsoluteStageTheta(0d);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(
                     Cache.HazeFindBFMachinePosition != Point.Origin
@@ -401,7 +401,7 @@ public sealed partial class FourierSideChannelFlexibleApertureViewModel : Calibr
             var isSuccess = false;
             try
             {
-                await itemData.CalibratingAsync(Cache.Step0AndStep1MotorAbsoluteValue, Cache.Step2MotorAbsoluteValue, cancellationToken);
+                await itemData.CalibratingAsync(Cache.Step0AndStep1MotorAbsoluteValue, Cache.Step2MotorAbsoluteValue, cancellationToken).ConfigureAwait(false);
 
                 isSuccess = true;
             }

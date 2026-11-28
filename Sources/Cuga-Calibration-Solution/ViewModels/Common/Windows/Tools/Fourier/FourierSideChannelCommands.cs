@@ -93,7 +93,7 @@ public sealed partial class FourierSideChannelCommands(
 
             laserViewModel.ToggleOpticsMagType(Cache.ProductivityInformation);
             opticsViewModel.SetOpticsConfiguration(Cache.Item.OpticsConfiguration);
-            await microscopeViewModel.SwitchMicroscopeLensInformationNotAutoFocusAsync(Cache.Item.MicroscopeLensInformation, isMoveToMicroscopeCenter: false, cancellationToken: cancellationToken);
+            await microscopeViewModel.SwitchMicroscopeLensInformationNotAutoFocusAsync(Cache.Item.MicroscopeLensInformation, isMoveToMicroscopeCenter: false, cancellationToken: cancellationToken).ConfigureAwait(false);
 
             stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(
                 Cache.Item.FindBFMachinePosition != Point.Origin
@@ -152,7 +152,7 @@ public sealed partial class FourierSideChannelCommands(
         Guard.IsTrue(fourierPupilCameraAlignmentItem.ROI.ImageROI is { Width: > 0d, Height: > 0d });
         Guard.IsEqualTo(flexibleApertureItem.RodResults.Length, item.Rods.Length);
 
-        await microscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken);
+        await microscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
         var bfPosition = stageViewModel.MachineToBrightFieldPosition(Cache.Item.FindBFMachinePosition);
         var startCurrentBFPosition = cibViewModel.GetCIBInformationPosition(
             StageCoordinateSystemEnum.Dark,
@@ -193,7 +193,7 @@ public sealed partial class FourierSideChannelCommands(
             {
                 try
                 {
-                    await item.CalibratingAsync(flexibleApertureItem, cancellationToken);
+                    await item.CalibratingAsync(flexibleApertureItem, cancellationToken).ConfigureAwait(false);
 
                     fourierViewModel.SetRods(
                         item.ChannelId,
@@ -271,8 +271,7 @@ public sealed partial class FourierSideChannelCommands(
         var detectImageDirectory = ImageFileDirectory;
         CIBInformation[] cibInformations =
         [
-            .. items.Select(item => applicationCookie.CIBInformations.Single(t =>
-                t.PMTId == Cache.VerifyCIBPMTId && t.ChannelId == item.ChannelId))
+            .. items.Select(item => applicationCookie.CIBInformations.Single(t => t.PMTId == Cache.VerifyCIBPMTId && t.ChannelId == item.ChannelId))
         ];
 
         Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header4, new HtmlQuote(new
@@ -293,13 +292,12 @@ public sealed partial class FourierSideChannelCommands(
             CIBInformations = new HtmlTable([.. cibInformations.Select(t => t.ToHtmlAnonymous())])
         }), htmlLogUniqueId.LoggingHtml());
 
-        await microscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken);
+        await microscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
         var bfPosition = stageViewModel.MachineToBrightFieldPosition(Cache.Item.FindBFMachinePosition);
         var startCurrentBFPosition = cibViewModel.GetCIBInformationPosition(
             StageCoordinateSystemEnum.Dark,
             Cache.ProductivityInformation,
-            applicationCookie.CIBInformations.Single(t =>
-                t.PMTId == Cache.VerifyCIBPMTId && t.ChannelId == calibrationSetting.SettingCommonParam.MainCIBInformation.ChannelId),
+            cibInformations.Single(),
             bfPosition,
             Cache.Item.MicroscopeLensInformation);
 
@@ -325,7 +323,7 @@ public sealed partial class FourierSideChannelCommands(
                         }
                     }
 
-                    await GrabAsync(0);
+                    await GrabAsync(0).ConfigureAwait(false);
 
                     isSuccessHome = true;
                 }
@@ -354,7 +352,7 @@ public sealed partial class FourierSideChannelCommands(
                         }
                     }
 
-                    await GrabAsync(1);
+                    await GrabAsync(1).ConfigureAwait(false);
 
                     foreach (var item in items)
                     {
@@ -400,7 +398,7 @@ public sealed partial class FourierSideChannelCommands(
                     (false, Cache.VerifyCIBConfiguration),
                     (false, Cache.VerifyLaserLightInformation),
                     false,
-                    cancellationToken);
+                    cancellationToken).ConfigureAwait(false);
 
                 try
                 {

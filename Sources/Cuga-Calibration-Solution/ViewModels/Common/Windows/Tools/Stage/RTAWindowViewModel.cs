@@ -137,7 +137,7 @@ public sealed partial class RTAWindowViewModel(
         double xPixelSize, yPixelSize;
         if (StageMapCommands.IsDevelopment)
         {
-            var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(simulatorDirectoryPath, "PixelSize.json"), cancellationToken));
+            var jObject = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(simulatorDirectoryPath, "PixelSize.json"), cancellationToken).ConfigureAwait(false));
 
             xPixelSize = jObject.Value<double>(nameof(xPixelSize));
             yPixelSize = jObject.Value<double>(nameof(yPixelSize));

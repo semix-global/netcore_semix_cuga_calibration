@@ -88,7 +88,7 @@ public sealed partial class FourierSideChannelWindowViewModel(
             FourierSideChannelCommands.FourierSideChannelFlexibleAperture = FourierSideChannelFlexibleAperture;
             FourierSideChannelCommands.MicroscopeCalChip = MicroscopeCalChip;
             FourierSideChannelCommands.Cache = Cache.FourierSideChannelSpecularBlockerCache;
-            
+
             FourierSideChannelCommands.Initialize();
 
             if (Cache.FourierSideChannelSpecularBlocker.Channel1Item.Rods.Length != FourierSideChannelFlexibleAperture.Channel1Item.RodResults.Length

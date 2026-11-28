@@ -141,7 +141,7 @@ public sealed partial class FourierCenterChannelFlexibleApertureViewModel : Cali
                 return true;
 
             case 2:
-                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken);
+                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
                 StageViewModel.SetAbsoluteStageTheta(0d);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(Cache.HazeFindBFMachinePosition), CalChipSiteModelEnum.HazeModel);
 
@@ -204,7 +204,7 @@ public sealed partial class FourierCenterChannelFlexibleApertureViewModel : Cali
                 CalibratingItem.Dispose();
                 CalibratingItem = new FourierCenterChannelFlexibleApertureDTO();
 
-                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken);
+                await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
                 StageViewModel.SetAbsoluteStageTheta(0d);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(
                     Cache.HazeFindBFMachinePosition != Point.Origin
@@ -515,7 +515,7 @@ public sealed partial class FourierCenterChannelFlexibleApertureViewModel : Cali
             var isSuccess = false;
             try
             {
-                await item.CalibratingAsync(cancellationToken);
+                await item.CalibratingAsync(cancellationToken).ConfigureAwait(false);
 
                 isSuccess = true;
             }
@@ -689,7 +689,7 @@ public sealed partial class FourierCenterChannelFlexibleApertureViewModel : Cali
                 await item.CalibratingAsync(
                     CalibratingItem.XOriginItem,
                     (Cache.XMinMotorAbsoluteValue, Cache.XMaxMotorAbsoluteValue),
-                    cancellationToken);
+                    cancellationToken).ConfigureAwait(false);
 
                 FourierViewModel.SetChannel3XTurntable(CalibratingItem.XOriginItem.AngleMotorAbsoluteValue, item.XOriginROI.MotorAbsoluteValue);
 
