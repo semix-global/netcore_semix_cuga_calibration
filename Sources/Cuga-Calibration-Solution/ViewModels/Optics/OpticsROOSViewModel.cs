@@ -484,7 +484,9 @@ public sealed partial class OpticsROOSViewModel : CalibrationViewModelBase<Optic
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task VerifyActionAsync(CancellationToken cancellationToken)
     {
-        if (SelectedReviews.Count == 0)
+        var selectedReviews = SelectedReviews.ToList();
+
+        if (selectedReviews.Count == 0)
         {
             DialogWindowProvider.ShowDialog("Please select a review item!", DialogButtonsEnum.OK, DialogIconEnum.Warning);
             return;
@@ -502,7 +504,7 @@ public sealed partial class OpticsROOSViewModel : CalibrationViewModelBase<Optic
             Logger.LogHtmlInformation("Details", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
             var errorMessageStringBuilder = new StringBuilder();
 
-            foreach (var selectedReviewItem in SelectedReviews)
+            foreach (var selectedReviewItem in selectedReviews)
             {
                 try
                 {
@@ -583,9 +585,9 @@ public sealed partial class OpticsROOSViewModel : CalibrationViewModelBase<Optic
                 }
             }
 
-            Guard.IsTrue(Save(SelectedReviews, cancellationToken));
+            Guard.IsTrue(Save(selectedReviews, cancellationToken));
 
-            var result = SelectedReviews.All(t => t.IsOk);
+            var result = selectedReviews.All(t => t.IsOk);
 
             DialogWindowProvider.ShowDialog($"""
                                              Verify : {(result ? "OK" : "Failed")}

@@ -92,6 +92,12 @@ public sealed partial class AODAlignmentViewModel : CalibrationViewModelBase<AOD
         MicroscopeCalChip = ApplicationCookieService.GetCalibration<MicroscopeCalChipDTO>(cancellationToken);
 
         Cache = ApplicationCookieService.GetCache<AODAlignmentCache>(cancellationToken);
+
+        foreach (var aodAlignmentCacheItem in Cache.Items.Values)
+        {
+            if (aodAlignmentCacheItem.CIBInformations.All(ApplicationCookie.CIBInformations.Contains) == false) aodAlignmentCacheItem.CIBInformations = [];
+        }
+
         Calibrations = ApplicationCookieService.GetCalibrations<AODAlignmentDTO>(cancellationToken);
 
         UpdateEntryStatus(Unsafe.As<CalibrationDTOBase[]>(Calibrations), cancellationToken);
@@ -441,7 +447,9 @@ public sealed partial class AODAlignmentViewModel : CalibrationViewModelBase<AOD
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task VerifyAsync(CancellationToken cancellationToken)
     {
-        if (SelectedReviewItems.Count == 0)
+        var selectedReviewItems = SelectedReviewItems.ToList();
+
+        if (selectedReviewItems.Count == 0)
         {
             DialogWindowProvider.ShowDialog("Please select a review item!", dialogButtonsEnum: DialogButtonsEnum.OK, dialogIconEnum: DialogIconEnum.Warning);
 
@@ -452,7 +460,7 @@ public sealed partial class AODAlignmentViewModel : CalibrationViewModelBase<AOD
         {
             var errorMessageStringBuilder = new StringBuilder();
 
-            foreach (var selectedReviewItem in SelectedReviewItems.OrderBy(t => t.ProductivityInformation))
+            foreach (var selectedReviewItem in selectedReviewItems.OrderBy(t => t.ProductivityInformation))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -530,9 +538,9 @@ public sealed partial class AODAlignmentViewModel : CalibrationViewModelBase<AOD
                 }
             }
 
-            Guard.IsTrue(Save(SelectedReviewItems, cancellationToken));
+            Guard.IsTrue(Save(selectedReviewItems, cancellationToken));
 
-            var result = SelectedReviewItems.All(t => t.IsOk);
+            var result = selectedReviewItems.All(t => t.IsOk);
 
             DialogWindowProvider.ShowDialog($"""
                                              Verify : {(result ? "OK" : "Failed")}

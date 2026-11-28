@@ -14,10 +14,7 @@ using Microsoft.Extensions.Logging;
 using Net.Utilities.Attributes;
 using Net.Utilities.Enums;
 using Net.Utilities.Helpers.Helpers.Files;
-using Net.Utilities.Models;
 using Net.Utilities.Models.Geometries;
-using Net.Utilities.Nlog.Entities.HtmlElements;
-using Net.Utilities.Nlog.Extensions;
 using Net.Utilities.WPF.MVVM.ViewModels.Bases;
 
 namespace CugaCalibration.ViewModels.Common;
@@ -373,30 +370,11 @@ public sealed class StageViewModel(
         if (ret.IsSuccess == false) throw new CugaException(ret.ErrorMsg);
     }
 
-    public void SetGantryOffset(double gantryOffset, Guid guid)
+    public void SetGantryOffset(double gantryOffset)
     {
-        logger.LogHtmlInformation("Set Gantry Offset", HtmlHeaderLevelEnum.Header5, guid.LoggingHtml());
-
         var ret = calibrationStageService.SetGantryOffset(gantryOffset);
 
         if (ret.IsSuccess == false) throw new CugaException(ret.ErrorMsg);
-
-        var reReadGantryOffsetRet = calibrationStageService.GetGantryOffset();
-        if (reReadGantryOffsetRet.IsSuccess == false)
-            throw new CugaException($"Failed to validate the read-back value.{reReadGantryOffsetRet.ErrorMsg}. ApplyGantryOffset={gantryOffset}.");
-
-        var reReadGantryOffset = reReadGantryOffsetRet.Anything;
-        var result = Math.Abs(gantryOffset - reReadGantryOffset) <= 0.1d;
-        var htmlBullet = new HtmlBullet(new
-        {
-            ApplyGantryOffset = gantryOffset,
-            reReadGantryOffset
-        });
-
-        if (result) logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header6, htmlBullet, guid.LoggingHtml());
-        else logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header6, htmlBullet, guid.LoggingHtml());
-
-        if (result == false) throw new CugaException($"Failed to validate the read-back value.ApplyGantryOffset={gantryOffset}, ReadGantryOffset={reReadGantryOffsetRet.Anything}.");
     }
 
     public double GetGantryOffset()
@@ -422,31 +400,10 @@ public sealed class StageViewModel(
         if (ret.IsSuccess == false) throw new CugaException(ret.ErrorMsg);
     }
 
-    public void SetBrightFieldCenterMachinePositionValue(Point position, Guid guid)
+    public void SetBrightFieldCenterMachinePositionValue(Point position)
     {
-        logger.LogHtmlInformation("Set Bright Field Center", HtmlHeaderLevelEnum.Header5, guid.LoggingHtml());
-
         var ret = calibrationStageService.SetBrightFieldCenterMachinePositionValue(position);
         if (ret.IsSuccess == false) throw new CugaException(ret.ErrorMsg);
-
-        var reReadPositionRet = calibrationStageService.GetBrightFieldCenterMachinePositionValue();
-
-        if (reReadPositionRet.IsSuccess == false)
-            throw new CugaException($"Failed to validate the read-back value.{reReadPositionRet.ErrorMsg}. ApplyBFCenterMachinePosition={position}");
-
-        var reReadPosition = reReadPositionRet.Anything;
-        var result = Math.Abs(position.X - reReadPosition.X) < Constants.Tolerance
-                     && Math.Abs(position.Y - reReadPosition.Y) < Constants.Tolerance;
-        var htmlBullet = new HtmlBullet(new
-        {
-            ApplyBrightFieldCenter = position,
-            ReadBrightFieldCenter = reReadPosition
-        });
-
-        if (result) logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header6, htmlBullet, guid.LoggingHtml());
-        else logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header6, htmlBullet, guid.LoggingHtml());
-
-        if (result == false) throw new CugaException($"Failed to validate the read-back value.ApplyBFCenterMachinePosition={position}, ReadBFCenterMachinePosition={reReadPositionRet.Anything}");
 
         afViewModel.SetSensorBrightFieldChuckCenterMachinePositionValue(position);
     }
@@ -466,31 +423,10 @@ public sealed class StageViewModel(
         return ret.IsSuccess ? ret.Anything : throw new CugaException(ret.ErrorMsg);
     }
 
-    public void SetXYGlobalScale(double xScale, double yScale, Guid guid)
+    public void SetXYGlobalScale(double xScale, double yScale)
     {
-        logger.LogHtmlInformation("Set XY Global Scale", HtmlHeaderLevelEnum.Header5, guid.LoggingHtml());
-
         var ret = calibrationStageService.SetXYGlobalScale(xScale, yScale);
         if (ret.IsSuccess == false) throw new CugaException(ret.ErrorMsg);
-
-        var readAxisScaleRet = calibrationStageService.GetXYGlobalScale();
-        if (readAxisScaleRet.IsSuccess == false)
-            throw new CugaException($"Failed to validate the read-back value.{readAxisScaleRet.ErrorMsg}. ApplyXYScale=({xScale},{yScale}).");
-
-        var readAxisScale = readAxisScaleRet.Anything;
-        var result = Math.Abs(xScale - readAxisScale.X) < Constants.Tolerance && Math.Abs(yScale - readAxisScale.Y) < Constants.Tolerance;
-        var htmlBullet = new HtmlBullet(new
-        {
-            ApplyXScale = xScale,
-            ApplyYScale = yScale,
-            ReadXScale = readAxisScale.X,
-            ReadYScale = readAxisScale.Y
-        });
-
-        if (result) logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header6, htmlBullet, guid.LoggingHtml());
-        else logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header6, htmlBullet, guid.LoggingHtml());
-
-        if (result == false) throw new CugaException($"Failed to validate the read-back value.ApplyXYScale=({xScale},{yScale}), ReadXYScale=({readAxisScaleRet.Anything.X},{readAxisScaleRet.Anything.Y})");
     }
 
     public (double X, double Y) GetXYGlobalScale()
@@ -500,29 +436,10 @@ public sealed class StageViewModel(
         return ret.IsSuccess ? ret.Anything : throw new CugaException(ret.ErrorMsg);
     }
 
-    public void SetTScale(double scaleT, Guid guid)
+    public void SetTScale(double scaleT)
     {
-        logger.LogHtmlInformation("Set T Scale", HtmlHeaderLevelEnum.Header5, guid.LoggingHtml());
-
         var ret = calibrationStageService.SetTScale(scaleT);
         if (ret.IsSuccess == false) throw new CugaException(ret.ErrorMsg);
-
-        var readAxisScaleRet = calibrationStageService.GetTScale();
-        if (readAxisScaleRet.IsSuccess == false)
-            throw new CugaException($"Failed to validate the read-back value.{readAxisScaleRet.ErrorMsg}. ApplyTScale={scaleT}.");
-
-        var readAxisScale = readAxisScaleRet.Anything;
-        var result = Math.Abs(scaleT - readAxisScale) < Constants.Tolerance;
-        var htmlBullet = new HtmlBullet(new
-        {
-            ApplyTScale = scaleT,
-            ReadTScale = readAxisScale
-        });
-
-        if (result) logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header6, htmlBullet, guid.LoggingHtml());
-        else logger.LogHtmlHeaderIsError(HtmlHeaderLevelEnum.Header6, htmlBullet, guid.LoggingHtml());
-
-        if (result == false) throw new CugaException($"Failed to validate the read-back value.ApplyTScale={scaleT}, ReadTScale={readAxisScaleRet.Anything}");
     }
 
     public double GetTScale()

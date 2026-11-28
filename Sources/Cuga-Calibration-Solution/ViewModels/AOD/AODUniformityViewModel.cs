@@ -357,7 +357,7 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
             var (hazeBFPosition, currentOpticsPolarizationModeEnum, currentCollectorPolarizationModeEnum) = BeginDarkFieldCapture();
             var detectImageDirectory = ImageFileDirectory;
 
-            var prescanAODWaveformProfiles = ConfigureViewModel.GetPrescanAODWaveProfiles(Cache.ProductivityInformation);
+            var prescanAODWaveformProfiles = ApplicationCookie.PrescanAODWaveProfiles[Cache.ProductivityInformation];
             var prescanAODWaveformCount = prescanAODWaveformProfiles[0].Shorts.Count;
 
             var startPrescanAODWaveformSegmentIndex = (Cache.PrescanAODWaveformProfileSegmentCount - 1) / 2;
@@ -1144,7 +1144,9 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task VerifyAsync(CancellationToken cancellationToken)
     {
-        if (SelectedReviewItems.Count == 0)
+        var selectedReviewItems = SelectedReviewItems.ToList();
+
+        if (selectedReviewItems.Count == 0)
         {
             DialogWindowProvider.ShowDialog("Please select a review item!", dialogButtonsEnum: DialogButtonsEnum.OK, dialogIconEnum: DialogIconEnum.Warning);
 
@@ -1156,7 +1158,7 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
             var errorMessageStringBuilder = new StringBuilder();
             var detectImageDirectory = ImageFileDirectory;
 
-            foreach (var selectedReviewItem in SelectedReviewItems.OrderBy(t => t.ProductivityInformation))
+            foreach (var selectedReviewItem in selectedReviewItems.OrderBy(t => t.ProductivityInformation))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -1255,9 +1257,9 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
                 }
             }
 
-            Guard.IsTrue(Save(SelectedReviewItems, cancellationToken));
+            Guard.IsTrue(Save(selectedReviewItems, cancellationToken));
 
-            var result = SelectedReviewItems.All(t => t.IsOk);
+            var result = selectedReviewItems.All(t => t.IsOk);
 
             DialogWindowProvider.ShowDialog($"""
                                              Verify : {(result ? "OK" : "Failed")}
@@ -1323,7 +1325,7 @@ public sealed partial class AODUniformityViewModel : CalibrationViewModelBase<AO
             ]);
         }
 
-        var prescanAODWaveformProfiles = ConfigureViewModel.GetPrescanAODWaveProfiles(Cache.ProductivityInformation);
+        var prescanAODWaveformProfiles = ApplicationCookie.PrescanAODWaveProfiles[Cache.ProductivityInformation];
 
         foreach (var prescanAODWaveformProfile in prescanAODWaveformProfiles) prescanAODWaveformProfile.ApplyCoefficientWindowList(item.Window);
         LaserViewModel.SetPrescanAODWaveProfiles(Cache.ProductivityInformation.OpticsIlluminationModeEnum, prescanAODWaveformProfiles);

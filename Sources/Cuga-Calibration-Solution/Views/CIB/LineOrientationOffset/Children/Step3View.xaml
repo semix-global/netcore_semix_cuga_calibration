@@ -50,19 +50,6 @@
                                                Style="{StaticResource TextBlockDefaultInfo}" />
                                 </StackPanel>
                                 <controls:TemplateMatchSettingUserControl DataContext="{Binding Cache.TemplateMatchSetting}" Engine="{Binding DataContext.CalibrationSetting.SettingTemplateMatchParam.AlgorithmEngineTypeEnum, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" />
-                                <hc:ComboBox x:Name="MagCombobox"
-                                             HorizontalAlignment="Left"
-                                             hc:TitleElement.TitleWidth="220"
-                                             hc:TitleElement.TitlePlacement="Left"
-                                             hc:TitleElement.Title="Magnification: "
-                                             SelectedItem="{Binding Cache.Item.MicroscopeLensInformation}"
-                                             ItemsSource="{Binding ApplicationCookie.MicroscopeLensInformations}">
-                                    <hc:ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding LensName}" />
-                                        </DataTemplate>
-                                    </hc:ComboBox.ItemTemplate>
-                                </hc:ComboBox>
                                 <hc:ComboBox HorizontalAlignment="Left"
                                              hc:TitleElement.TitleWidth="220"
                                              hc:TitleElement.TitlePlacement="Left"

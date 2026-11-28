@@ -36,7 +36,7 @@
             <Border Grid.Row="2" Style="{StaticResource BorderRegion}">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
-                        <tools:AlignmentUserControl DataContext="{Binding .AlignmentUserControlViewModel}" />
+                        <tools:AlignmentUserControl DataContext="{Binding AlignmentUserControlViewModel}" />
                         <hc:UniformSpacingPanel HorizontalAlignment="Left"
                                                 VerticalAlignment="Top"
                                                 Spacing="10">

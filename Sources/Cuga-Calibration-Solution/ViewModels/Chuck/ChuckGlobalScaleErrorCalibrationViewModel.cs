@@ -7,8 +7,6 @@ using Core.Models.Helper;
 using Core.Models.Models;
 using Core.Models.Models.Chuck.GlobalScaleError;
 using Core.Models.Models.Microscope.PixelSize;
-using CugaCalibration.Core.Services.Implements;
-using CugaCalibration.Core.Services.Interfaces;
 using CugaCalibration.ViewModels.Common.Windows.Tools.Alignment;
 using Microsoft.Extensions.Hosting;
 using Net.Utilities.Attributes;
@@ -29,7 +27,6 @@ namespace CugaCalibration.ViewModels.Chuck;
 [IOCAppService(ServiceType = typeof(ChuckGlobalScaleErrorCalibrationViewModel), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton)]
 public sealed partial class ChuckGlobalScaleErrorCalibrationViewModel : CalibrationViewModelBase<ChuckGlobalScaleErrorCache>
 {
-    private readonly ControllerGuard<(double X, double Y)> _xyScaleGuard;
     private readonly StageDirectionTypeEnum[] _stageDirectionTypeEnums = [StageDirectionTypeEnum.Up, StageDirectionTypeEnum.Down, StageDirectionTypeEnum.Left, StageDirectionTypeEnum.Right];
     private readonly IHostEnvironment _hostEnvironment;
 
@@ -95,12 +92,6 @@ public sealed partial class ChuckGlobalScaleErrorCalibrationViewModel : Calibrat
     public ChuckGlobalScaleErrorCalibrationViewModel(IHostEnvironment hostEnvironment)
     {
         _hostEnvironment = hostEnvironment;
-        _xyScaleGuard = new ControllerGuard<(double X, double Y)>(
-            "XYGlobalScale",
-            () => StageViewModel.GetXYGlobalScale(),
-            value => StageViewModel.SetXYGlobalScale(value.X, value.Y, HtmlLogUniqueId),
-            Logger,
-            message => DialogWindowProvider.ShowDialog(message, DialogButtonsEnum.OK, DialogIconEnum.Warning));
     }
 
     #region 控制校准业务
@@ -116,15 +107,11 @@ public sealed partial class ChuckGlobalScaleErrorCalibrationViewModel : Calibrat
 
         UpdateEntryStatus(Calibration, cancellationToken);
 
-        _xyScaleGuard.RestoreControllerIfNotClean();
-
         return true;
     }
 
     protected override async Task<bool> CancelingAsync()
     {
-        _xyScaleGuard.RestoreControllerIfNotClean();
-
         return await base.CancelingAsync().ConfigureAwait(false);
     }
 
@@ -170,8 +157,6 @@ public sealed partial class ChuckGlobalScaleErrorCalibrationViewModel : Calibrat
                 break;
 
             case 7:
-                _xyScaleGuard.WriteController();
-
                 Cache.SiteDirection = StageDirectionTypeEnum.Right;
                 await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.LowMicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
                 StageViewModel.SetBrightFieldAbsoluteStageXy(Cache.RightLowSitePosition, CalChipSiteModelEnum.ChuckModel);
@@ -236,7 +221,7 @@ public sealed partial class ChuckGlobalScaleErrorCalibrationViewModel : Calibrat
     {
         return await InvokeCalibrateAsync(async () =>
         {
-            _xyScaleGuard.WriteController((1d, 1d));
+            StageViewModel.SetXYGlobalScale(1d, 1d);
 
             AlignmentUserControlViewModel.CalChipSiteModelEnum = CalChipSiteModelEnum.ChuckModel;
             AlignmentUserControlViewModel.IsDarkFieldAlignment = false;
@@ -414,86 +399,81 @@ public sealed partial class ChuckGlobalScaleErrorCalibrationViewModel : Calibrat
     {
         return await InvokeCalibrateAsync(async () =>
         {
-            _xyScaleGuard.WriteController();
+            await Task.CompletedTask.ConfigureAwait(false);
 
-            return await ControllerGuardScope.RunAsync([_xyScaleGuard], async _ =>
+            ClearCalibrationTemp();
+
+            Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
             {
-                await Task.CompletedTask.ConfigureAwait(false);
+                Cache.Threshold,
+                Cache.LowToHighMagnificationOffset
+            }), HtmlLogUniqueId.LoggingHtml());
 
-                ClearCalibrationTemp();
-
-                Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
+            // 初始化
+            var calibrationItemDto = new ChuckGlobalScaleErrorDto
+            {
+                LowMicroscopeLensInformation = Cache.LowMicroscopeLensInformation,
+                HighMicroscopeLensInformation = Cache.HighMicroscopeLensInformation,
+                HighSiteMatchResult = new ChuckGlobalTemplateMatchDtoItem
                 {
-                    Cache.Threshold,
-                    Cache.LowToHighMagnificationOffset
-                }), HtmlLogUniqueId.LoggingHtml());
+                    LensInformation = Cache.HighMicroscopeLensInformation,
+                    TopPosition = Cache.TopLowSitePosition,
+                    BottomPosition = Cache.BottomLowSitePosition,
+                    LeftPosition = Cache.LeftLowSitePosition,
+                    RightPosition = Cache.RightLowSitePosition
+                }
+            };
 
-                // 初始化
-                var calibrationItemDto = new ChuckGlobalScaleErrorDto
+            var calibrationResult = false;
+            foreach (var time in Enumerable.Range(1, Cache.Times))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                Logger.LogHtmlInformation($"Calibration Times: {time}", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
+                var selectGlobalScaleErrorDto = SelectGlobalScaleErrorDto = calibrationItemDto.Clone();
+                SynchronizationContextProvider.Send(() => GlobalScaleErrorDtoItemDtoList.Add(selectGlobalScaleErrorDto));
+                // 校准
+                GetChuckGlobalScaleResult(selectGlobalScaleErrorDto, cancellationToken);
+
+                if (Math.Abs(selectGlobalScaleErrorDto.ScaleErrorValue.X) < Cache.Threshold.X && Math.Abs(selectGlobalScaleErrorDto.ScaleErrorValue.Y) < Cache.Threshold.Y)
                 {
-                    LowMicroscopeLensInformation = Cache.LowMicroscopeLensInformation,
-                    HighMicroscopeLensInformation = Cache.HighMicroscopeLensInformation,
-                    HighSiteMatchResult = new ChuckGlobalTemplateMatchDtoItem
-                    {
-                        LensInformation = Cache.HighMicroscopeLensInformation,
-                        TopPosition = Cache.TopLowSitePosition,
-                        BottomPosition = Cache.BottomLowSitePosition,
-                        LeftPosition = Cache.LeftLowSitePosition,
-                        RightPosition = Cache.RightLowSitePosition
-                    }
-                };
-
-                var calibrationResult = false;
-                foreach (var time in Enumerable.Range(1, Cache.Times))
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    Logger.LogHtmlInformation($"Calibration Times: {time}", HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
-                    var selectGlobalScaleErrorDto = SelectGlobalScaleErrorDto = calibrationItemDto.Clone();
-                    SynchronizationContextProvider.Send(() => GlobalScaleErrorDtoItemDtoList.Add(selectGlobalScaleErrorDto));
-                    // 校准
-                    GetChuckGlobalScaleResult(selectGlobalScaleErrorDto, cancellationToken);
-
-                    if (Math.Abs(selectGlobalScaleErrorDto.ScaleErrorValue.X) < Cache.Threshold.X && Math.Abs(selectGlobalScaleErrorDto.ScaleErrorValue.Y) < Cache.Threshold.Y)
-                    {
-                        calibrationResult = true;
-                        break;
-                    }
-
-                    calibrationItemDto.AppliedScaleXY = new Point
-                    (
-                        calibrationItemDto.AppliedScaleXY.X * selectGlobalScaleErrorDto.ResultScaleXY.X,
-                        calibrationItemDto.AppliedScaleXY.Y * selectGlobalScaleErrorDto.ResultScaleXY.Y
-                    );
+                    calibrationResult = true;
+                    break;
                 }
 
-                ResultGlobalScaleErrorDto = GlobalScaleErrorDtoItemDtoList.Last().Clone();
+                calibrationItemDto.AppliedScaleXY = new Point
+                (
+                    calibrationItemDto.AppliedScaleXY.X * selectGlobalScaleErrorDto.ResultScaleXY.X,
+                    calibrationItemDto.AppliedScaleXY.Y * selectGlobalScaleErrorDto.ResultScaleXY.Y
+                );
+            }
 
-                Logger.LogHtmlInformation($"Calibration {(calibrationResult ? "OK" : "Failed")}", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
-                {
-                    Cache.Threshold,
-                    ResultGlobalScaleErrorDto.AppliedScaleXY,
-                    ResultGlobalScaleErrorDto.ResultScaleXY,
-                    ResultGlobalScaleErrorDto.ScaleErrorValue,
-                    ScaleXYErrorUmCurve = new HtmlPlot2DLinesChart([
-                        ("Times-AxisXScaleError(Um)", GlobalScaleErrorDtoItemDtoList.Select(t => t.ScaleErrorValue.X).ToList().ToPoints()),
-                        ("Times-AxisYScaleError(Um)", GlobalScaleErrorDtoItemDtoList.Select(t => t.ScaleErrorValue.Y).ToList().ToPoints())
-                    ], "ScaleXYErrorUmCurve"),
-                    AppliedScaleXYCurve = new HtmlPlot2DLinesChart([
-                        ("Times-AxisXAppliedScale", GlobalScaleErrorDtoItemDtoList.Select(t => t.AppliedScaleXY.X).ToList().ToPoints()),
-                        ("Times-AxisYAppliedScale", GlobalScaleErrorDtoItemDtoList.Select(t => t.AppliedScaleXY.Y).ToList().ToPoints())
-                    ], "AppliedScaleXYCurve"),
-                    ResultScaleXYCurve = new HtmlPlot2DLinesChart([
-                        ("Times-AxisXResultScale", GlobalScaleErrorDtoItemDtoList.Select(t => t.ResultScaleXY.X).ToList().ToPoints()),
-                        ("Times-AxisYResultScale", GlobalScaleErrorDtoItemDtoList.Select(t => t.ResultScaleXY.Y).ToList().ToPoints())
-                    ], "AppliedScaleXYCurve")
-                }), HtmlLogUniqueId.LoggingHtml());
+            ResultGlobalScaleErrorDto = GlobalScaleErrorDtoItemDtoList.Last().Clone();
 
-                ResultGlobalScaleErrorDto.IsCalibrated = calibrationResult;
-                Guard.IsTrue(Save(ResultGlobalScaleErrorDto, cancellationToken));
+            Logger.LogHtmlInformation($"Calibration {(calibrationResult ? "OK" : "Failed")}", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
+            {
+                Cache.Threshold,
+                ResultGlobalScaleErrorDto.AppliedScaleXY,
+                ResultGlobalScaleErrorDto.ResultScaleXY,
+                ResultGlobalScaleErrorDto.ScaleErrorValue,
+                ScaleXYErrorUmCurve = new HtmlPlot2DLinesChart([
+                    ("Times-AxisXScaleError(Um)", GlobalScaleErrorDtoItemDtoList.Select(t => t.ScaleErrorValue.X).ToList().ToPoints()),
+                    ("Times-AxisYScaleError(Um)", GlobalScaleErrorDtoItemDtoList.Select(t => t.ScaleErrorValue.Y).ToList().ToPoints())
+                ], "ScaleXYErrorUmCurve"),
+                AppliedScaleXYCurve = new HtmlPlot2DLinesChart([
+                    ("Times-AxisXAppliedScale", GlobalScaleErrorDtoItemDtoList.Select(t => t.AppliedScaleXY.X).ToList().ToPoints()),
+                    ("Times-AxisYAppliedScale", GlobalScaleErrorDtoItemDtoList.Select(t => t.AppliedScaleXY.Y).ToList().ToPoints())
+                ], "AppliedScaleXYCurve"),
+                ResultScaleXYCurve = new HtmlPlot2DLinesChart([
+                    ("Times-AxisXResultScale", GlobalScaleErrorDtoItemDtoList.Select(t => t.ResultScaleXY.X).ToList().ToPoints()),
+                    ("Times-AxisYResultScale", GlobalScaleErrorDtoItemDtoList.Select(t => t.ResultScaleXY.Y).ToList().ToPoints())
+                ], "AppliedScaleXYCurve")
+            }), HtmlLogUniqueId.LoggingHtml());
 
-                return calibrationResult;
-            }, ControllerGuardMode.AlwaysRestore, recordCache: false);
+            ResultGlobalScaleErrorDto.IsCalibrated = calibrationResult;
+            Guard.IsTrue(Save(ResultGlobalScaleErrorDto, cancellationToken));
+
+            return calibrationResult;
         });
     }
 
@@ -503,56 +483,53 @@ public sealed partial class ChuckGlobalScaleErrorCalibrationViewModel : Calibrat
         await InvokeVerifyAsync(async () => await VerifyCalibrationAsync(cancellationToken)).ConfigureAwait(false);
     }
 
-    private Task<bool> VerifyCalibrationAsync(CancellationToken cancellationToken)
+    private async Task<bool> VerifyCalibrationAsync(CancellationToken cancellationToken)
     {
-        return ControllerGuardScope.RunAsync([_xyScaleGuard], async context =>
+        await Task.CompletedTask.ConfigureAwait(false);
+
+        ReviewDto.IsVerified = false;
+
+        Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
         {
-            await Task.CompletedTask.ConfigureAwait(false);
+            LowMagnification = Cache.LowMicroscopeLensInformation.LensName,
+            HighMagnification = Cache.HighMicroscopeLensInformation.LensName,
+            TemplateMatchSetting = Cache.TemplateMatchSetting.ToHtmlAnonymous(CalibrationSetting.SettingTemplateMatchParam.AlgorithmEngineTypeEnum),
+            Cache.BaseLowSiteFindPosition,
+            Cache.BaseHighSiteFindPosition,
+            Cache.LowToHighMagnificationOffset,
+            Cache.Threshold,
+            Cache.TopLowSitePosition,
+            Cache.BottomLowSitePosition,
+            Cache.LeftLowSitePosition,
+            Cache.RightLowSitePosition,
+            CalibrationAppliedScaleXY = ReviewDto.AppliedScaleXY,
+            ReviewDto.ScaleErrorValue
+        }), HtmlLogUniqueId.LoggingHtml());
 
-            ReviewDto.IsVerified = false;
+        SelectGlobalScaleErrorDto = ReviewDto.Clone();
 
-            Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
-            {
-                LowMagnification = Cache.LowMicroscopeLensInformation.LensName,
-                HighMagnification = Cache.HighMicroscopeLensInformation.LensName,
-                TemplateMatchSetting = Cache.TemplateMatchSetting.ToHtmlAnonymous(CalibrationSetting.SettingTemplateMatchParam.AlgorithmEngineTypeEnum),
-                Cache.BaseLowSiteFindPosition,
-                Cache.BaseHighSiteFindPosition,
-                Cache.LowToHighMagnificationOffset,
-                Cache.Threshold,
-                Cache.TopLowSitePosition,
-                Cache.BottomLowSitePosition,
-                Cache.LeftLowSitePosition,
-                Cache.RightLowSitePosition,
-                CalibrationAppliedScaleXY = ReviewDto.AppliedScaleXY,
-                ReviewDto.ScaleErrorValue
-            }), HtmlLogUniqueId.LoggingHtml());
+        GetChuckGlobalScaleResult(SelectGlobalScaleErrorDto, cancellationToken);
 
-            SelectGlobalScaleErrorDto = ReviewDto.Clone();
+        var verifyResult = Math.Abs(SelectGlobalScaleErrorDto.ScaleErrorValue.X) < Cache.Threshold.X
+                           && Math.Abs(SelectGlobalScaleErrorDto.ScaleErrorValue.Y) < Cache.Threshold.Y;
 
-            GetChuckGlobalScaleResult(SelectGlobalScaleErrorDto, cancellationToken);
+        ReviewDto.IsVerified = verifyResult;
 
-            var verifyResult = Math.Abs(SelectGlobalScaleErrorDto.ScaleErrorValue.X) < Cache.Threshold.X
-                               && Math.Abs(SelectGlobalScaleErrorDto.ScaleErrorValue.Y) < Cache.Threshold.Y;
+        Logger.LogHtmlInformation($"Verify {(verifyResult ? "OK" : "Failed")}", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
+        {
+            Cache.Threshold,
+            VerifyAppliedScaleXY = SelectGlobalScaleErrorDto.AppliedScaleXY,
+            VerifyResultScaleXY = SelectGlobalScaleErrorDto.ResultScaleXY,
+            VerifyScaleXYUmErrorResult = SelectGlobalScaleErrorDto.ScaleErrorValue
+        }), HtmlLogUniqueId.LoggingHtml());
 
-            ReviewDto.IsVerified = verifyResult;
+        Guard.IsTrue(Save(ReviewDto, cancellationToken));
 
-            Logger.LogHtmlInformation($"Verify {(verifyResult ? "OK" : "Failed")}", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
-            {
-                Cache.Threshold,
-                VerifyAppliedScaleXY = SelectGlobalScaleErrorDto.AppliedScaleXY,
-                VerifyResultScaleXY = SelectGlobalScaleErrorDto.ResultScaleXY,
-                VerifyScaleXYUmErrorResult = SelectGlobalScaleErrorDto.ScaleErrorValue
-            }), HtmlLogUniqueId.LoggingHtml());
+        var result = ReviewDto.IsVerified;
 
-            Guard.IsTrue(Save(ReviewDto, cancellationToken));
+        DialogWindowProvider.ShowDialog($"Verify {(result ? "Success" : "Failed")}!", DialogButtonsEnum.OK, result ? DialogIconEnum.Information : DialogIconEnum.Warning);
 
-            var result = ReviewDto.IsVerified;
-
-            context.Defer(() => DialogWindowProvider.ShowDialog($"Verify {(result ? "Success" : "Failed")}!", DialogButtonsEnum.OK, result ? DialogIconEnum.Information : DialogIconEnum.Warning));
-
-            return result;
-        }, ControllerGuardMode.RestoreOnFailure);
+        return result;
     }
 
     private bool Save(ChuckGlobalScaleErrorDto dto, CancellationToken cancellationToken) => InvokeSave(update =>
@@ -591,7 +568,7 @@ public sealed partial class ChuckGlobalScaleErrorCalibrationViewModel : Calibrat
 
     private void GetChuckGlobalScaleResult(ChuckGlobalScaleErrorDto chuckGlobalScaleErrorDto, CancellationToken cancellationToken)
     {
-        StageViewModel.SetXYGlobalScale(chuckGlobalScaleErrorDto.AppliedScaleXY.X, chuckGlobalScaleErrorDto.AppliedScaleXY.Y, HtmlLogUniqueId);
+        StageViewModel.SetXYGlobalScale(chuckGlobalScaleErrorDto.AppliedScaleXY.X, chuckGlobalScaleErrorDto.AppliedScaleXY.Y);
         foreach (var siteDirectionTypeEnum in _stageDirectionTypeEnums)
         {
             cancellationToken.ThrowIfCancellationRequested();

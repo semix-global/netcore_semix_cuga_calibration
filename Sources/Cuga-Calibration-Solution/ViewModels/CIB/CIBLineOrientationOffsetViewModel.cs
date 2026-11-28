@@ -117,11 +117,13 @@ public sealed partial class CIBLineOrientationOffsetViewModel : CalibrationViewM
 
     protected override async Task<bool> CalibratingAsync(CancellationToken cancellationToken)
     {
+        await Task.CompletedTask.ConfigureAwait(false);
+
         Cache.Item.FindPosition = Cache.Item.FindPosition.ToOriginLength >= Cache.Item.WaferRadius
             ? new Point(0, 0)
             : Cache.Item.FindPosition;
-        await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.Item.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
         StageViewModel.SetBrightFieldAbsoluteStageXy(Cache.Item.FindPosition, CalChipSiteModelEnum.ChuckModel);
+
         return true;
     }
 
@@ -198,8 +200,8 @@ public sealed partial class CIBLineOrientationOffsetViewModel : CalibrationViewM
             {
                 Cache.ProductivityInformation,
                 Cache.Item.MicroscopeLensInformation,
-                Cache.Item.CIBInformation,
                 Cache.Item.LaserLightInformation,
+                Cache.Item.CIBInformation,
                 OpticsConfiguration = new HtmlQuote(Cache.Item.OpticsConfiguration.ToHtmlAnonymous()),
                 CIBConfiguration = new HtmlQuote(Cache.Item.CIBConfiguration.ToHtmlAnonymous())
             }), HtmlLogUniqueId.LoggingHtml());
@@ -276,10 +278,10 @@ public sealed partial class CIBLineOrientationOffsetViewModel : CalibrationViewM
             Logger.LogHtmlInformation("Param", HtmlHeaderLevelEnum.Header5, new HtmlQuote(new
             {
                 BrightTemplateMatchSetting = Cache.TemplateMatchSetting.ToHtmlAnonymous(CalibrationSetting.SettingTemplateMatchParam.AlgorithmEngineTypeEnum),
-                Cache.Item.MicroscopeLensInformation.LensName,
-                Cache.Item.WaferRadius,
+                Cache.Item.WaferMaskTypeEnum,
                 Cache.Item.DiePitchWidth,
                 Cache.Item.ReticleDieCountX,
+                Cache.Item.WaferRadius,
                 Cache.Item.ImageCount,
                 Cache.Item.FindPosition,
                 Cache.Item.StartPosition,
@@ -426,13 +428,15 @@ public sealed partial class CIBLineOrientationOffsetViewModel : CalibrationViewM
     {
         await InvokeVerifyAsync(async () =>
         {
-            if (SelectedReviewItems.Count == 0)
+            var selectedReviewItems = SelectedReviewItems.ToList();
+
+            if (selectedReviewItems.Count == 0)
             {
                 DialogWindowProvider.ShowDialog("Please select a review item!", DialogButtonsEnum.OK, DialogIconEnum.Warning);
                 return false;
             }
 
-            var productiveGroups = SelectedReviewItems.GroupBy(t => t.ProductivityInformation).ToList();
+            var productiveGroups = selectedReviewItems.GroupBy(t => t.ProductivityInformation).ToList();
             if (productiveGroups.Count > 1)
             {
                 DialogWindowProvider.ShowDialog("Please select same optics mag items!", DialogButtonsEnum.OK, DialogIconEnum.Warning);
@@ -452,7 +456,7 @@ public sealed partial class CIBLineOrientationOffsetViewModel : CalibrationViewM
 
             var errorMessageStringBuilder = new StringBuilder();
 
-            foreach (var selectedReviewItem in SelectedReviewItems.OrderBy(t => t.PmtId))
+            foreach (var selectedReviewItem in selectedReviewItems.OrderBy(t => t.PmtId))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -520,9 +524,9 @@ public sealed partial class CIBLineOrientationOffsetViewModel : CalibrationViewM
                 selectedReviewItem.IsVerified = isOk;
             }
 
-            Guard.IsTrue(Save(SelectedReviewItems, cancellationToken));
+            Guard.IsTrue(Save(selectedReviewItems, cancellationToken));
 
-            var result = SelectedReviewItems.All(t => t.IsOk);
+            var result = selectedReviewItems.All(t => t.IsOk);
 
             DialogWindowProvider.ShowDialog($"""
                                              Verify : {(result ? "OK" : "Failed")}

@@ -92,7 +92,7 @@ public sealed partial class AutoFocusDarkAutoFocusViewModel : CalibrationViewMod
 
     protected override async Task<bool> CalibratingAsync(CancellationToken cancellationToken)
     {
-        await MicroscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Task.CompletedTask.ConfigureAwait(false);
 
         Cache.FindPosition = Guard.IsNotNullAndReturn(MicroscopeCalChip.ShinyWaferItem).BrightFieldMachinePosition;
         StageViewModel.SetBrightFieldAbsoluteStageXy(StageViewModel.MachineToBrightFieldPosition(Cache.FindPosition), CalChipSiteModelEnum.ShinyWaferModel);

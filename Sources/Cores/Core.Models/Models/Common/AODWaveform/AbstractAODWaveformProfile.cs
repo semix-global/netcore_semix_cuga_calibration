@@ -14,7 +14,8 @@ namespace Core.Models.Models.Common.AODWaveform;
 
 public abstract class AbstractAODWaveformProfile :
     ObservableObject,
-    IAdaptIn<AbstractAODWaveformProfile, AbstractAODWaveformProfile>
+    IAdaptIn<AbstractAODWaveformProfile, AbstractAODWaveformProfile>,
+    IEquatable<AbstractAODWaveformProfile>
 {
     public OpticsAODElectrodeEnum OpticsAODElectrodeEnum
     {
@@ -222,6 +223,26 @@ public abstract class AbstractAODWaveformProfile :
 
         return this;
     }
+
+    #region IEquatable
+
+    public bool Equals(AbstractAODWaveformProfile? other)
+    {
+        if (other is null) return false;
+        if (ReferenceEquals(this, other)) return true;
+
+        return GetType() == other.GetType()
+               && OpticsAODElectrodeEnum == other.OpticsAODElectrodeEnum
+               && FilePath == other.FilePath;
+    }
+
+    public override bool Equals(object? obj) => obj is AbstractAODWaveformProfile other && Equals(other);
+
+    // ReSharper disable NonReadonlyMemberInGetHashCode
+    public override int GetHashCode() => HashCode.Combine(GetType(), OpticsAODElectrodeEnum, FilePath);
+    // ReSharper restore NonReadonlyMemberInGetHashCode
+
+    #endregion IEquatable
 
     public object ToFlatnessHtmlAnonymous() => new
     {

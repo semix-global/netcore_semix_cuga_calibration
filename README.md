@@ -474,3 +474,147 @@
 > 1. Bug修复
 >    
 >    #180 dll替换，修复linecentricity verify没有正确应用pmtInterval的bug
+
+## 2.6.0.1128
+
+> 1. 校准
+
+>    #103 ROOS
+
+>    #141 AOD电极相位优化
+
+>    #183 CrossTalk2.0 /Y Ghost2.0
+
+>    #185 AOD波形 Y Strehl比 分段 优化
+
+>    #186 AutoFocus FAFB 补偿校准1.0
+
+>    #191 bestfocus算法替换
+
+>    #192 采集偏振
+
+>    #194 cross talk & y ghost
+
+>    #196 傅里叶校准FourierPupilCameraAlignment
+
+>    #197 FA FB零点寻找方案的修改为f(a)*f(b)<0
+
+>    #198 INC校准方案修改：修改遍历方式
+
+>    #199 AOD相位优化改为贝叶斯方案、#203 AOD 幅值优化也改为贝叶斯方案
+
+>    #201 优化XGains,YGains
+
+>    #202 校准优化项
+
+>    #204 Stagemap诊断工具
+
+>    #205 调整AGC Delay校准顺序, 要求输入同一产率的CIB XTC Delay, CIB AGC Delay添加正反向修正步骤, 优化CIB XTC/AGC Delay日志结构
+
+>    #208 贝叶斯优化修改参数(幅值数量单独输入和输出)
+
+>    #209 模板匹配封装
+
+>    #214 AOD相位校准方案优化
+
+>    #215 stagemap 算法更新、以及算法参数UI暴露
+
+>    #220 16.3best focus algorithm
+
+>    #223 y ghost(禅道316)
+
+>    #225 傅里叶校准SideChannelFlexibleAperture、#228 傅里叶校准SideChannelSpecularBlocker
+
+>    #226 AOD相位延迟校准工具优化
+
+>    #227 ROOS
+
+>    #231 cross talk(禅道323)
+
+>    #233 Fourier Center Channel Flexible Aperture、Center Channel Specular Blocker
+
+>    #234 校准优化项：focus清晰度算法/pixelsize/Y pixelsize algolib替换与单元测试、移除未配置依赖性的提醒弹窗、efem防呆与状态显示、修复efem loading mapping与calchip移动接口传参bug
+
+>    #235 优化Y Angle
+
+>    #236 重构CollectorSlit
+
+>    #238 傅里叶校准B4新版center、#248 RTA
+
+>    #239 CIB XTC Delay/AGC Delay/Light Matching 增加verify
+
+>    #240 优化AODAlignment
+
+>    #242 优化AODDelay
+
+>    #243 Microscope 校准日志完善
+
+>    #245 algolib版本更新/暗场对准开放选择calchip
+
+>    #246 chuck四项校准日志和下发防呆优化
+
+>    #247 Cuga AF Led Type设置，以及傅里叶、RTA的一些优化
+
+>    #249 Stagemap 3.0
+
+>    #251 ADS优化
+
+>    #254 重做 AOD Uniformity 多挡位校准
+
+>    #255 CrossTalk/YGhost 2.0
+
+>    #257 lightmatching update
+
+>    #262 CollectorSlit 方案改进
+
+>    #265 重构 StageMap 融合算法, 增加仿射诊断与明暗场仿真体系
+
+> 2. 架构
+
+>    #184 移除注入的ICacheProvider
+
+>    #188 export&import calibration cache
+
+>    #189 优化：算法nuget包改为dll、net480改为net48、y pixel size修正为新算法Ampd、DF AF FA FB支持自定义calchip与wcf导出、x pixel size算法单元测试完善、修复XAML编译器x:Name后台字段编译不通过等问题
+
+>    #190 dependency dynamic config
+
+>    #210 Net.Utilities.WPF类库拆分后命名空间的修改
+
+>    #212 Core.Utilities.WPF的类库分离
+
+>    #216 IsKeepRawImageCIBProfileModeEnum的移动
+
+>    #217 修改 tracebuffer系列接口
+
+>    #218 修改next和previous、stageviewmodel移除过多的重载
+
+>    #219 添加Net.Utilities目录类库的序号
+
+>    #222 修改stageViewModel的方法
+
+>    #224 同步cuga用户功能优化、算法双引擎架构扩展(Halcon/AlgoCv/Mock三套实现, keyed DI分发)
+
+>    #250 傅里叶采图接口优化(电流默认中档)、cancellation token取消处理、AOD Delay显示优化
+
+>    #258 Rollback submodule Build
+
+>    #259 设置页拆分为独立窗口, 开放通用参数并调整采图与算法传参
+
+>    #260 接入 Focus 与 ROOS 双引擎, 增加拟合残差过滤与仿真取图
+
+>    #263 统一校准程序至 .NET Framework 4.8, 整合图像算法工具并调整设备状态监控
+
+>    #264 DVC仿真器架构搭建、傅里叶与 RTA 仿真支持, 增加 StageMap 诊断误差判定
+
+> 3. Bug修复
+
+>    #193 crosstalk bugfix
+
+>    #213 修复日志不能正常显示的问题，修复版本为空的问题
+
+>    #221 修复级联保存引起的登录bug、修复user权限build tree失败的bug
+
+>    #232 AOD Tools bugfix
+
+>    #267 cookies增加变更监控、stage下发回读下沉到service层、修复Review界面选择集竞态与选倍镜前切镜头死锁等bug

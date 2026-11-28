@@ -265,7 +265,7 @@ public sealed partial class CIBXTCViewModel : CalibrationViewModelBase<CIBXTCCac
             var detectImageDirectory = ImageFileDirectory;
 
             var cibInformations = ApplicationCookie.CIBInformations;
-            var prescanAODWaveformProfiles = ConfigureViewModel.GetPrescanAODWaveProfiles(Cache.ProductivityInformation);
+            var prescanAODWaveformProfiles = ApplicationCookie.PrescanAODWaveProfiles[Cache.ProductivityInformation];
             var prescanAODWaveformCount = prescanAODWaveformProfiles[0].Shorts.Count;
 
             var startPrescanAODWaveformSegmentIndex = (Cache.Item.PrescanAODWaveformProfileSegmentCount - 1) / 2;
@@ -404,7 +404,9 @@ public sealed partial class CIBXTCViewModel : CalibrationViewModelBase<CIBXTCCac
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task VerifyAsync(CancellationToken cancellationToken)
     {
-        if (SelectedReviewItems.Count == 0)
+        var selectedReviewItems = SelectedReviewItems.ToList();
+
+        if (selectedReviewItems.Count == 0)
         {
             DialogWindowProvider.ShowDialog("Please select a review item!", DialogButtonsEnum.OK, DialogIconEnum.Warning);
             return;
@@ -414,7 +416,7 @@ public sealed partial class CIBXTCViewModel : CalibrationViewModelBase<CIBXTCCac
         {
             var errorMessageStringBuilder = new StringBuilder();
 
-            foreach (var selectedReviewItem in SelectedReviewItems.OrderBy(t => t.ProductivityInformation))
+            foreach (var selectedReviewItem in selectedReviewItems.OrderBy(t => t.ProductivityInformation))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -466,7 +468,7 @@ public sealed partial class CIBXTCViewModel : CalibrationViewModelBase<CIBXTCCac
                 }
             }
 
-            var result = SelectedReviewItems.All(t => t.IsOk);
+            var result = selectedReviewItems.All(t => t.IsOk);
 
             DialogWindowProvider.ShowDialog($"""
                                              Verify : {(result ? "OK" : "Failed")}
@@ -484,7 +486,7 @@ public sealed partial class CIBXTCViewModel : CalibrationViewModelBase<CIBXTCCac
         var detectImageDirectory = ImageFileDirectory;
 
         var cibInformations = ApplicationCookie.CIBInformations;
-        var prescanAODWaveformProfiles = ConfigureViewModel.GetPrescanAODWaveProfiles(Cache.ProductivityInformation);
+        var prescanAODWaveformProfiles = ApplicationCookie.PrescanAODWaveProfiles[Cache.ProductivityInformation];
         var prescanAODWaveformCount = prescanAODWaveformProfiles[0].Shorts.Count;
 
         var cibDelays = CIBViewModel.GetDelays(Cache.ProductivityInformation, cibInformations);

@@ -482,7 +482,9 @@ public sealed partial class CIBAgingWindowViewModel(
     {
         return InvokeAsync("Algorithm", htmlLogUniqueId =>
         {
-            if (SelectedResultItems.Count == 0) return Task.FromResult(false);
+            var selectedResultItems = SelectedResultItems.ToList();
+
+            if (selectedResultItems.Count == 0) return Task.FromResult(false);
 
             logger.LogHtmlInformation("Algorithm Param", HtmlHeaderLevelEnum.Header3, new HtmlQuote(new
             {
@@ -492,17 +494,17 @@ public sealed partial class CIBAgingWindowViewModel(
             }), htmlLogUniqueId.LoggingHtml());
 
             Result.IsModify = true;
-            foreach (var cibAgingItem in SelectedResultItems)
+            foreach (var cibAgingItem in selectedResultItems)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
                 Algorithm(cibAgingItem, htmlLogUniqueId);
             }
 
-            var result = SelectedResultItems.All(t => t.IsOk);
+            var result = selectedResultItems.All(t => t.IsOk);
 
             var errorMessageStringBuilder = new StringBuilder();
-            foreach (var selectedResultItem in SelectedResultItems)
+            foreach (var selectedResultItem in selectedResultItems)
             {
                 errorMessageStringBuilder.AppendLine($"{selectedResultItem.CIBInformation}: {(selectedResultItem.IsOk ? "OK" : "Already aged")}");
             }

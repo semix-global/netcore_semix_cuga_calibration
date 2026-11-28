@@ -4,6 +4,7 @@ using Core.Models.Enums.Optics;
 using Core.Models.Extensions;
 using Core.Models.Models.Common.Cookies;
 using Net.Utilities.Mapper.Interfaces;
+using Net.Utilities.Models;
 using Net.Utilities.WPF.MVVM;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -96,6 +97,27 @@ public sealed partial class ProductivityInformation :
     public bool Equals(ProductivityInformation? other) => this == other;
 
     public override bool Equals(object? obj) => obj is ProductivityInformation other && Equals(other);
+
+    /// <summary>
+    /// 用于监控属性是否有变更
+    /// </summary>
+    public bool IsStrictlyEqual(ProductivityInformation? other)
+    {
+        if (other is null) return false;
+
+        return Name == other.Name
+               && OpticsIlluminationModeEnum == other.OpticsIlluminationModeEnum
+               && OpticsMagType == other.OpticsMagType
+               && StageSpeedType == other.StageSpeedType
+               && Math.Abs(OriginXPixelSize - other.OriginXPixelSize) < Constants.Tolerance
+               && Math.Abs(OriginYPixelSize - other.OriginYPixelSize) < Constants.Tolerance
+               && YPixels == other.YPixels
+               && OriginYPixels == other.OriginYPixels
+               && OriginYPixelsStartIndex == other.OriginYPixelsStartIndex
+               && OriginYPixelsEndIndex == other.OriginYPixelsEndIndex
+               && Math.Abs(SampleRate - other.SampleRate) < Constants.Tolerance
+               && Math.Abs(XSpeedValue - other.XSpeedValue) < Constants.Tolerance;
+    }
 
     // ReSharper disable NonReadonlyMemberInGetHashCode
     public override int GetHashCode() => HashCode.Combine(OpticsIlluminationModeEnum, OpticsMagType, StageSpeedType);

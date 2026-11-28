@@ -3,6 +3,7 @@ using Core.Models.Enums.Optics;
 using Core.Models.Extensions;
 using Core.Models.Helper;
 using Core.Models.Models.Common.AODWaveform;
+using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Common.Pattern;
 using Core.Services.Interfaces;
 using Cuga.Data.DataStruct.Basic;
@@ -19,7 +20,7 @@ namespace Core.Services.Implements.WCF;
 
 [IOCAppService(ServiceType = typeof(ICalibrationLaserService), IOCLifetimeEnum = IOCLifeTimeEnum.Singleton, IOCEnvironmentEnum = IOCEnvironmentEnum.Production | IOCEnvironmentEnum.Staging)]
 public sealed class CalibrationLaserServiceImpl(
-    ICalibrationConfigService calibrationConfigService,
+    ApplicationCookie applicationCookie,
     ILogger<CalibrationLaserServiceImpl> logger) : BaseService<ICgCalibrationService>, ICalibrationLaserService
 {
     public SxExecuteRet<bool> Connect()
@@ -155,10 +156,10 @@ public sealed class CalibrationLaserServiceImpl(
     public SxExecuteRet<bool> SetAODDelayValue(ProductivityInformation productivityInformation, double prescanAODDelay, double prescanCoefficient, double chirpAODDelay)
     {
         // prescan
-        var sxExecuteRetByGetPrescanAODWaveProfiles = calibrationConfigService.GetPrescanAODWaveProfiles(productivityInformation);
-        if (sxExecuteRetByGetPrescanAODWaveProfiles.IsSuccess == false) return SxExecuteRetHelper.CreateError(sxExecuteRetByGetPrescanAODWaveProfiles.Msg, false);
+        if (applicationCookie.PrescanAODWaveProfiles.TryGetValue(productivityInformation, out var cookiePrescan) == false)
+            return SxExecuteRetHelper.CreateError("Prescan AOD Wave Profiles is not found.", false);
 
-        var prescanAODWaveProfiles = sxExecuteRetByGetPrescanAODWaveProfiles.Anything;
+        var prescanAODWaveProfiles = cookiePrescan.Select(t => t.Clone()).ToList();
 
         foreach (var aodWaveProfile in prescanAODWaveProfiles)
         {
@@ -170,10 +171,10 @@ public sealed class CalibrationLaserServiceImpl(
         if (sxExecuteRetBySetPrescanAODWaveProfiles.IsSuccess == false) return SxExecuteRetHelper.CreateError(sxExecuteRetBySetPrescanAODWaveProfiles.Msg, false);
 
         // chirp
-        var sxExecuteRetByGetChirpAODWaveProfiles = calibrationConfigService.GetChirpAODWaveProfiles(productivityInformation);
-        if (sxExecuteRetByGetChirpAODWaveProfiles.IsSuccess == false) return SxExecuteRetHelper.CreateError(sxExecuteRetByGetChirpAODWaveProfiles.Msg, false);
+        if (applicationCookie.ChirpAODWaveProfiles.TryGetValue(productivityInformation, out var cookieChirp) == false)
+            return SxExecuteRetHelper.CreateError("Chirp AOD Wave Profiles is not found.", false);
 
-        var chirpAODWaveformProfiles = sxExecuteRetByGetChirpAODWaveProfiles.Anything;
+        var chirpAODWaveformProfiles = cookieChirp.Select(t => t.Clone()).ToList();
 
         foreach (var aodWaveProfile in chirpAODWaveformProfiles) aodWaveProfile.ZeroSampleCount = Convert.ToInt32(chirpAODDelay);
 
@@ -186,10 +187,10 @@ public sealed class CalibrationLaserServiceImpl(
 
     public SxExecuteRet<bool> SetDefaultPrescanAODWaveProfileByCoefficient(ProductivityInformation productivityInformation, double coefficient)
     {
-        var sxExecuteRetByGetPrescanAODWaveProfiles = calibrationConfigService.GetPrescanAODWaveProfiles(productivityInformation);
-        if (sxExecuteRetByGetPrescanAODWaveProfiles.IsSuccess == false) return SxExecuteRetHelper.CreateError(sxExecuteRetByGetPrescanAODWaveProfiles.Msg, false);
+        if (applicationCookie.PrescanAODWaveProfiles.TryGetValue(productivityInformation, out var cookiePrescan) == false)
+            return SxExecuteRetHelper.CreateError("Prescan AOD Wave Profiles is not found.", false);
 
-        var prescanAODWaveProfiles = sxExecuteRetByGetPrescanAODWaveProfiles.Anything;
+        var prescanAODWaveProfiles = cookiePrescan.Select(t => t.Clone()).ToList();
 
         foreach (var aodWaveProfile in prescanAODWaveProfiles) aodWaveProfile.ApplyCoefficient(coefficient);
 
@@ -238,10 +239,10 @@ public sealed class CalibrationLaserServiceImpl(
 
     public SxExecuteRet<bool> SetDefaultChirpAODWaveProfile(ProductivityInformation productivityInformation)
     {
-        var sxExecuteRetByGetChirpAODWaveProfiles = calibrationConfigService.GetChirpAODWaveProfiles(productivityInformation);
-        if (sxExecuteRetByGetChirpAODWaveProfiles.IsSuccess == false) return SxExecuteRetHelper.CreateError(sxExecuteRetByGetChirpAODWaveProfiles.Msg, false);
+        if (applicationCookie.ChirpAODWaveProfiles.TryGetValue(productivityInformation, out var cookieChirp) == false)
+            return SxExecuteRetHelper.CreateError("Chirp AOD Wave Profiles is not found.", false);
 
-        var sxExecuteRetBySetChirpAODWaveProfiles = SetChirpAODWaveProfiles(productivityInformation.OpticsIlluminationModeEnum, sxExecuteRetByGetChirpAODWaveProfiles.Anything);
+        var sxExecuteRetBySetChirpAODWaveProfiles = SetChirpAODWaveProfiles(productivityInformation.OpticsIlluminationModeEnum, [.. cookieChirp.Select(t => t.Clone())]);
 
         return sxExecuteRetBySetChirpAODWaveProfiles.IsSuccess == false
             ? SxExecuteRetHelper.CreateError(sxExecuteRetBySetChirpAODWaveProfiles.Msg, false)
