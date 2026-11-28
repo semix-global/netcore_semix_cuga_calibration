@@ -3,6 +3,7 @@ using AwesomeAssertions.Execution;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Core.Models.Enums.CIB;
 using Core.Models.Enums.Optics;
+using Core.Models.Enums.Stage;
 using Core.Models.Models.Common.Cookies;
 using Core.Models.Models.Common.Pattern;
 using Core.Models.Models.Fourier.SideChannelSpecularBlocker;
@@ -15,7 +16,6 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System.Collections.Concurrent;
 using System.IO;
-using Core.Models.Enums.Stage;
 
 namespace CugaCalibrationUnitTest.Serializations;
 

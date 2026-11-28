@@ -1,7 +1,10 @@
+using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Core.Models;
 using Core.Models.Models.Common.Cookies;
+using Core.Models.Models.Fourier.PupilCameraAlignment;
+using Core.Models.Models.Fourier.V0CenterChannelFlexibleAperture;
 using Core.Models.Models.Microscope.CalChip;
 using CugaCalibration.Core.Services.Interfaces;
 using Local.SQL.Cache.Providers.Services.Interfaces;
@@ -17,9 +20,6 @@ using Net.Utilities.WPF.MVVM.Providers;
 using Net.Utilities.WPF.MVVM.ViewModels.Bases;
 using System.Globalization;
 using System.IO;
-using CommunityToolkit.Diagnostics;
-using Core.Models.Models.Fourier.V0CenterChannelFlexibleAperture;
-using Core.Models.Models.Fourier.PupilCameraAlignment;
 using Constants = Net.Utilities.Models.Constants;
 
 namespace CugaCalibration.ViewModels.Common.Windows.Tools.Fourier;

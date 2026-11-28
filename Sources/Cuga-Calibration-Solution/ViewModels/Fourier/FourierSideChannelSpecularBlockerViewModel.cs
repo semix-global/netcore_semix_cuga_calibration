@@ -9,6 +9,7 @@ using Core.Models.Models.Fourier.PupilCameraAlignment;
 using Core.Models.Models.Fourier.SideChannelFlexibleAperture;
 using Core.Models.Models.Fourier.SideChannelSpecularBlocker;
 using Core.Models.Models.Microscope.CalChip;
+using CugaCalibration.ViewModels.Common.Windows.Tools.Fourier;
 using Net.Utilities.Attributes;
 using Net.Utilities.Enums;
 using Net.Utilities.Models.Geometries;
@@ -18,7 +19,6 @@ using Net.Utilities.SourceGenerators.Calibration.Attributes;
 using Net.Utilities.WPF.Enums;
 using System.Runtime.CompilerServices;
 using System.Text;
-using CugaCalibration.ViewModels.Common.Windows.Tools.Fourier;
 
 namespace CugaCalibration.ViewModels.Fourier;
 
