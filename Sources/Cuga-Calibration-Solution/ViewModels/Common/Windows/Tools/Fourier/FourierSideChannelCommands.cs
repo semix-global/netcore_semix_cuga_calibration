@@ -99,6 +99,8 @@ public sealed partial class FourierSideChannelCommands(
 
             await AlignmentUserControlViewModel.AlignmentAsync(cancellationToken).ConfigureAwait(false);
 
+            await InitializeOpticsAsync(cancellationToken).ConfigureAwait(false);
+
             stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(
                 Cache.Item.FindBFMachinePosition != Point.Origin
                     ? Cache.Item.FindBFMachinePosition
@@ -220,7 +222,7 @@ public sealed partial class FourierSideChannelCommands(
         }
         finally
         {
-            stageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentBFPosition, Cache.Item.CalChipSiteModelEnum);
+            stageViewModel.SetBrightFieldAbsoluteStageXy(bfPosition, Cache.Item.CalChipSiteModelEnum);
         }
 
         void Grab(int stepIndex)
@@ -454,7 +456,7 @@ public sealed partial class FourierSideChannelCommands(
         }
         finally
         {
-            stageViewModel.SetBrightFieldAbsoluteStageXy(startCurrentBFPosition, Cache.Item.CalChipSiteModelEnum);
+            stageViewModel.SetBrightFieldAbsoluteStageXy(bfPosition, Cache.Item.CalChipSiteModelEnum);
         }
     }
 

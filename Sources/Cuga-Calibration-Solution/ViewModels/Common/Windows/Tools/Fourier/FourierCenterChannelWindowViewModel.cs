@@ -132,8 +132,6 @@ public sealed partial class FourierCenterChannelWindowViewModel(
 
         Cache.FourierCenterChannelSpecularBlocker.ProductivityInformation = Cache.FourierCenterChannelSpecularBlockerCache.ProductivityInformation;
 
-        await FourierCenterChannelCommands.InitializeOpticsAsync(cancellationToken).ConfigureAwait(false);
-
         return true;
     }, isSilent, cancellationToken).ConfigureAwait(false);
 
