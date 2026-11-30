@@ -1121,13 +1121,14 @@ public sealed partial class StageMapCommands(
                                 }
 
                                 images[index] = reviewViewModel.GetBrightFieldImage();
+
+                                if (pendingImages is null) pendingImages = [(images[index], string.Empty)];
+                                else pendingImages = [.. pendingImages, (images[index], string.Empty)];
                             }
 
                             Guard.IsEqualTo(points.Length, images.Length);
 
                             var rowImages = images.Select(t => (t, string.Empty)).ToArray();
-                            pendingImages = rowImages;
-
                             await channel.Writer.WriteAsync(new ScanYResult(y, isInWaferColumnIndexes, rowImages), linkedToken).ConfigureAwait(false);
 
                             pendingImages = null;
