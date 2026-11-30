@@ -92,8 +92,13 @@ public sealed partial class FourierCenterChannelWindowViewModel(
 
                 FourierCenterChannelCommands.Initialize();
 
-                Cache.FourierCenterChannelSpecularBlocker.Channel3Item.Review();
-                Cache.FourierCenterChannelSpecularBlocker.Channel3Item.ReviewCIB();
+                _ = Task.Run(async () =>
+                {
+                    await Task.Delay(500);
+
+                    Cache.FourierCenterChannelSpecularBlocker.Channel3Item.Review();
+                    Cache.FourierCenterChannelSpecularBlocker.Channel3Item.ReviewCIB();
+                });
             }
             catch (Exception ex)
             {

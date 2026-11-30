@@ -90,10 +90,15 @@ public sealed partial class V0FourierCenterChannelWindowViewModel(
                 V0FourierCenterChannelCommands.MicroscopeCalChip = MicroscopeCalChip;
                 V0FourierCenterChannelCommands.Cache = Cache.V0FourierCenterChannelSpecularBlockerCache;
 
-                V0FourierCenterChannelCommands.Initialize();
+                _ = Task.Run(async () =>
+                {
+                    await Task.Delay(500);
 
-                Cache.V0FourierCenterChannelSpecularBlocker.Channel3Item.Review();
-                Cache.V0FourierCenterChannelSpecularBlocker.Channel3Item.ReviewCIB();
+                    V0FourierCenterChannelCommands.Initialize();
+
+                    Cache.V0FourierCenterChannelSpecularBlocker.Channel3Item.Review();
+                    Cache.V0FourierCenterChannelSpecularBlocker.Channel3Item.ReviewCIB();
+                });
             }
             catch (Exception ex)
             {

@@ -100,10 +100,15 @@ public sealed partial class FourierSideChannelWindowViewModel(
                     Cache.FourierSideChannelSpecularBlocker = new FourierSideChannelSpecularBlockerDTO(FourierSideChannelFlexibleAperture.Channel1Item.RodResults.Length);
                 }
 
-                Cache.FourierSideChannelSpecularBlocker.Channel1Item.Review();
-                Cache.FourierSideChannelSpecularBlocker.Channel2Item.Review();
-                Cache.FourierSideChannelSpecularBlocker.Channel1Item.ReviewCIB();
-                Cache.FourierSideChannelSpecularBlocker.Channel2Item.ReviewCIB();
+                _ = Task.Run(async () =>
+                {
+                    await Task.Delay(500);
+
+                    Cache.FourierSideChannelSpecularBlocker.Channel1Item.Review();
+                    Cache.FourierSideChannelSpecularBlocker.Channel2Item.Review();
+                    Cache.FourierSideChannelSpecularBlocker.Channel1Item.ReviewCIB();
+                    Cache.FourierSideChannelSpecularBlocker.Channel2Item.ReviewCIB();
+                });
             }
             catch (Exception ex)
             {
