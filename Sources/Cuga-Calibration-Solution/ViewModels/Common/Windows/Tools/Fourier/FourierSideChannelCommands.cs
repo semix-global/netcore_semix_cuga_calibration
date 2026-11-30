@@ -77,7 +77,7 @@ public sealed partial class FourierSideChannelCommands(
     public async Task InitializeOpticsAsync(CancellationToken cancellationToken)
     {
         GuardCalibrationIsOk();
-        
+
         laserViewModel.ToggleOpticsMagType(Cache.ProductivityInformation);
         opticsViewModel.SetOpticsConfiguration(Cache.Item.OpticsConfiguration);
         await microscopeViewModel.SwitchMicroscopeLensInformationNotAutoFocusAsync(Cache.Item.MicroscopeLensInformation, isMoveToMicroscopeCenter: false, cancellationToken: cancellationToken).ConfigureAwait(false);
