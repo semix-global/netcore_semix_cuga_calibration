@@ -84,7 +84,7 @@ public sealed partial class FourierCenterChannelWindowViewModel(
                 if (FourierCenterChannelCommands.IsDevelopment && ApplicationCookie.SimulatorDirectoryInformations.Length > 0) FourierCenterChannelCommands.SimulatorDirectoryInformation = ApplicationCookie.SimulatorDirectoryInformations[0];
 
                 FourierCenterChannelCommands.Logger = logger;
-                FourierCenterChannelCommands.ImageFileDirectory = ImageFileDirectory;
+                FourierCenterChannelCommands.ImageFileDirectoryFunc = () => ImageFileDirectory;
                 FourierCenterChannelCommands.FourierPupilCameraAlignment = FourierPupilCameraAlignment;
                 FourierCenterChannelCommands.FourierCenterChannelFlexibleAperture = FourierCenterChannelFlexibleAperture;
                 FourierCenterChannelCommands.MicroscopeCalChip = MicroscopeCalChip;
@@ -92,8 +92,13 @@ public sealed partial class FourierCenterChannelWindowViewModel(
 
                 FourierCenterChannelCommands.Initialize();
 
-                Cache.FourierCenterChannelSpecularBlocker.Channel3Item.Review();
-                Cache.FourierCenterChannelSpecularBlocker.Channel3Item.ReviewCIB();
+                _ = Task.Run(async () =>
+                {
+                    await Task.Delay(500);
+
+                    Cache.FourierCenterChannelSpecularBlocker.Channel3Item.Review();
+                    Cache.FourierCenterChannelSpecularBlocker.Channel3Item.ReviewCIB();
+                });
             }
             catch (Exception ex)
             {

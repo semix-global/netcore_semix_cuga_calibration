@@ -2,7 +2,9 @@ using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Core.Models.Models;
 using Core.Models.Models.Fourier.SideChannelSpecularBlocker;
+using Microsoft.Extensions.Logging;
 using Net.Utilities.Nlog.Entities.HtmlElements;
+using Net.Utilities.WPF.MVVM;
 
 namespace CugaCalibration.ViewModels.Common.Windows.Tools.Fourier;
 
@@ -26,6 +28,35 @@ public sealed partial class FourierSideChannelCache : CalibrationCacheBase
         2 => FourierSideChannelSpecularBlocker.Channel2Item,
         _ => ThrowHelper.ThrowArgumentOutOfRangeException<FourierSideChannelSpecularBlockerDTOItem>(nameof(ChannelId))
     };
+
+    partial void OnChannelIdChanged(int value)
+    {
+        try
+        {
+            switch (value)
+            {
+                case 1:
+                    FourierSideChannelSpecularBlocker.Channel1Item.Review();
+                    FourierSideChannelSpecularBlocker.Channel1Item.ReviewCIB();
+                    break;
+
+                case 2:
+                    FourierSideChannelSpecularBlocker.Channel2Item.Review();
+                    FourierSideChannelSpecularBlocker.Channel2Item.ReviewCIB();
+                    break;
+
+                default:
+                    ThrowHelper.ThrowArgumentOutOfRangeException(nameof(value));
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            var logger = HostApplication.GetRequiredService<ILogger<FourierSideChannelCache>>();
+
+            logger.LogError(ex, "{Name}: Switch Channel Id: {ChannelId}, Review Failed", nameof(FourierSideChannelCache), value);
+        }
+    }
 
     public object ToHtmlAnonymous() => new
     {

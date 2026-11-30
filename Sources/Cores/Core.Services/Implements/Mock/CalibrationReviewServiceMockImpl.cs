@@ -57,10 +57,7 @@ public sealed class CalibrationReviewServiceMockImpl : ICalibrationReviewService
 
     public SxExecuteRet<Size> GetBrightFieldImagePixelSize()
     {
-        var filePath = SimulatorImageFilePath ?? string.Empty;
-        if (File.Exists(filePath) == false) return SxExecuteRetHelper.CreateSuccess(new Size(Width, Height));
-
-        using var bitmapImage = BitmapHelper.OpenImage(filePath);
+        using var bitmapImage = CreateImage();
 
         return ReferenceEquals(bitmapImage, BitmapImage)
             ? SxExecuteRetHelper.CreateError("Simulator review image file not found.", Size.Empty)
