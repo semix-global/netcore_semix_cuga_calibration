@@ -460,21 +460,21 @@
                                         </Expander.Header>
                                         <Border Style="{StaticResource BorderRegion}">
                                             <hc:UniformSpacingPanel Orientation="Vertical" Spacing="2">
-                                                <TextBox Text="{Binding StageMapCommands.AlignmentResult.Degrees, Mode=OneWay, StringFormat='0.##########'}"
+                                                <TextBox Text="{Binding StageMapCommands.ChuckStageMap.DFAlignmentResult.Degrees, Mode=OneWay, StringFormat='0.##########'}"
                                                          hc:TitleElement.Title="Alignment Degrees(°): "
                                                          hc:TitleElement.TitleWidth="200"
                                                          hc:TitleElement.TitlePlacement="Left"
                                                          IsReadOnly="True"
                                                          Background="{StaticResource SecondaryRegionBrush}"
                                                          Style="{StaticResource TextBoxExtend}" />
-                                                <TextBox Text="{Binding StageMapCommands.AlignmentResult.MarkPoint1, Mode=OneWay, Converter={StaticResource PointToStringConverter}}"
+                                                <TextBox Text="{Binding StageMapCommands.ChuckStageMap.DFAlignmentResult.MarkPoint1, Mode=OneWay, Converter={StaticResource PointToStringConverter}}"
                                                          hc:TitleElement.Title="Mark Point1(um): "
                                                          hc:TitleElement.TitleWidth="200"
                                                          hc:TitleElement.TitlePlacement="Left"
                                                          IsReadOnly="True"
                                                          Background="{StaticResource SecondaryRegionBrush}"
                                                          Style="{StaticResource TextBoxExtend}" />
-                                                <TextBox Text="{Binding StageMapCommands.AlignmentResult.MarkPoint2, Mode=OneWay, Converter={StaticResource PointToStringConverter}}"
+                                                <TextBox Text="{Binding StageMapCommands.ChuckStageMap.DFAlignmentResult.MarkPoint2, Mode=OneWay, Converter={StaticResource PointToStringConverter}}"
                                                          hc:TitleElement.Title="Mark Point2(um): "
                                                          hc:TitleElement.TitleWidth="200"
                                                          hc:TitleElement.TitlePlacement="Left"

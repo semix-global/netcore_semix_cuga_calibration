@@ -90,11 +90,11 @@ public sealed partial class StageMapCommands(
 
     public ILogger Logger { get; set; } = logger;
 
-    public string ImageFileDirectory { get; set; } = string.Empty;
+    public Func<string> ImageFileDirectoryFunc { get; set; } = () => string.Empty;
 
-    public string TemplateFileDirectory { get; set; } = string.Empty;
+    public Func<string> TemplateFileDirectoryFunc { get; set; } = () => string.Empty;
 
-    public CalChipSiteModelEnum CalChipSiteModelEnum { get; set; }
+    public Func<CalChipSiteModelEnum> CalChipSiteModelEnumFunc { get; set; } = () => CalChipSiteModelEnum.ChuckModel;
 
     public MicroscopeCalChipDTO MicroscopeCalChip { get; set; } = new();
 
@@ -193,7 +193,7 @@ public sealed partial class StageMapCommands(
                     y = jObject.Value<double>(nameof(y));
                     stageMapTemplatePoint.FindBFMachinePosition = new Point(x, y);
 
-                    stageViewModel.SetMachineAbsoluteStageXy(stageMapTemplatePoint.FindBFMachinePosition, CalChipSiteModelEnum, true);
+                    stageViewModel.SetMachineAbsoluteStageXy(stageMapTemplatePoint.FindBFMachinePosition, CalChipSiteModelEnumFunc.Invoke(), true);
                 }
 
                 if (isCreateTemplate == true)
@@ -208,7 +208,7 @@ public sealed partial class StageMapCommands(
                         }
 
                         stageMapTemplatePoint.FindBFMachinePosition = stageMapTemplatePoint.FindBFMachinePosition.WithY(CacheItem.StageMapTemplates[0].FindBFMachinePosition.Y);
-                        stageViewModel.SetMachineAbsoluteStageXy(stageMapTemplatePoint.FindBFMachinePosition, CalChipSiteModelEnum, true);
+                        stageViewModel.SetMachineAbsoluteStageXy(stageMapTemplatePoint.FindBFMachinePosition, CalChipSiteModelEnumFunc.Invoke(), true);
                     }
 
                     if (IsDevelopment)
@@ -235,7 +235,7 @@ public sealed partial class StageMapCommands(
                             bfPosition,
                             Cache.MicroscopeLensInformation);
 
-                        stageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(dfPosition, CalChipSiteModelEnum);
+                        stageViewModel.SetDarkFieldAbsoluteStageXyByNotAutoFocus(dfPosition, CalChipSiteModelEnumFunc.Invoke());
 
                         try
                         {
@@ -254,18 +254,18 @@ public sealed partial class StageMapCommands(
 
                             using var _ = darkFieldImageDto;
 
-                            var originImageFilePath = Path.Combine(TemplateFileDirectory, $"{Cache.MicroscopeLensInformation}_{cacheDFItem.ProductivityInformation}_{cacheDFItem.CIBInformation}", $"DF_{Path.GetFileNameWithoutExtension(darkFieldImageDto.RawImageFilePath)}_{Guid.NewGuid():N}.jpg");
+                            var originImageFilePath = Path.Combine(TemplateFileDirectoryFunc.Invoke(), $"{Cache.MicroscopeLensInformation}_{cacheDFItem.ProductivityInformation}_{cacheDFItem.CIBInformation}", $"DF_{Path.GetFileNameWithoutExtension(darkFieldImageDto.RawImageFilePath)}_{Guid.NewGuid():N}.jpg");
                             darkFieldImageDto.Image.SaveImage(originImageFilePath);
                             stageMapTemplatePoint.OriginImageFilePath = originImageFilePath;
                         }
                         finally
                         {
-                            stageViewModel.SetBrightFieldAbsoluteStageXy(bfPosition, CalChipSiteModelEnum);
+                            stageViewModel.SetBrightFieldAbsoluteStageXy(bfPosition, CalChipSiteModelEnumFunc.Invoke());
                         }
                     }
                     else
                     {
-                        var originImageFilePath = Path.Combine(TemplateFileDirectory, Cache.MicroscopeLensInformation.ToString(), $"BF_{Guid.NewGuid():N}.jpg");
+                        var originImageFilePath = Path.Combine(TemplateFileDirectoryFunc.Invoke(), Cache.MicroscopeLensInformation.ToString(), $"BF_{Guid.NewGuid():N}.jpg");
 
                         using var image = reviewViewModel.GetBrightFieldImage();
                         image.SaveImage(originImageFilePath);
@@ -356,7 +356,7 @@ public sealed partial class StageMapCommands(
                 stageViewModel.SetBrightFieldAbsoluteStageXy(microscopeViewModel.GetMicroscopeLensInformationPosition(
                     Cache.MicroscopeLensInformation,
                     microscopeViewModel.GetCurrentMicroscopeLensInformation(),
-                    brightFieldPosition), CalChipSiteModelEnum);
+                    brightFieldPosition), CalChipSiteModelEnumFunc.Invoke());
 
                 dialogWindowProvider.ShowDialog($"{Name}: Goto Selected Item Position OK");
             }
@@ -392,7 +392,7 @@ public sealed partial class StageMapCommands(
 
             Guard.IsTrue(MicroscopeCalChip.IsOk, "Microscope Cal Chip is Empty or not verify.");
 
-            AlignmentUserControlViewModel.CalChipSiteModelEnum = CalChipSiteModelEnum;
+            AlignmentUserControlViewModel.CalChipSiteModelEnum = CalChipSiteModelEnumFunc.Invoke();
 
             if (IsDark)
             {
@@ -447,7 +447,7 @@ public sealed partial class StageMapCommands(
             AlignmentResult = newAlignmentResult;
 
             stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(
-                CacheItem.StageMapTemplates.FirstOrDefault()?.FindBFMachinePosition ?? MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum)), CalChipSiteModelEnum);
+                CacheItem.StageMapTemplates.FirstOrDefault()?.FindBFMachinePosition ?? MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnumFunc.Invoke())), CalChipSiteModelEnumFunc.Invoke());
 
             Logger.LogHtmlHeaderIsOk(HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
             {
@@ -509,7 +509,7 @@ public sealed partial class StageMapCommands(
             }
 
             Func<Point, Point> cartesianCoordinateToMachinePosition = IsDark ? stageViewModel.DarkFieldToMachinePosition : stageViewModel.BrightFieldToMachinePosition;
-            var cartesianCircle = new Circle(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum)), CacheItem.WaferRadius);
+            var cartesianCircle = new Circle(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnumFunc.Invoke())), CacheItem.WaferRadius);
             var machineCircle = new Circle(cartesianCoordinateToMachinePosition(cartesianCircle.Center), cartesianCircle.Radius);
 
             Logger.LogHtmlInformation("Templates", HtmlHeaderLevelEnum.Header3, new HtmlBullet(new
@@ -722,7 +722,7 @@ public sealed partial class StageMapCommands(
 
         ChuckStageMap.DFRepeatStageMaps = [];
 
-        var circle = new Circle(stageViewModel.DarkFieldToMachinePosition(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum))), CacheItem.WaferRadius);
+        var circle = new Circle(stageViewModel.DarkFieldToMachinePosition(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnumFunc.Invoke()))), CacheItem.WaferRadius);
 
         var historyStageMapList = new List<StageMap>();
 
@@ -805,7 +805,7 @@ public sealed partial class StageMapCommands(
     {
         Guard.IsTrue(MicroscopeCalChip.IsOk, "Microscope Cal Chip is Empty or not verify.");
 
-        var brightFieldMachinePosition = MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum);
+        var brightFieldMachinePosition = MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnumFunc.Invoke());
         var circleCenter = IsDark
             ? stageViewModel.DarkFieldToMachinePosition(stageViewModel.MachineToBrightFieldPosition(brightFieldMachinePosition))
             : brightFieldMachinePosition;
@@ -937,7 +937,7 @@ public sealed partial class StageMapCommands(
                 isCalibrate,
                 xPixelSize,
                 yPixelSize,
-                ChuckBFMachinePosition = MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum)
+                ChuckBFMachinePosition = MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnumFunc.Invoke())
             }), htmlLogUniqueId.LoggingHtml());
         }
         else
@@ -972,7 +972,7 @@ public sealed partial class StageMapCommands(
 
         if (IsDark == false)
         {
-            stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum)), CalChipSiteModelEnum);
+            stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnumFunc.Invoke())), CalChipSiteModelEnumFunc.Invoke());
             await microscopeViewModel.SwitchMicroscopeLensInformationAsync(Cache.MicroscopeLensInformation, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
@@ -1068,7 +1068,7 @@ public sealed partial class StageMapCommands(
                         {
                             var cacheDFItem = (ChuckStageMapCacheDFItem)CacheItem;
 
-                            stageViewModel.SetMachineAbsoluteStageXy(points[0], CalChipSiteModelEnum, false);
+                            stageViewModel.SetMachineAbsoluteStageXy(points[0], CalChipSiteModelEnumFunc.Invoke(), false);
 
                             if (IsDevelopment)
                             {
@@ -1112,7 +1112,7 @@ public sealed partial class StageMapCommands(
                             for (var i = 0; i < points.Length; i++)
                             {
                                 var index = scanDirection > 0 ? i : ^(i + 1);
-                                stageViewModel.SetMachineAbsoluteStageXy(points[index], CalChipSiteModelEnum, true);
+                                stageViewModel.SetMachineAbsoluteStageXy(points[index], CalChipSiteModelEnumFunc.Invoke(), true);
                                 await Task.Delay(100, linkedToken).ConfigureAwait(false);
 
                                 if (IsDevelopment)
@@ -1121,13 +1121,14 @@ public sealed partial class StageMapCommands(
                                 }
 
                                 images[index] = reviewViewModel.GetBrightFieldImage();
+
+                                if (pendingImages is null) pendingImages = [(images[index], string.Empty)];
+                                else pendingImages = [.. pendingImages, (images[index], string.Empty)];
                             }
 
                             Guard.IsEqualTo(points.Length, images.Length);
 
                             var rowImages = images.Select(t => (t, string.Empty)).ToArray();
-                            pendingImages = rowImages;
-
                             await channel.Writer.WriteAsync(new ScanYResult(y, isInWaferColumnIndexes, rowImages), linkedToken).ConfigureAwait(false);
 
                             pendingImages = null;
@@ -1257,7 +1258,7 @@ public sealed partial class StageMapCommands(
                         var offset = matchPoint - templateCenter;
                         matchOffset = new Point(offset.X, -offset.Y);
 
-                        var resultImageFilePath = Path.Combine(isSuccess ? ImageFileDirectory : $"{FileHelper.GetFileFullName(CacheItem.StageMapTemplates[templateIdIndex].TemplateFilePath)}{Name}_Error", $"Origin_Score({matchScore:0.###},{templateMatchScoreThreshold:0.###})_Angle{matchAngle:0.###}_{Guid.NewGuid():N}.jpg");
+                        var resultImageFilePath = Path.Combine(isSuccess ? ImageFileDirectoryFunc.Invoke() : $"{FileHelper.GetFileFullName(CacheItem.StageMapTemplates[templateIdIndex].TemplateFilePath)}{Name}_Error", $"Origin_Score({matchScore:0.###},{templateMatchScoreThreshold:0.###})_Angle{matchAngle:0.###}_{Guid.NewGuid():N}.jpg");
                         image.SaveImage(resultImageFilePath);
 
                         var vector = new Vector(xDirection * matchOffset.X * xPixelSize, yDirection * matchOffset.Y * yPixelSize);
@@ -1328,7 +1329,7 @@ public sealed partial class StageMapCommands(
             Logger.LogHtmlInformation(scanHtmlLogUniqueId.LoggedEndHtml(fileName: scanHtmlLogFileName));
 
             foreach (var templateMatchModel in templateMatchModels) templateMatchModel.Dispose();
-            stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnum)), CalChipSiteModelEnum);
+            stageViewModel.SetBrightFieldAbsoluteStageXy(stageViewModel.MachineToBrightFieldPosition(MicroscopeCalChip.GetBFMachinePosition(CalChipSiteModelEnumFunc.Invoke())), CalChipSiteModelEnumFunc.Invoke());
         }
     }
 

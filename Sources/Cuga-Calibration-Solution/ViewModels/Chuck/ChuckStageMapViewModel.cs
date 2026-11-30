@@ -84,9 +84,9 @@ public sealed partial class ChuckStageMapViewModel(StageMapCommands stageMapComm
         Calibration = ApplicationCookieService.GetCalibration<ChuckStageMapDTO>(cancellationToken);
 
         StageMapCommands.Logger = Logger;
-        StageMapCommands.ImageFileDirectory = ImageFileDirectory;
-        StageMapCommands.TemplateFileDirectory = TemplateFileDirectory;
-        StageMapCommands.CalChipSiteModelEnum = CalChipSiteModelEnum.ChuckModel;
+        StageMapCommands.ImageFileDirectoryFunc = () => ImageFileDirectory;
+        StageMapCommands.TemplateFileDirectoryFunc = () => TemplateFileDirectory;
+        StageMapCommands.CalChipSiteModelEnumFunc = () => CalChipSiteModelEnum.ChuckModel;
         StageMapCommands.MicroscopeCalChip = MicroscopeCalChip;
         StageMapCommands.Cache = Cache;
         StageMapCommands.ChuckStageMap = CalibratingItem;

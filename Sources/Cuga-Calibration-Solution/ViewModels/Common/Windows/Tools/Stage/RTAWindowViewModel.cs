@@ -52,9 +52,9 @@ public sealed partial class RTAWindowViewModel(
 
     public StageMapCommands StageMapCommands { get; } = stageMapCommands;
 
-    public string ImageFileDirectory => Path.Combine(options.Value.AppHomeDirectory, "Images", nameof(StageMapWindowViewModel), DateTime.Now.ToString(Constants.ShortFileDateTimeFormat, CultureInfo.InvariantCulture));
+    public string ImageFileDirectory => Path.Combine(options.Value.AppHomeDirectory, "Images", nameof(RTAWindowViewModel), DateTime.Now.ToString(Constants.ShortFileDateTimeFormat, CultureInfo.InvariantCulture));
 
-    public string TemplateFileDirectory => Path.Combine(options.Value.AppHomeDirectory, "Template", nameof(StageMapWindowViewModel), DateTime.Now.ToString(Constants.ShortFileDateTimeFormat, CultureInfo.InvariantCulture));
+    public string TemplateFileDirectory => Path.Combine(options.Value.AppHomeDirectory, "Template", nameof(RTAWindowViewModel), DateTime.Now.ToString(Constants.ShortFileDateTimeFormat, CultureInfo.InvariantCulture));
 
     public string[] Steps { get; } =
     [
@@ -85,9 +85,9 @@ public sealed partial class RTAWindowViewModel(
 
             StageMapCommands.IsDark = true;
             StageMapCommands.Logger = logger;
-            StageMapCommands.ImageFileDirectory = ImageFileDirectory;
-            StageMapCommands.TemplateFileDirectory = TemplateFileDirectory;
-            StageMapCommands.CalChipSiteModelEnum = Cache.CalChipSiteModelEnum;
+            StageMapCommands.ImageFileDirectoryFunc = () => ImageFileDirectory;
+            StageMapCommands.TemplateFileDirectoryFunc = () => TemplateFileDirectory;
+            StageMapCommands.CalChipSiteModelEnumFunc = () => Cache.CalChipSiteModelEnum;
             StageMapCommands.MicroscopeCalChip = MicroscopeCalChip;
             StageMapCommands.Cache = Cache.ChuckStageMapCache;
             StageMapCommands.ChuckStageMap = Cache.ChuckStageMap;
