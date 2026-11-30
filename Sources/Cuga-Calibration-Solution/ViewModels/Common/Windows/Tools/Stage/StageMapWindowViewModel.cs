@@ -80,8 +80,8 @@ public sealed partial class StageMapWindowViewModel(
             if (StageMapCommands.IsDevelopment && ApplicationCookie.SimulatorDirectoryInformations.Length > 0) StageMapCommands.SimulatorDirectoryInformation = ApplicationCookie.SimulatorDirectoryInformations[0];
 
             StageMapCommands.Logger = logger;
-            StageMapCommands.ImageFileDirectory = ImageFileDirectory;
-            StageMapCommands.TemplateFileDirectory = TemplateFileDirectory;
+            StageMapCommands.ImageFileDirectoryFunc = () => ImageFileDirectory;
+            StageMapCommands.TemplateFileDirectoryFunc = () => TemplateFileDirectory;
             StageMapCommands.CalChipSiteModelEnum = CalChipSiteModelEnum.ChuckModel;
             StageMapCommands.MicroscopeCalChip = MicroscopeCalChip;
             StageMapCommands.Cache = Cache.ChuckStageMapCache;

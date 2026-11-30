@@ -90,9 +90,9 @@ public sealed partial class StageMapCommands(
 
     public ILogger Logger { get; set; } = logger;
 
-    public string ImageFileDirectory { get; set; } = string.Empty;
+    public Func<string> ImageFileDirectoryFunc { get; set; } = () => string.Empty;
 
-    public string TemplateFileDirectory { get; set; } = string.Empty;
+    public Func<string> TemplateFileDirectoryFunc { get; set; } = () => string.Empty;
 
     public CalChipSiteModelEnum CalChipSiteModelEnum { get; set; }
 
@@ -254,7 +254,7 @@ public sealed partial class StageMapCommands(
 
                             using var _ = darkFieldImageDto;
 
-                            var originImageFilePath = Path.Combine(TemplateFileDirectory, $"{Cache.MicroscopeLensInformation}_{cacheDFItem.ProductivityInformation}_{cacheDFItem.CIBInformation}", $"DF_{Path.GetFileNameWithoutExtension(darkFieldImageDto.RawImageFilePath)}_{Guid.NewGuid():N}.jpg");
+                            var originImageFilePath = Path.Combine(TemplateFileDirectoryFunc.Invoke(), $"{Cache.MicroscopeLensInformation}_{cacheDFItem.ProductivityInformation}_{cacheDFItem.CIBInformation}", $"DF_{Path.GetFileNameWithoutExtension(darkFieldImageDto.RawImageFilePath)}_{Guid.NewGuid():N}.jpg");
                             darkFieldImageDto.Image.SaveImage(originImageFilePath);
                             stageMapTemplatePoint.OriginImageFilePath = originImageFilePath;
                         }
@@ -265,7 +265,7 @@ public sealed partial class StageMapCommands(
                     }
                     else
                     {
-                        var originImageFilePath = Path.Combine(TemplateFileDirectory, Cache.MicroscopeLensInformation.ToString(), $"BF_{Guid.NewGuid():N}.jpg");
+                        var originImageFilePath = Path.Combine(TemplateFileDirectoryFunc.Invoke(), Cache.MicroscopeLensInformation.ToString(), $"BF_{Guid.NewGuid():N}.jpg");
 
                         using var image = reviewViewModel.GetBrightFieldImage();
                         image.SaveImage(originImageFilePath);
@@ -1257,7 +1257,7 @@ public sealed partial class StageMapCommands(
                         var offset = matchPoint - templateCenter;
                         matchOffset = new Point(offset.X, -offset.Y);
 
-                        var resultImageFilePath = Path.Combine(isSuccess ? ImageFileDirectory : $"{FileHelper.GetFileFullName(CacheItem.StageMapTemplates[templateIdIndex].TemplateFilePath)}{Name}_Error", $"Origin_Score({matchScore:0.###},{templateMatchScoreThreshold:0.###})_Angle{matchAngle:0.###}_{Guid.NewGuid():N}.jpg");
+                        var resultImageFilePath = Path.Combine(isSuccess ? ImageFileDirectoryFunc.Invoke() : $"{FileHelper.GetFileFullName(CacheItem.StageMapTemplates[templateIdIndex].TemplateFilePath)}{Name}_Error", $"Origin_Score({matchScore:0.###},{templateMatchScoreThreshold:0.###})_Angle{matchAngle:0.###}_{Guid.NewGuid():N}.jpg");
                         image.SaveImage(resultImageFilePath);
 
                         var vector = new Vector(xDirection * matchOffset.X * xPixelSize, yDirection * matchOffset.Y * yPixelSize);
