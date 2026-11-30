@@ -5,6 +5,7 @@ using Core.Models.Models.Chuck.StageMap;
 using Core.Services.Interfaces;
 using Net.Utilities.Nlog.Entities.HtmlElements;
 using System.ComponentModel;
+using Core.Models.Models.Common.Alignment;
 
 namespace CugaCalibration.ViewModels.Common.Windows.Tools.Stage;
 
@@ -43,6 +44,9 @@ public sealed partial class RTACache : CalibrationCacheBase
 
         ChuckStageMapCache.ChuckStageMapCacheDFItem.StageMapTemplates = [];
         ChuckStageMapCache.ChuckStageMapCacheBFItem.StageMapTemplates = [];
+
+        ChuckStageMap.BFAlignmentResult = new AlignmentResultDto();
+        ChuckStageMap.DFAlignmentResult = new AlignmentResultDto();
     }
 
     partial void OnChuckStageMapCacheChanged(ChuckStageMapCache oldValue, ChuckStageMapCache newValue)
