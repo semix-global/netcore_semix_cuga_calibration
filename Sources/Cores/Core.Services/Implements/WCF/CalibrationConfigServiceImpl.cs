@@ -263,7 +263,7 @@ public sealed class CalibrationConfigServiceImpl(
             }
         }
 
-        return SxExecuteRetHelper.CreateSuccess(results);
+        return SxExecuteRetHelper.CreateSuccess<IReadOnlyList<(AbstractAODWaveformProfile AODWaveformProfile, OpticsIlluminationModeEnum OpticsIlluminationModeEnum, int OpticsMagType)>>(results);
     }
 
     public SxExecuteRet<HardwareStateConfig> LoadHardwareConfigs()
