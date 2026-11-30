@@ -352,6 +352,8 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel(V0Fou
                 Logger.LogHtmlInformation(title, HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
 
                 selectedReviewItem.IsVerified = false;
+                selectedReviewItem.Channel3Item.ExtinctionRatio = double.NaN;
+
                 if (selectedReviewItem.IsCalibrated)
                 {
                     var isSuccess = await V0FourierCenterChannelCommands.InvokeVerifyAsync(

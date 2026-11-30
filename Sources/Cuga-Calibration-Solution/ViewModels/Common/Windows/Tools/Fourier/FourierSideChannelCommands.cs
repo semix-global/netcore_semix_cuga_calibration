@@ -68,8 +68,8 @@ public sealed partial class FourierSideChannelCommands(
     private void GuardCalibrationIsOk()
     {
         Guard.IsTrue(FourierPupilCameraAlignment.IsOk, $"{nameof(FourierPupilCameraAlignment)} is Empty or not verify.");
-        Guard.IsTrue(FourierPupilCameraAlignment.IsOk, $"{nameof(FourierPupilCameraAlignment)} is Empty or not verify.");
         Guard.IsTrue(FourierSideChannelFlexibleAperture.IsOk, $"{nameof(FourierSideChannelFlexibleAperture)} is Empty or not verify.");
+        Guard.IsTrue(MicroscopeCalChip.IsOk, $"{nameof(MicroscopeCalChip)} is Empty or not verify.");
     }
 
     public void Initialize() => GuardCalibrationIsOk();

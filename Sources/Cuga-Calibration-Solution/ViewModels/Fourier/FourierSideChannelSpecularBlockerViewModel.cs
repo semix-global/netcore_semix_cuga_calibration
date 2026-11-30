@@ -369,6 +369,9 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel(FourierSi
                 Logger.LogHtmlInformation(title, HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
 
                 selectedReviewItem.IsVerified = false;
+                selectedReviewItem.Channel1Item.ExtinctionRatio = double.NaN;
+                selectedReviewItem.Channel2Item.ExtinctionRatio = double.NaN;
+
                 if (selectedReviewItem.IsCalibrated)
                 {
                     var isSuccess = await FourierSideChannelCommands.InvokeVerifyAsync(

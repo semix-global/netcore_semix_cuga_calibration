@@ -52,9 +52,9 @@ public sealed partial class RTAWindowViewModel(
 
     public StageMapCommands StageMapCommands { get; } = stageMapCommands;
 
-    public string ImageFileDirectory => Path.Combine(options.Value.AppHomeDirectory, "Images", nameof(StageMapWindowViewModel), DateTime.Now.ToString(Constants.ShortFileDateTimeFormat, CultureInfo.InvariantCulture));
+    public string ImageFileDirectory => Path.Combine(options.Value.AppHomeDirectory, "Images", nameof(RTAWindowViewModel), DateTime.Now.ToString(Constants.ShortFileDateTimeFormat, CultureInfo.InvariantCulture));
 
-    public string TemplateFileDirectory => Path.Combine(options.Value.AppHomeDirectory, "Template", nameof(StageMapWindowViewModel), DateTime.Now.ToString(Constants.ShortFileDateTimeFormat, CultureInfo.InvariantCulture));
+    public string TemplateFileDirectory => Path.Combine(options.Value.AppHomeDirectory, "Template", nameof(RTAWindowViewModel), DateTime.Now.ToString(Constants.ShortFileDateTimeFormat, CultureInfo.InvariantCulture));
 
     public string[] Steps { get; } =
     [
