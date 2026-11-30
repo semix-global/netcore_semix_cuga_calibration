@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Core.Models.Enums.Stage;
 using Core.Models.Models;
 using Core.Models.Models.Chuck.StageMap;
+using Core.Models.Models.Common.Alignment;
 using Core.Services.Interfaces;
 using Net.Utilities.Nlog.Entities.HtmlElements;
 using System.ComponentModel;
@@ -43,6 +44,9 @@ public sealed partial class RTACache : CalibrationCacheBase
 
         ChuckStageMapCache.ChuckStageMapCacheDFItem.StageMapTemplates = [];
         ChuckStageMapCache.ChuckStageMapCacheBFItem.StageMapTemplates = [];
+
+        ChuckStageMap.BFAlignmentResult = new AlignmentResultDto();
+        ChuckStageMap.DFAlignmentResult = new AlignmentResultDto();
     }
 
     partial void OnChuckStageMapCacheChanged(ChuckStageMapCache oldValue, ChuckStageMapCache newValue)

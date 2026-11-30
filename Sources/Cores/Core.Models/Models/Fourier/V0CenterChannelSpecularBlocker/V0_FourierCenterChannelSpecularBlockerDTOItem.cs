@@ -162,9 +162,9 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerDTOItem : Obser
         RawStep1CIBImageFilePath = string.Empty;
         Step0CIBImageFilePath = string.Empty;
         Step1CIBImageFilePath = string.Empty;
-        Step0CIBImageAverageValue = 0d;
-        Step1CIBImageAverageValue = 0d;
-        ExtinctionRatio = 0d;
+        Step0CIBImageAverageValue = double.NaN;
+        Step1CIBImageAverageValue = double.NaN;
+        ExtinctionRatio = double.NaN;
 
         CIBDocument.Reset();
     }

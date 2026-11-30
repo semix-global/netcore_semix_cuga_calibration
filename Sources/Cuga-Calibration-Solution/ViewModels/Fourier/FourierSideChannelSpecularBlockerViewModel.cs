@@ -99,7 +99,7 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel(FourierSi
         Calibrations = ApplicationCookieService.GetCalibrations<FourierSideChannelSpecularBlockerDTO>(cancellationToken);
 
         FourierSideChannelCommands.Logger = Logger;
-        FourierSideChannelCommands.ImageFileDirectory = ImageFileDirectory;
+        FourierSideChannelCommands.ImageFileDirectoryFunc = () => ImageFileDirectory;
         FourierSideChannelCommands.FourierPupilCameraAlignment = FourierPupilCameraAlignment;
         FourierSideChannelCommands.FourierSideChannelFlexibleAperture = FourierSideChannelFlexibleAperture;
         FourierSideChannelCommands.MicroscopeCalChip = MicroscopeCalChip;
@@ -369,6 +369,9 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel(FourierSi
                 Logger.LogHtmlInformation(title, HtmlHeaderLevelEnum.Header3, HtmlLogUniqueId.LoggingHtml());
 
                 selectedReviewItem.IsVerified = false;
+                selectedReviewItem.Channel1Item.ExtinctionRatio = double.NaN;
+                selectedReviewItem.Channel2Item.ExtinctionRatio = double.NaN;
+
                 if (selectedReviewItem.IsCalibrated)
                 {
                     var isSuccess = await FourierSideChannelCommands.InvokeVerifyAsync(
