@@ -99,7 +99,7 @@ public sealed partial class FourierSideChannelSpecularBlockerViewModel(FourierSi
         Calibrations = ApplicationCookieService.GetCalibrations<FourierSideChannelSpecularBlockerDTO>(cancellationToken);
 
         FourierSideChannelCommands.Logger = Logger;
-        FourierSideChannelCommands.ImageFileDirectory = ImageFileDirectory;
+        FourierSideChannelCommands.ImageFileDirectoryFunc = () => ImageFileDirectory;
         FourierSideChannelCommands.FourierPupilCameraAlignment = FourierPupilCameraAlignment;
         FourierSideChannelCommands.FourierSideChannelFlexibleAperture = FourierSideChannelFlexibleAperture;
         FourierSideChannelCommands.MicroscopeCalChip = MicroscopeCalChip;

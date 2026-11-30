@@ -98,7 +98,7 @@ public sealed partial class V0FourierCenterChannelSpecularBlockerViewModel(V0Fou
         Calibrations = ApplicationCookieService.GetCalibrations<V0FourierCenterChannelSpecularBlockerDTO>(cancellationToken);
 
         V0FourierCenterChannelCommands.Logger = Logger;
-        V0FourierCenterChannelCommands.ImageFileDirectory = ImageFileDirectory;
+        V0FourierCenterChannelCommands.ImageFileDirectoryFunc = () => ImageFileDirectory;
         V0FourierCenterChannelCommands.FourierPupilCameraAlignment = FourierPupilCameraAlignment;
         V0FourierCenterChannelCommands.V0FourierCenterChannelFlexibleAperture = FourierCenterChannelFlexibleAperture;
         V0FourierCenterChannelCommands.MicroscopeCalChip = MicroscopeCalChip;

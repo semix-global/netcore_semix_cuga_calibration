@@ -84,7 +84,7 @@ public sealed partial class V0FourierCenterChannelWindowViewModel(
                 if (V0FourierCenterChannelCommands.IsDevelopment && ApplicationCookie.SimulatorDirectoryInformations.Length > 0) V0FourierCenterChannelCommands.SimulatorDirectoryInformation = ApplicationCookie.SimulatorDirectoryInformations[0];
 
                 V0FourierCenterChannelCommands.Logger = logger;
-                V0FourierCenterChannelCommands.ImageFileDirectory = ImageFileDirectory;
+                V0FourierCenterChannelCommands.ImageFileDirectoryFunc = () => ImageFileDirectory;
                 V0FourierCenterChannelCommands.FourierPupilCameraAlignment = FourierPupilCameraAlignment;
                 V0FourierCenterChannelCommands.V0FourierCenterChannelFlexibleAperture = V0FourierCenterChannelFlexibleAperture;
                 V0FourierCenterChannelCommands.MicroscopeCalChip = MicroscopeCalChip;

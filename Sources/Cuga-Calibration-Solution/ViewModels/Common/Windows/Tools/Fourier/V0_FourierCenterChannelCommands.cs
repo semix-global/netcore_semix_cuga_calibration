@@ -51,7 +51,7 @@ public sealed partial class V0FourierCenterChannelCommands(
 
     public ILogger Logger { get; set; } = logger;
 
-    public string ImageFileDirectory { get; set; } = string.Empty;
+    public Func<string> ImageFileDirectoryFunc { get; set; } = () => string.Empty;
 
     [ObservableProperty]
     public partial FourierPupilCameraAlignmentDTO FourierPupilCameraAlignment { get; set; } = new();
@@ -179,7 +179,7 @@ public sealed partial class V0FourierCenterChannelCommands(
 
         if (isDiagnosis == false) Guard.IsNull(SelectedXRodItem);
 
-        var detectImageDirectory = ImageFileDirectory;
+        var detectImageDirectory = ImageFileDirectoryFunc.Invoke();
 
         var fourierPupilCameraAlignmentItem = FourierPupilCameraAlignment.Channel3Item;
         var configuration = fourierViewModel.GetMotorConfiguration();
@@ -365,7 +365,7 @@ public sealed partial class V0FourierCenterChannelCommands(
             }
         }
 
-        var detectImageDirectory = ImageFileDirectory;
+        var detectImageDirectory = ImageFileDirectoryFunc.Invoke();
         CIBInformation[] cibInformations =
         [
             applicationCookie.CIBInformations.Single(t => t.PMTId == Cache.VerifyCIBPMTId && t.ChannelId == 3)

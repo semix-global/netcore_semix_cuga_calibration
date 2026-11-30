@@ -85,7 +85,7 @@ public sealed partial class FourierSideChannelWindowViewModel(
                 if (FourierSideChannelCommands.IsDevelopment && ApplicationCookie.SimulatorDirectoryInformations.Length > 0) FourierSideChannelCommands.SimulatorDirectoryInformation = ApplicationCookie.SimulatorDirectoryInformations[0];
 
                 FourierSideChannelCommands.Logger = logger;
-                FourierSideChannelCommands.ImageFileDirectory = ImageFileDirectory;
+                FourierSideChannelCommands.ImageFileDirectoryFunc = () => ImageFileDirectory;
                 FourierSideChannelCommands.FourierPupilCameraAlignment = FourierPupilCameraAlignment;
                 FourierSideChannelCommands.FourierSideChannelFlexibleAperture = FourierSideChannelFlexibleAperture;
                 FourierSideChannelCommands.MicroscopeCalChip = MicroscopeCalChip;

@@ -51,7 +51,7 @@ public sealed partial class FourierSideChannelCommands(
 
     public ILogger Logger { get; set; } = logger;
 
-    public string ImageFileDirectory { get; set; } = string.Empty;
+    public Func<string> ImageFileDirectoryFunc { get; set; } = () => string.Empty;
 
     [ObservableProperty]
     public partial FourierPupilCameraAlignmentDTO FourierPupilCameraAlignment { get; set; } = new();
@@ -124,7 +124,7 @@ public sealed partial class FourierSideChannelCommands(
     {
         Guard.IsTrue(isHome || isBlocker, $"At least one of {nameof(isHome)} or {nameof(isBlocker)} must be true.");
 
-        var detectImageDirectory = ImageFileDirectory;
+        var detectImageDirectory = ImageFileDirectoryFunc.Invoke();
         var fourierPupilCameraAlignmentItem = item.ChannelId switch
         {
             1 => FourierPupilCameraAlignment.Channel1Item,
@@ -274,7 +274,7 @@ public sealed partial class FourierSideChannelCommands(
     {
         Guard.IsTrue(isHome || isBlocker, $"At least one of {nameof(isHome)} or {nameof(isBlocker)} must be true.");
 
-        var detectImageDirectory = ImageFileDirectory;
+        var detectImageDirectory = ImageFileDirectoryFunc.Invoke();
         CIBInformation[] cibInformations =
         [
             .. items.Select(item => applicationCookie.CIBInformations.Single(t => t.PMTId == Cache.VerifyCIBPMTId && t.ChannelId == item.ChannelId))
