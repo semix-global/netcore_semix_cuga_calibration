@@ -2,10 +2,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Core.Models.Enums.Stage;
 using Core.Models.Models;
 using Core.Models.Models.Chuck.StageMap;
+using Core.Models.Models.Common.Alignment;
 using Core.Services.Interfaces;
 using Net.Utilities.Nlog.Entities.HtmlElements;
 using System.ComponentModel;
-using Core.Models.Models.Common.Alignment;
 
 namespace CugaCalibration.ViewModels.Common.Windows.Tools.Stage;
 
