@@ -82,7 +82,7 @@ public sealed partial class StageMapWindowViewModel(
             StageMapCommands.Logger = logger;
             StageMapCommands.ImageFileDirectoryFunc = () => ImageFileDirectory;
             StageMapCommands.TemplateFileDirectoryFunc = () => TemplateFileDirectory;
-            StageMapCommands.CalChipSiteModelEnum = CalChipSiteModelEnum.ChuckModel;
+            StageMapCommands.CalChipSiteModelEnumFunc = () => CalChipSiteModelEnum.ChuckModel;
             StageMapCommands.MicroscopeCalChip = MicroscopeCalChip;
             StageMapCommands.Cache = Cache.ChuckStageMapCache;
             StageMapCommands.ChuckStageMap = Cache.ChuckStageMap;

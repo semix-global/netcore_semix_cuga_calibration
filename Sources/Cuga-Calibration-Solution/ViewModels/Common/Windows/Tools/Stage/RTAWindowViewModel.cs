@@ -87,7 +87,7 @@ public sealed partial class RTAWindowViewModel(
             StageMapCommands.Logger = logger;
             StageMapCommands.ImageFileDirectoryFunc = () => ImageFileDirectory;
             StageMapCommands.TemplateFileDirectoryFunc = () => TemplateFileDirectory;
-            StageMapCommands.CalChipSiteModelEnum = Cache.CalChipSiteModelEnum;
+            StageMapCommands.CalChipSiteModelEnumFunc = () => Cache.CalChipSiteModelEnum;
             StageMapCommands.MicroscopeCalChip = MicroscopeCalChip;
             StageMapCommands.Cache = Cache.ChuckStageMapCache;
             StageMapCommands.ChuckStageMap = Cache.ChuckStageMap;
