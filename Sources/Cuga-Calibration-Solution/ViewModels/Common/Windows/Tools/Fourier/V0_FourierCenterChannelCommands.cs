@@ -87,10 +87,16 @@ public sealed partial class V0FourierCenterChannelCommands(
 
     #endregion
 
-    public void Initialize()
+    private void GuardCalibrationIsOk()
     {
         Guard.IsTrue(FourierPupilCameraAlignment.IsOk, $"{nameof(FourierPupilCameraAlignment)} is Empty or not verify.");
         Guard.IsTrue(V0FourierCenterChannelFlexibleAperture.IsOk, $"{nameof(V0FourierCenterChannelFlexibleAperture)} is Empty or not verify.");
+        Guard.IsTrue(MicroscopeCalChip.IsOk, $"{nameof(MicroscopeCalChip)} is Empty or not verify.");
+    }
+
+    public void Initialize()
+    {
+        GuardCalibrationIsOk();
 
         XRodItems =
         [
@@ -113,6 +119,8 @@ public sealed partial class V0FourierCenterChannelCommands(
 
     public async Task InitializeOpticsAsync(CancellationToken cancellationToken)
     {
+        GuardCalibrationIsOk();
+
         laserViewModel.ToggleOpticsMagType(Cache.ProductivityInformation);
         opticsViewModel.SetOpticsConfiguration(Cache.Item.OpticsConfiguration);
         await microscopeViewModel.SwitchMicroscopeLensInformationNotAutoFocusAsync(Cache.Item.MicroscopeLensInformation, isMoveToMicroscopeCenter: false, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -124,7 +132,7 @@ public sealed partial class V0FourierCenterChannelCommands(
     {
         await Task.Run(async () =>
         {
-            Guard.IsTrue(MicroscopeCalChip.IsOk, "Microscope Cal Chip is Empty or not verify.");
+            GuardCalibrationIsOk();
 
             dialogWindowProvider.ShowDialog($"Current Productivity: {Cache.ProductivityInformation}, CalChip: {Cache.Item.CalChipSiteModelEnum}. Do you want to align?", DialogButtonsEnum.OK, DialogIconEnum.Question);
 
@@ -163,6 +171,8 @@ public sealed partial class V0FourierCenterChannelCommands(
         CancellationToken cancellationToken,
         bool isDiagnosis = false)
     {
+        GuardCalibrationIsOk();
+
         Guard.IsTrue(isHome || isBlocker, $"At least one of {nameof(isHome)} or {nameof(isBlocker)} must be true.");
 
         if (isBlocker)
@@ -348,6 +358,8 @@ public sealed partial class V0FourierCenterChannelCommands(
         bool isMoveRods = false,
         bool isDiagnosis = false)
     {
+        GuardCalibrationIsOk();
+
         Guard.IsTrue(isHome || isBlocker, $"At least one of {nameof(isHome)} or {nameof(isBlocker)} must be true.");
 
         if (isBlocker)

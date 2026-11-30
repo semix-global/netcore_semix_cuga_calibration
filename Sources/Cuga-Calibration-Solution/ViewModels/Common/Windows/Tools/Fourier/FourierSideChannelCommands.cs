@@ -65,14 +65,19 @@ public sealed partial class FourierSideChannelCommands(
     [ObservableProperty]
     public partial FourierSideChannelSpecularBlockerCache Cache { get; set; } = new();
 
-    public void Initialize()
+    private void GuardCalibrationIsOk()
     {
+        Guard.IsTrue(FourierPupilCameraAlignment.IsOk, $"{nameof(FourierPupilCameraAlignment)} is Empty or not verify.");
         Guard.IsTrue(FourierPupilCameraAlignment.IsOk, $"{nameof(FourierPupilCameraAlignment)} is Empty or not verify.");
         Guard.IsTrue(FourierSideChannelFlexibleAperture.IsOk, $"{nameof(FourierSideChannelFlexibleAperture)} is Empty or not verify.");
     }
 
+    public void Initialize() => GuardCalibrationIsOk();
+
     public async Task InitializeOpticsAsync(CancellationToken cancellationToken)
     {
+        GuardCalibrationIsOk();
+        
         laserViewModel.ToggleOpticsMagType(Cache.ProductivityInformation);
         opticsViewModel.SetOpticsConfiguration(Cache.Item.OpticsConfiguration);
         await microscopeViewModel.SwitchMicroscopeLensInformationNotAutoFocusAsync(Cache.Item.MicroscopeLensInformation, isMoveToMicroscopeCenter: false, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -84,7 +89,7 @@ public sealed partial class FourierSideChannelCommands(
     {
         await Task.Run(async () =>
         {
-            Guard.IsTrue(MicroscopeCalChip.IsOk, "Microscope Cal Chip is Empty or not verify.");
+            GuardCalibrationIsOk();
 
             dialogWindowProvider.ShowDialog($"Current Productivity: {Cache.ProductivityInformation}, CalChip: {Cache.Item.CalChipSiteModelEnum}. Do you want to align?", DialogButtonsEnum.OK, DialogIconEnum.Question);
 
@@ -122,6 +127,8 @@ public sealed partial class FourierSideChannelCommands(
         Guid htmlLogUniqueId,
         CancellationToken cancellationToken)
     {
+        GuardCalibrationIsOk();
+
         Guard.IsTrue(isHome || isBlocker, $"At least one of {nameof(isHome)} or {nameof(isBlocker)} must be true.");
 
         var detectImageDirectory = ImageFileDirectoryFunc.Invoke();
@@ -272,6 +279,8 @@ public sealed partial class FourierSideChannelCommands(
         CancellationToken cancellationToken,
         bool isMoveRods = false)
     {
+        GuardCalibrationIsOk();
+
         Guard.IsTrue(isHome || isBlocker, $"At least one of {nameof(isHome)} or {nameof(isBlocker)} must be true.");
 
         var detectImageDirectory = ImageFileDirectoryFunc.Invoke();
